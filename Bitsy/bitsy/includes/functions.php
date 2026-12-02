@@ -1,0 +1,338 @@
+<?php
+/*
+ * Shared helpers: output escaping, redirects, flash messages, and the
+ * progress logic (starting levels, unlocking, normalized gain, badges).
+ */
+
+function h($s)
+{
+    return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+}
+
+/** Build a link relative to the Bitsy folder (works from /admin pages too). */
+function url($path = '')
+{
+    return ROOT . $path;
+}
+
+function redirect($path)
+{
+    header('Location: ' . url($path));
+    exit;
+}
+
+function now()
+{
+    return date('Y-m-d H:i:s');
+}
+
+function flash($msg = null, $type = 'ok')
+{
+    if ($msg === null) {
+        $all = $_SESSION['flash'] ?? [];
+        unset($_SESSION['flash']);
+        return $all;
+    }
+    $_SESSION['flash'][] = ['msg' => $msg, 'type' => $type];
+}
+
+/** JSON for embedding inside a <script> tag. */
+function js_json($data)
+{
+    return json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+}
+
+function json_out($data, $code = 200)
+{
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+function first_name($full)
+{
+    $parts = preg_split('/\s+/', trim((string) $full));
+    return $parts[0] ?? $full;
+}
+
+/* ---------------------------------------------------------------------
+ * Items (parts, devices, cables)
+ * ------------------------------------------------------------------- */
+
+/** Shape an item row for the games (adds the picture URL). */
+function item_for_game(array $r)
+{
+    return [
+        'id' => (int) $r['id'],
+        'slug' => $r['slug'],
+        'name' => $r['name'],
+        'category' => $r['category'],
+        'device_class' => $r['device_class'],
+        'description' => $r['description'],
+        'icon' => $r['icon'],
+        'image' => $r['image_path'] ? url($r['image_path']) : null,
+        'port_name' => $r['port_name'],
+        'port_icon' => $r['port_icon'],
+    ];
+}
+
+function slugify($text)
+{
+    $s = strtolower(trim((string) $text));
+    $s = preg_replace('/[^a-z0-9]+/', '-', $s);
+    $s = trim($s, '-');
+    return $s !== '' ? substr($s, 0, 50) : 'item';
+}
+
+/* ---------------------------------------------------------------------
+ * Knowledge check and levels
+ * ------------------------------------------------------------------- */
+
+/** Latest knowledge check of a kind ('pre' or 'post'), or null. */
+function knowledge_check($uid, $kind = 'pre')
+{
+    return q_row('SELECT * FROM knowledge_checks WHERE user_id = ? AND kind = ? ORDER BY id DESC LIMIT 1', [(int) $uid, $kind]);
+}
+
+/** Baseline for a game = that game's part of the starting knowledge check (0-100). */
+function baseline($uid, $game)
+{
+    $kc = knowledge_check($uid, 'pre');
+    return $kc ? (int) $kc['g' . (int) $game . '_score'] : null;
+}
+
+/** Starting level from a knowledge-check part score: 0-25% Easy, 50-75% Medium, 100% Hard. */
+function start_level_from_score($score)
+{
+    if ($score >= 100) {
+        return 3;
+    }
+    if ($score >= 50) {
+        return 2;
+    }
+    return 1;
+}
+
+/** Best score per game and level: [game][level] => score. */
+function best_scores($uid)
+{
+    $out = [1 => [], 2 => [], 3 => []];
+    $rows = q_all('SELECT game, level, MAX(score) AS best FROM scores WHERE user_id = ? GROUP BY game, level', [(int) $uid]);
+    foreach ($rows as $r) {
+        $out[(int) $r['game']][(int) $r['level']] = (int) $r['best'];
+    }
+    return $out;
+}
+
+/** Levels a learner may play in a game. */
+function unlocked_levels($uid, $game, $best = null)
+{
+    $base = baseline($uid, $game);
+    if ($base === null) {
+        return [];
+    }
+    $best = $best ?? best_scores($uid);
+    $start = start_level_from_score($base);
+    $levels = [];
+    foreach ([1, 2, 3] as $lv) {
+        $prevPassed = $lv > 1 && isset($best[$game][$lv - 1]) && $best[$game][$lv - 1] >= PASS_MARK;
+        if ($lv <= $start || $prevPassed || isset($best[$game][$lv])) {
+            $levels[] = $lv;
+        }
+    }
+    return $levels;
+}
+
+/** Current score in a game = average of the best score of each level played so far. */
+function game_current($best, $game)
+{
+    if (empty($best[$game])) {
+        return null;
+    }
+    return round(array_sum($best[$game]) / count($best[$game]), 1);
+}
+
+/**
+ * Normalized gain (Hake, 1998): (current - baseline) / (100 - baseline), as a percent.
+ * Returns null when it cannot be computed (no score yet, or baseline already 100).
+ */
+function normalized_gain($current, $baseline)
+{
+    if ($current === null || $baseline === null || $baseline >= 100) {
+        return null;
+    }
+    return round(($current - $baseline) / (100 - $baseline) * 100, 1);
+}
+
+/** 72.50 -> "72.5", 100.0 -> "100" */
+function fmt_num($n)
+{
+    return rtrim(rtrim(number_format((float) $n, 1, '.', ''), '0'), '.');
+}
+
+function gain_text($gain, $baseline = null)
+{
+    if ($gain === null) {
+        return $baseline !== null && $baseline >= 100 ? 'Already 100% at the start' : 'Not played yet';
+    }
+    return ($gain > 0 ? '+' : '') . fmt_num($gain) . '%';
+}
+
+/** Everything the progress pages need for one learner. */
+function progress_summary($uid)
+{
+    $best = best_scores($uid);
+    $pre = knowledge_check($uid, 'pre');
+    $games = [];
+    foreach (games() as $g => $info) {
+        $base = $pre ? (int) $pre['g' . $g . '_score'] : null;
+        $cur = game_current($best, $g);
+        $games[$g] = [
+            'baseline' => $base,
+            'current' => $cur,
+            'gain' => normalized_gain($cur, $base),
+            'best' => $best[$g],
+            'unlocked' => $pre ? unlocked_levels($uid, $g, $best) : [],
+            'start_level' => $base !== null ? start_level_from_score($base) : null,
+        ];
+    }
+    $played = 0;
+    $passed = 0;
+    foreach ($best as $levels) {
+        foreach ($levels as $s) {
+            $played++;
+            if ($s >= PASS_MARK) {
+                $passed++;
+            }
+        }
+    }
+    // Overall: averages across the games that have been played.
+    $bases = [];
+    $curs = [];
+    foreach ($games as $g) {
+        if ($g['current'] !== null && $g['baseline'] !== null) {
+            $bases[] = $g['baseline'];
+            $curs[] = $g['current'];
+        }
+    }
+    $overallBase = $bases ? round(array_sum($bases) / count($bases), 1) : null;
+    $overallCur = $curs ? round(array_sum($curs) / count($curs), 1) : null;
+
+    return [
+        'pre' => $pre,
+        'post' => knowledge_check($uid, 'post'),
+        'games' => $games,
+        'levels_played' => $played,
+        'levels_passed' => $passed,
+        'all_played' => $played === 9,
+        'every_game_started' => !empty($best[1]) && !empty($best[2]) && !empty($best[3]),
+        'overall_baseline' => $overallBase,
+        'overall_current' => $overallCur,
+        'overall_gain' => normalized_gain($overallCur, $overallBase),
+    ];
+}
+
+/* ---------------------------------------------------------------------
+ * Badges
+ * ------------------------------------------------------------------- */
+
+function user_badges($uid)
+{
+    $rows = q_all('SELECT badge_key, earned_at FROM user_badges WHERE user_id = ?', [(int) $uid]);
+    $out = [];
+    foreach ($rows as $r) {
+        $out[$r['badge_key']] = $r['earned_at'];
+    }
+    return $out;
+}
+
+/**
+ * Check every badge rule and give the learner any new badges.
+ * $ctx['fixer'] is true when the level just played had all problems fixed first try.
+ * Returns the keys of newly earned badges.
+ */
+function award_badges($uid, array $ctx = [])
+{
+    $have = user_badges($uid);
+    $best = best_scores($uid);
+    $passed = function ($g, $l) use ($best) {
+        return isset($best[$g][$l]) && $best[$g][$l] >= PASS_MARK;
+    };
+    $allPassed = function ($g) use ($passed) {
+        return $passed($g, 1) && $passed($g, 2) && $passed($g, 3);
+    };
+    $maxScore = 0;
+    $anyPlayed = false;
+    foreach ($best as $levels) {
+        foreach ($levels as $s) {
+            $anyPlayed = true;
+            $maxScore = max($maxScore, $s);
+        }
+    }
+    $bigGain = false;
+    foreach ([1, 2, 3] as $g) {
+        $gain = normalized_gain(game_current($best, $g), baseline($uid, $g));
+        if ($gain !== null && $gain >= 50) {
+            $bigGain = true;
+        }
+    }
+
+    $rules = [
+        'first-steps' => $anyPlayed,
+        'part-spotter' => $allPassed(1),
+        'sorting-star' => $allPassed(2),
+        'pc-builder' => $allPassed(3),
+        'perfect-score' => $maxScore >= 100,
+        'fixer' => !empty($ctx['fixer']),
+        'big-improver' => $bigGain,
+        'graduate' => $allPassed(1) && $allPassed(2) && $allPassed(3),
+    ];
+
+    $new = [];
+    foreach ($rules as $key => $ok) {
+        if ($ok && !isset($have[$key])) {
+            q('INSERT INTO user_badges (user_id, badge_key, earned_at) VALUES (?, ?, ?)', [(int) $uid, $key, now()]);
+            $new[] = $key;
+        }
+    }
+    return $new;
+}
+
+/* ---------------------------------------------------------------------
+ * System Usability Scale
+ * ------------------------------------------------------------------- */
+
+function sus_statements()
+{
+    return [
+        1 => 'I think that I would like to use this system frequently.',
+        2 => 'I found the system unnecessarily complex.',
+        3 => 'I thought the system was easy to use.',
+        4 => 'I think that I would need the support of a technical person to be able to use this system.',
+        5 => 'I found the various functions in this system were well integrated.',
+        6 => 'I thought there was too much inconsistency in this system.',
+        7 => 'I would imagine that most people would learn to use this system very quickly.',
+        8 => 'I found the system very cumbersome to use.',
+        9 => 'I felt very confident using the system.',
+        10 => 'I needed to learn a lot of things before I could get going with this system.',
+    ];
+}
+
+/** SUS score 0-100: odd items (answer - 1), even items (5 - answer), sum x 2.5. */
+function sus_score(array $answers)
+{
+    $sum = 0;
+    for ($i = 1; $i <= 10; $i++) {
+        $a = (int) $answers[$i];
+        $sum += ($i % 2 === 1) ? ($a - 1) : (5 - $a);
+    }
+    return $sum * 2.5;
+}
+
+/** A SUS score of about 68 is usually treated as average. */
+function sus_grade($score)
+{
+    if ($score === null) return '';
+    return $score >= 68 ? 'Above average' : 'Below average';
+}
