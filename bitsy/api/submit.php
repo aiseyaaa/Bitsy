@@ -35,6 +35,9 @@ if ($game < 1 || $game > 3 || $level < 1 || $level > 3) {
 if (!in_array($level, unlocked_levels($me['id'], $game), true)) {
     json_out(['error' => 'This level is locked.'], 403);
 }
+if (empty(games_open($me['id'])[$game])) {
+    json_out(['error' => 'Finish the earlier game first.'], 403);
+}
 
 $attempts = [];   // [ref_type, ref_id, is_correct]
 $ctx = [];

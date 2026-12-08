@@ -6,9 +6,10 @@ $pageTitle = $pageTitle ?? APP_NAME;
 $bodyClass = $bodyClass ?? '';
 $activeNav = $activeNav ?? '';
 $me = current_user();
-$nav = function ($key, $href, $label) use ($activeNav) {
+$nav = function ($key, $href, $label, $icon = '') use ($activeNav) {
     $cls = $key === $activeNav ? ' class="is-active" aria-current="page"' : '';
-    return '<a href="' . h(url($href)) . '"' . $cls . '>' . h($label) . '</a>';
+    return '<a href="' . h(url($href)) . '"' . $cls . ' title="' . h($label) . '">'
+        . ($icon !== '' ? ui_icon($icon, 20) : '') . '<span class="nl">' . h($label) . '</span></a>';
 };
 ?><!doctype html>
 <html lang="en">
@@ -18,6 +19,8 @@ $nav = function ($key, $href, $label) use ($activeNav) {
 <title><?= h($pageTitle) ?> · <?= h(APP_NAME) ?></title>
 <link rel="icon" href="<?= h(url('assets/img/favicon.svg')) ?>" type="image/svg+xml">
 <link rel="stylesheet" href="<?= h(url('assets/css/style.css')) ?>">
+<link rel="stylesheet" href="<?= h(url('assets/css/arcade.css')) ?>">
+<script src="<?= h(url('assets/js/arcade.js')) ?>" defer></script>
 </head>
 <body class="<?= h($bodyClass) ?>">
 <a class="skip" href="#main">Skip to content</a>
@@ -28,18 +31,18 @@ $nav = function ($key, $href, $label) use ($activeNav) {
     </a>
     <nav class="mainnav" aria-label="Main">
       <?php if (!$me): ?>
-        <?= $nav('login', 'login.php', 'Log in') ?>
+        <?= $nav('login', 'login.php', 'Log in', 'login') ?>
         <a class="btn btn-sm" href="<?= h(url('register.php')) ?>">Sign up free</a>
       <?php elseif ($me['role'] === 'admin'): ?>
-        <?= $nav('admin', 'admin/index.php', 'Statistics') ?>
-        <?= $nav('items', 'admin/items.php', 'Parts & devices') ?>
-        <?= $nav('scenarios', 'admin/scenarios.php', 'Scenarios') ?>
-        <?= $nav('account', 'admin/account.php', 'Account') ?>
-        <a href="<?= h(url('logout.php')) ?>">Log out</a>
+        <?= $nav('admin', 'admin/index.php', 'Statistics', 'chart') ?>
+        <?= $nav('items', 'admin/items.php', 'Parts & devices', 'cpu') ?>
+        <?= $nav('scenarios', 'admin/scenarios.php', 'Scenarios', 'wrench') ?>
+        <?= $nav('account', 'admin/account.php', 'Account', 'user') ?>
+        <a class="nav-out" href="<?= h(url('logout.php')) ?>" title="Log out"><?= ui_icon('logout', 20) ?><span class="nl">Log out</span></a>
       <?php else: ?>
-        <?= $nav('dashboard', 'dashboard.php', 'My games') ?>
-        <?= $nav('report', 'report.php', 'My progress') ?>
-        <a href="<?= h(url('logout.php')) ?>">Log out</a>
+        <?= $nav('dashboard', 'dashboard.php', 'My games', 'gamepad') ?>
+        <?= $nav('report', 'report.php', 'My progress', 'chart') ?>
+        <a class="nav-out" href="<?= h(url('logout.php')) ?>" title="Log out"><?= ui_icon('logout', 20) ?><span class="nl">Log out</span></a>
       <?php endif; ?>
     </nav>
   </div>

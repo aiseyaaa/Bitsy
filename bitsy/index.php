@@ -10,39 +10,65 @@ $bodyClass = 'page-home';
 require __DIR__ . '/includes/header.php';
 ?>
 <section class="hero">
-  <div class="hero-text">
-    <p class="eyebrow">Free · No installation · Works in your browser</p>
-    <h1>Learn the parts of a computer by <span class="hl">playing</span>.</h1>
-    <p class="lead">Bitsy has three short games. Name the parts, sort the devices, then build and fix a 3D computer, without the risk of breaking a real one.</p>
-    <div class="hero-cta">
-      <a class="btn btn-lg" href="register.php">Start learning</a>
-      <a class="btn btn-lg btn-ghost" href="login.php">I have an account</a>
+  <div class="hero-in">
+    <div class="hero-text">
+      <p class="eyebrow">Free · Plays in your browser</p>
+      <h1>Learn the parts of a computer by <span class="hl">playing</span>.</h1>
+      <p class="lead">Name the parts, sort the devices, then build and fix a 3D computer without any risk of breaking a real one.</p>
+      <div class="hero-cta">
+        <a class="btn btn-lg" href="register.php">Start learning</a>
+        <a class="btn btn-lg btn-ondark" href="login.php">I have an account</a>
+      </div>
+      <ul class="hero-facts" aria-label="At a glance">
+        <li><b><?= count(games()) ?></b><span>games</span></li>
+        <li><b><?= count(games()) * 3 ?></b><span>levels</span></li>
+        <li><b><?= count(badges()) ?></b><span>badges to earn</span></li>
+      </ul>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="orb"></div>
+      <?= mascot_svg(240) ?>
+      <span class="chip chip-1">CPU</span>
+      <span class="chip chip-2">RAM</span>
+      <span class="chip chip-3">SSD</span>
+      <span class="chip chip-4">GPU</span>
     </div>
   </div>
-  <div class="hero-art" aria-hidden="true">
-    <div class="hero-bubble">Hi! I'm Bitsy. Let's open up a computer together.</div>
-    <?= mascot_svg(220) ?>
-  </div>
 </section>
 
-<section class="steps-row" aria-label="How Bitsy works">
-  <?php foreach (games() as $g => $info): ?>
-    <article class="step-card" style="--game: <?= h($info['color']) ?>">
-      <div class="step-num"><?= $g ?></div>
-      <h2><?= h($info['name']) ?></h2>
-      <p class="step-tag"><?= h($info['tagline']) ?></p>
-      <p><?= h($info['desc']) ?></p>
-    </article>
-  <?php endforeach; ?>
-</section>
+<div class="inner">
+  <section class="sec" aria-label="The games">
+    <h2 class="sec-title">Three games. One skill ladder.</h2>
+    <p class="sec-sub">Each game has Easy, Medium and Hard levels. Pass a level to open the next.</p>
+    <div class="steps-row">
+      <?php foreach (games() as $g => $info): ?>
+        <article class="step-card" style="--game: <?= h($info['color']) ?>">
+          <div class="step-num"><?= $g ?></div>
+          <h2><?= h($info['name']) ?></h2>
+          <p class="step-tag"><?= h($info['tagline']) ?></p>
+          <p><?= h($info['desc']) ?></p>
+        </article>
+      <?php endforeach; ?>
+    </div>
+  </section>
 
-<section class="how">
-  <h2>How it works</h2>
-  <ol class="how-list">
-    <li><b>Make a free account.</b> Just a name, username and password.</li>
-    <li><b>Take a quick knowledge check.</b> Twelve questions find the right starting level for you.</li>
-    <li><b>Play Easy, Medium and Hard levels.</b> Each game gets you ready for the next one.</li>
-    <li><b>See how much you improved.</b> After every level you get a progress report and can earn badges.</li>
-  </ol>
-</section>
+  <section class="sec" aria-label="How it works">
+    <h2 class="sec-title">How it works</h2>
+    <p class="sec-sub">Four quick steps, and you see your progress after every level.</p>
+    <ol class="flow">
+      <li><b>Sign up</b><span>Just a name, username and password.</span></li>
+      <li><b>Quick check</b><span>12 questions find the right level to start.</span></li>
+      <li><b>Play</b><span>Clear Easy, Medium and Hard levels.</span></li>
+      <li><b>Level up</b><span>Earn badges and watch your score grow.</span></li>
+    </ol>
+  </section>
+
+  <section class="cta-band">
+    <div>
+      <h2>Ready to open up a computer?</h2>
+      <p>It takes less than a minute to start.</p>
+    </div>
+    <a class="btn btn-lg" href="register.php">Create free account</a>
+  </section>
+</div>
 <?php require __DIR__ . '/includes/footer.php'; ?>

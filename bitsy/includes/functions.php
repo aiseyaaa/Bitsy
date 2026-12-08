@@ -336,3 +336,61 @@ function sus_grade($score)
     if ($score === null) return '';
     return $score >= 68 ? 'Above average' : 'Below average';
 }
+
+/* ---------------------------------------------------------------------
+ * Game order: Identification (1) -> Classification (2) -> Build-a-PC (3).
+ * A game is finished when all three of its levels are passed (PASS_MARK).
+ * Finishing a game opens the next one.
+ * ------------------------------------------------------------------- */
+
+/** True when every level (Easy, Medium, Hard) of a game was passed. $bestLevels is [level => best score]. */
+function game_finished(array $bestLevels)
+{
+    foreach ([1, 2, 3] as $lv) {
+        if (!isset($bestLevels[$lv]) || $bestLevels[$lv] < PASS_MARK) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * Which games a learner may enter: [1 => bool, 2 => bool, 3 => bool].
+ * Game 1 needs the knowledge check. Game 2 needs Game 1 finished. Game 3 needs Game 2 finished.
+ * A game that already has scores stays open, so learners who played before this rule are not locked out.
+ */
+function games_open_state($hasPre, array $best)
+{
+    $open = [1 => (bool) $hasPre, 2 => false, 3 => false];
+    foreach ([2, 3] as $g) {
+        $open[$g] = ($open[$g - 1] && game_finished($best[$g - 1] ?? [])) || !empty($best[$g]);
+    }
+    return $open;
+}
+
+function games_open($uid)
+{
+    return games_open_state(knowledge_check($uid, 'pre') !== null, best_scores($uid));
+}
+
+/** The earlier game that must be finished before $game can be played, or null. */
+function game_blocker($game, array $best)
+{
+    for ($g = 1; $g < $game; $g++) {
+        if (!game_finished($best[$g] ?? [])) {
+            return $g;
+        }
+    }
+    return null;
+}
+
+/** The level to play next in a game: the first open level that is not passed yet, otherwise Easy. */
+function game_entry_level(array $bestLevels, array $unlocked)
+{
+    foreach ([1, 2, 3] as $lv) {
+        if (in_array($lv, $unlocked, true) && (!isset($bestLevels[$lv]) || $bestLevels[$lv] < PASS_MARK)) {
+            return $lv;
+        }
+    }
+    return 1;
+}

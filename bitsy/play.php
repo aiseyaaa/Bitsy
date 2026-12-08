@@ -17,6 +17,12 @@ if (!knowledge_check($me['id'], 'pre')) {
     flash('Take the quick knowledge check first. It sets your starting level.', 'info');
     redirect('knowledge-check.php');
 }
+$gamesOpen = games_open($me['id']);
+if (empty($gamesOpen[$game])) {
+    $blocker = game_blocker($game, best_scores($me['id']));
+    flash('Finish ' . $games[$blocker ?? 1]['name'] . ' first. Pass all three of its levels to unlock ' . $games[$game]['name'] . '.', 'info');
+    redirect('dashboard.php');
+}
 if (!in_array($level, unlocked_levels($me['id'], $game), true)) {
     flash('That level is still locked. Score ' . PASS_MARK . '% on the level before it to open it.', 'info');
     redirect('dashboard.php');

@@ -139,3 +139,12 @@ interface), Pakingan (database, `api/`, scoring, `admin/`), Abella (`game-build3
 * Three.js (MIT license) for the 3D scene.
 * All drawings, icons and 3D models are original and made in code.
 * Hake, R. R. (1998) for normalized gain; Brooke, J. (1996) for the System Usability Scale.
+
+## Game order
+
+Games must be played in order: **Identification -> Classification -> Build-a-PC in 3D**.
+A game is *finished* when all three of its levels (Easy, Medium, Hard) are passed with PASS_MARK or more.
+Finishing a game unlocks the next one. The rule lives in `includes/functions.php`
+(`game_finished()`, `games_open_state()`), is enforced in `play.php` and `api/submit.php`,
+and shown on `dashboard.php` as a deck of three game cards with a "locked" pop-up (`assets/js/dashboard.js`).
+A game that already has scores stays open, so learners who played before this rule are not locked out.
