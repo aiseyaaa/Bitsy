@@ -1,0 +1,260 @@
+/*
+ * Game 1: Identification
+ * Easy: peripherals and common devices. Medium: system unit parts.
+ * Hard: cables, then a round matching cables to their ports.
+ * Two kinds of questions: "What is this called?" (picture -> name)
+ * and "Which one is the ...?" (name -> picture). After every answer the
+ * learner reads what the part does.
+ */
+(function () {
+  var cfg = window.BITSY, B = window.Bitsy, I = window.BitsyIcons, el = B.el;
+  var root = document.getElementById('game');
+  var pool = cfg.items || [];
+  var all = cfg.allItems || [];
+
+  if (pool.length < 2) {
+    root.appendChild(el('div', { class: 'card' }, [
+      el('h2', { text: 'This level has no content yet' }),
+      el('p', { text: 'The content manager needs to add at least two parts to this level.' }),
+      el('a', { class: 'btn', href: cfg.dashboardUrl, text: 'Back to my games' })
+    ]));
+    return;
+  }
+
+  /* ---------- Build the list of steps ---------- */
+  var nQuestions = Math.min(cfg.level === 3 ? 6 : 8, pool.length);
+  var steps = B.shuffle(pool).slice(0, nQuestions).map(function (item, i) {
+    return { type: i % 2 === 0 ? 'name' : 'picture', item: item };
+  });
+  if (cfg.level === 3) {
+    var matchable = pool.filter(function (it) { return it.port_icon; });
+    if (matchable.length >= 2) {
+      steps.push({ type: 'match', items: B.shuffle(matchable).slice(0, Math.min(5, matchable.length)) });
+    }
+  }
+  var totalUnits = steps.reduce(function (n, s) { return n + (s.type === 'match' ? s.items.length : 1); }, 0);
+
+  var results = [];      // { item_id, correct } sent to the server
+  var doneUnits = 0;
+  var correctUnits = 0;
+  var stepIndex = 0;
+
+  /* ---------- Layout ---------- */
+  var progressFill = el('i');
+  var progressText = el('span', { class: 'prog-text' });
+  var scoreText = el('span', { class: 'prog-score' });
+  var stage = el('div', { class: 'g1-stage' });
+  root.appendChild(el('div', { class: 'prog' }, [
+    el('div', { class: 'prog-bar' }, [progressFill]), el('div', { class: 'prog-meta' }, [progressText, scoreText])
+  ]));
+  root.appendChild(stage);
+
+  function updateProgress() {
+    progressFill.style.width = Math.round(doneUnits / totalUnits * 100) + '%';
+    var s = steps[stepIndex];
+    progressText.textContent = s
+      ? (s.type === 'match' ? 'Final round: match cables to ports' : 'Question ' + (stepIndex + 1) + ' of ' + nQuestions)
+      : 'Finished';
+    scoreText.textContent = correctUnits + ' correct';
+  }
+
+  function record(item, ok) {
+    results.push({ item_id: item.id, correct: !!ok });
+    doneUnits++;
+    if (ok) correctUnits++;
+    updateProgress();
+  }
+
+  function kindWord(item) {
+    return item.category === 'cable' ? 'cable' : (item.category === 'system_unit' ? 'part' : 'device');
+  }
+
+  /* Wrong choices: same level first, then same category, then anything. */
+  function distractors(item, n) {
+    var seen = {}; seen[item.name] = true;
+    var out = [];
+    function add(list) {
+      B.shuffle(list).forEach(function (c) {
+        if (out.length < n && !seen[c.name]) { seen[c.name] = true; out.push(c); }
+      });
+    }
+    add(pool.filter(function (c) { return c.id !== item.id; }));
+    add(all.filter(function (c) { return c.category === item.category; }));
+    add(all);
+    return out;
+  }
+
+  function learnBox(item, ok, extra) {
+    return el('div', { class: 'feedback ' + (ok ? 'is-good' : 'is-bad'), role: 'status' }, [
+      el('p', { class: 'feedback-title', html: ok ? 'Correct!' : 'Not quite. ' + (extra || '') }),
+      el('div', { class: 'learn' }, [
+        el('div', { class: 'learn-pic', html: I.forItem(item) }),
+        el('div', {}, [el('b', { text: item.name }), el('p', { text: item.description })])
+      ])
+    ]);
+  }
+
+  function nextButton() {
+    var btn = el('button', { class: 'btn btn-lg next-btn', type: 'button', text: stepIndex + 1 < steps.length ? 'Next' : 'See my score',
+      onclick: function () { stepIndex++; render(); } });
+    setTimeout(function () { btn.focus(); }, 30);
+    return btn;
+  }
+
+  /* ---------- Question: picture -> name ---------- */
+  function renderName(step) {
+    var item = step.item;
+    var choices = B.shuffle([item].concat(distractors(item, 3)));
+    var card = el('section', { class: 'q-card card' });
+    var feedbackSlot = el('div');
+    var opts = el('div', { class: 'q-options' });
+    choices.forEach(function (c) {
+      opts.appendChild(el('button', {
+        class: 'opt', type: 'button', text: c.name,
+        onclick: function (e) {
+          var ok = c.id === item.id;
+          Array.prototype.forEach.call(opts.children, function (b, i) {
+            b.disabled = true;
+            if (choices[i].id === item.id) b.classList.add('is-right');
+          });
+          if (!ok) e.currentTarget.classList.add('is-wrong');
+          record(item, ok);
+          feedbackSlot.appendChild(learnBox(item, ok, 'This is the <b>' + B.esc(item.name) + '</b>.'));
+          feedbackSlot.appendChild(nextButton());
+        }
+      }));
+    });
+    card.appendChild(el('p', { class: 'q-prompt', text: 'What is this ' + kindWord(item) + ' called?' }));
+    card.appendChild(el('div', { class: 'q-picture', html: I.forItem(item) }));
+    card.appendChild(opts);
+    card.appendChild(feedbackSlot);
+    stage.appendChild(card);
+  }
+
+  /* ---------- Question: name -> picture ---------- */
+  function renderPicture(step) {
+    var item = step.item;
+    var choices = B.shuffle([item].concat(distractors(item, 3)));
+    var card = el('section', { class: 'q-card card' });
+    var feedbackSlot = el('div');
+    var grid = el('div', { class: 'q-pictures' });
+    choices.forEach(function (c, i) {
+      var cap = el('span', { class: 'pic-cap', text: c.name });
+      var btn = el('button', {
+        class: 'pic-opt', type: 'button', 'aria-label': 'Picture ' + (i + 1),
+        onclick: function (e) {
+          var ok = c.id === item.id;
+          Array.prototype.forEach.call(grid.children, function (b, j) {
+            b.disabled = true;
+            b.classList.add('show-cap');
+            if (choices[j].id === item.id) b.classList.add('is-right');
+          });
+          if (!ok) e.currentTarget.classList.add('is-wrong');
+          record(item, ok);
+          feedbackSlot.appendChild(learnBox(item, ok, 'You picked the <b>' + B.esc(c.name) + '</b>.'));
+          feedbackSlot.appendChild(nextButton());
+        }
+      }, [el('span', { class: 'pic', html: I.forItem(c) }), cap]);
+      grid.appendChild(btn);
+    });
+    card.appendChild(el('p', { class: 'q-prompt', html: 'Which one is the <b>' + B.esc(item.name) + '</b>?' }));
+    card.appendChild(grid);
+    card.appendChild(feedbackSlot);
+    stage.appendChild(card);
+  }
+
+  /* ---------- Final round: match cables to ports ---------- */
+  function renderMatch(step) {
+    var items = step.items;
+    var ports = B.shuffle(items);
+    var selected = null;
+    var tried = {};       // item id -> true once a wrong port was tried
+    var matched = 0;
+    var card = el('section', { class: 'q-card card match' });
+    var feedback = el('div', { class: 'feedback-line', role: 'status' });
+    var cableCol = el('div', { class: 'match-col' }, [el('h3', { text: 'Cables' })]);
+    var portCol = el('div', { class: 'match-col' }, [el('h3', { text: 'Ports' })]);
+    var cableBtns = {};
+
+    function choose(item) {
+      if (selected) cableBtns[selected.id].classList.remove('is-selected');
+      selected = item;
+      cableBtns[item.id].classList.add('is-selected');
+      feedback.className = 'feedback-line';
+      feedback.textContent = 'Now tap the port where the ' + item.name + ' plugs in.';
+    }
+
+    function tryPort(item, portItem, portBtn) {
+      if (!item || portBtn.classList.contains('is-done')) return;
+      if (item.id === portItem.id) {
+        cableBtns[item.id].classList.remove('is-selected');
+        cableBtns[item.id].classList.add('is-done');
+        cableBtns[item.id].disabled = true;
+        portBtn.classList.add('is-done');
+        portBtn.disabled = true;
+        portBtn.querySelector('.port-name').textContent = item.port_name;
+        record(item, !tried[item.id]);
+        matched++;
+        selected = null;
+        feedback.className = 'feedback-line is-good';
+        feedback.textContent = 'Yes! The ' + item.name + ' goes into the ' + item.port_name + '.';
+        if (matched === items.length) {
+          card.appendChild(nextButton());
+        }
+      } else {
+        tried[item.id] = true;
+        portBtn.classList.add('shake');
+        setTimeout(function () { portBtn.classList.remove('shake'); }, 450);
+        feedback.className = 'feedback-line is-bad';
+        feedback.textContent = 'That port does not fit the ' + item.name + '. Look at the shape of the plug and try another one.';
+      }
+    }
+
+    items.forEach(function (item) {
+      var b = el('button', { class: 'match-card', type: 'button', onclick: function () { choose(item); } },
+        [el('span', { class: 'pic', html: I.forItem(item) }), el('span', { class: 'match-name', text: item.name })]);
+      B.draggable(b, {
+        targets: '.port-card',
+        onDrop: function (target) { choose(item); target.click(); }
+      });
+      cableBtns[item.id] = b;
+      cableCol.appendChild(b);
+    });
+    ports.forEach(function (portItem) {
+      var pb = el('button', { class: 'match-card port-card', type: 'button', 'aria-label': 'Port' },
+        [el('span', { class: 'pic', html: I.svg(portItem.port_icon) }), el('span', { class: 'port-name match-name', text: '?' })]);
+      pb.addEventListener('click', function () {
+        if (!selected) {
+          feedback.className = 'feedback-line';
+          feedback.textContent = 'First tap a cable on the left (or drag it onto a port).';
+          return;
+        }
+        tryPort(selected, portItem, pb);
+      });
+      portCol.appendChild(pb);
+    });
+
+    card.appendChild(el('p', { class: 'q-prompt', text: 'Match each cable to the port it plugs into.' }));
+    card.appendChild(el('p', { class: 'muted', text: 'Tap a cable, then tap its port. You can also drag a cable onto a port.' }));
+    card.appendChild(el('div', { class: 'match-cols' }, [cableCol, portCol]));
+    card.appendChild(feedback);
+    stage.appendChild(card);
+  }
+
+  function render() {
+    stage.innerHTML = '';
+    updateProgress();
+    var s = steps[stepIndex];
+    if (!s) {
+      stage.appendChild(el('div', { class: 'card center' }, [el('p', { text: 'Saving your score…' })]));
+      B.finishLevel({ results: results });
+      return;
+    }
+    if (s.type === 'name') renderName(s);
+    else if (s.type === 'picture') renderPicture(s);
+    else renderMatch(s);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  render();
+})();
