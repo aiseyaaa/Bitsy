@@ -24,9 +24,9 @@ For safety you are taken to **Account** until you change it.
 
 Learners just click **Sign up free** and create their own account.
 
-> **Upgrading an older install:** if your `bitsy` database was created before the consent +
-> demographics step was added, run `database/upgrade-consent-demographics.sql` once in phpMyAdmin.
-> A fresh import of `bitsy.sql` already includes the new columns.
+> **Upgrading an older install:** after updating the code, open the admin **Database** page and
+> click **Apply**, or run `php database/migrate.php`. It applies any new schema changes
+> (see `database/migrations/`). A fresh import of `bitsy.sql` already includes everything.
 
 ### Using your own MySQL details
 
@@ -40,6 +40,16 @@ cp includes/config.local.php.example includes/config.local.php
 `includes/config.local.php` is listed in `.gitignore`, so your password is never committed.
 You can also set the same values through environment variables
 (`BITSY_DB_HOST`, `BITSY_DB_PORT`, `BITSY_DB_NAME`, `BITSY_DB_USER`, `BITSY_DB_PASS`).
+
+### Keeping the database up to date
+
+Schema changes ship as numbered files in `database/migrations/`. `bitsy.sql` is always the full,
+current schema for new installs; the migrations bring an **existing** database up to the same point.
+
+* In the admin area, open **Database** and click **Apply** (nothing shows as pending when you are up to date).
+* Or from the command line: `php database/migrate.php` (add `--status` to only check).
+* Applied migrations are recorded in the `schema_migrations` table, so each one runs once.
+  MySQL does not roll DDL back, so the runner stops at the first failure and reports the file.
 
 ---
 
@@ -119,11 +129,12 @@ study.php                                        "Study corner" reference page f
 play.php                                         Loads a game level and its content from MySQL
 api/submit.php                                   Verifies and saves a level result, gives badges, returns the report
 admin/                                           Content manager: statistics, parts & devices,
-                                                 scenarios, data export, people, account
+                                                 scenarios, data export, people, database, account
 includes/                                        Config, DB, auth, helpers, shared header/footer
 assets/                                          CSS, JS (games), images, 3D model, vendored Three.js
-database/bitsy.sql                               Schema + starter content
-database/upgrade-consent-demographics.sql        One-time upgrade for older databases
+database/bitsy.sql                               Schema + starter content (full, current schema)
+database/migrations/                             Numbered schema changes for existing databases
+database/migrate.php                             Command-line migration runner
 tests/                                           Dependency-free test runner
 ```
 
@@ -132,7 +143,7 @@ tests/                                           Dependency-free test runner
 ## 7. Tests
 
 A small, dependency-free test suite checks the progress and scoring logic (level unlocking, normalized gain,
-SUS scoring, the consent rules and the Game 3 build check):
+SUS scoring, the consent rules, schema migrations and the Game 3 build check):
 
 ```bash
 php tests/run.php
