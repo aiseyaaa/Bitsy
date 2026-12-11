@@ -63,6 +63,7 @@ require __DIR__ . '/../includes/header.php';
   <div class="row-actions">
     <a class="btn" href="item-form.php">Add a part or device</a>
     <a class="btn btn-ghost" href="scenario-form.php">Add a scenario</a>
+    <a class="btn btn-ghost" href="export.php">Download data</a>
   </div>
 </section>
 
