@@ -16,6 +16,17 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// Log a session out once it has been idle longer than SESSION_IDLE_MINUTES.
+// The check runs before any page logic; the message is shown on the login page.
+if (!empty($_SESSION['uid'])
+    && session_timed_out($_SESSION['last_active'] ?? null, time(), SESSION_IDLE_MINUTES)) {
+    $_SESSION = [];
+    session_regenerate_id(true);
+    flash('You were logged out after being inactive for a while. Please log in again.', 'info');
+}
+// Stamp the time of this request, logged in or not, so the clock keeps ticking.
+$_SESSION['last_active'] = time();
+
 function current_user()
 {
     static $user = false;
@@ -42,6 +53,7 @@ function login_user(array $user)
 {
     session_regenerate_id(true);
     $_SESSION['uid'] = (int) $user['id'];
+    $_SESSION['last_active'] = time();
 }
 
 function logout_user()
