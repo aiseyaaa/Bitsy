@@ -32,9 +32,8 @@ function db()
         echo '<!doctype html><meta charset="utf-8"><title>Database error</title>'
            . '<div style="font-family:system-ui,sans-serif;max-width:560px;margin:60px auto;line-height:1.5">'
            . '<h1>Bitsy cannot reach the database</h1>'
-           . '<p>1. Open the XAMPP Control Panel and start <b>Apache</b> and <b>MySQL</b>.</p>'
-           . '<p>2. In phpMyAdmin, import <code>database/bitsy.sql</code>.</p>'
-           . '<p>3. If your MySQL has a password, set it in the environment (see <code>includes/config.php</code>).</p>'
+           . '<p>Check that the database server is reachable and the DB_HOST, DB_PORT, DB_NAME, DB_USER and DB_PASS settings are correct.</p>'
+           . '<p>Make sure the Bitsy tables from <code>database/bitsy.sql</code> have been imported into that database.</p>'
            . $detail . '</div>';
         exit;
     }
