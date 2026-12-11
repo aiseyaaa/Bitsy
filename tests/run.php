@@ -5,7 +5,8 @@
  *   php tests/run.php
  *
  * It checks the pure helper functions the games and progress pages rely on:
- * level unlocking, normalized gain, SUS scoring and the Game 3 build check.
+ * level unlocking, normalized gain, SUS scoring, consent rules and the Game 3
+ * build check.
  * Exits 0 when every check passes, 1 otherwise (used by CI).
  */
 
@@ -109,6 +110,18 @@ same('slugify strips punctuation', slugify('HDMI Cable!'), 'hdmi-cable');
 same('blank text becomes "item"', slugify('   '), 'item');
 same('first name', first_name('Maria Clara Santos'), 'Maria');
 same('first name trims spaces', first_name('  Juan  '), 'Juan');
+
+group('Consent and demographics');
+ok('under 13 is a minor', is_minor('under13') === true);
+ok('13 to 17 is a minor', is_minor('13-17') === true);
+ok('18 and over is not a minor', is_minor('18plus') === false);
+ok('no age chosen is not a minor', is_minor(null) === false);
+same('three age bands', count(age_bands()), 3);
+same('age band label', option_label(age_bands(), '18plus'), '18 or older');
+same('school level label', option_label(grade_levels(), 'senior'), 'Senior high school');
+same('experience label', option_label(experience_levels(), 'some'), 'A little');
+same('unknown code gives a blank label', option_label(grade_levels(), 'nope'), '');
+ok('consent version is set', CONSENT_VERSION === '1');
 
 /* ------------------------------------------------------------------- */
 group('Game 3 build check');

@@ -6,14 +6,27 @@ if (current_user()) {
 }
 
 $errors = [];
-$old = ['full_name' => '', 'username' => ''];
+$old = [
+    'full_name' => '',
+    'username' => '',
+    'age_band' => '',
+    'grade_level' => '',
+    'prior_experience' => '',
+];
+$oldConsent = false;
+$oldGuardian = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $old['full_name'] = trim($_POST['full_name'] ?? '');
     $old['username'] = strtolower(trim($_POST['username'] ?? ''));
+    $old['age_band'] = (string) ($_POST['age_band'] ?? '');
+    $old['grade_level'] = (string) ($_POST['grade_level'] ?? '');
+    $old['prior_experience'] = (string) ($_POST['prior_experience'] ?? '');
     $pass = (string) ($_POST['password'] ?? '');
     $pass2 = (string) ($_POST['password2'] ?? '');
+    $oldConsent = ($_POST['consent'] ?? '') === '1';
+    $oldGuardian = ($_POST['guardian'] ?? '') === '1';
 
     // Simple human check: a hidden field a person never fills in, plus a sum.
     $honey = trim($_POST['website'] ?? '');
@@ -40,9 +53,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors['password2'] = 'The two passwords are not the same.';
     }
 
+    // Demographics: pick one option from each list.
+    if (!isset(age_bands()[$old['age_band']])) {
+        $errors['age_band'] = 'Please choose your age group.';
+    }
+    if (!isset(grade_levels()[$old['grade_level']])) {
+        $errors['grade_level'] = 'Please choose your school level.';
+    }
+    if (!isset(experience_levels()[$old['prior_experience']])) {
+        $errors['prior_experience'] = 'Please choose one.';
+    }
+
+    // Consent. Under-18s also need a parent or guardian to agree.
+    $minor = is_minor($old['age_band']);
+    if (!$oldConsent) {
+        $errors['consent'] = 'Please tick the box to say you want to take part.';
+    } elseif ($minor && !$oldGuardian) {
+        $errors['guardian'] = 'Ask a parent or guardian to tick this box for you.';
+    }
+
     if (!$errors) {
-        q('INSERT INTO users (full_name, username, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)',
-            [$old['full_name'], $old['username'], password_hash($pass, PASSWORD_DEFAULT), 'learner', now()]);
+        q('INSERT INTO users
+             (full_name, username, password_hash, role, age_band, grade_level, prior_experience,
+              consent_version, consented_at, guardian_consent, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+                $old['full_name'], $old['username'], password_hash($pass, PASSWORD_DEFAULT), 'learner',
+                $old['age_band'], $old['grade_level'], $old['prior_experience'],
+                CONSENT_VERSION, now(), $minor ? 1 : 0, now(),
+            ]);
         $user = q_row('SELECT * FROM users WHERE username = ?', [$old['username']]);
         login_user($user);
         flash('Welcome to Bitsy, ' . first_name($user['full_name']) . '! Start with a quick knowledge check.');
@@ -83,6 +122,65 @@ require __DIR__ . '/includes/header.php';
       <input type="password" name="password2" autocomplete="new-password" minlength="6" required>
       <?php if (isset($errors['password2'])): ?><em class="err"><?= h($errors['password2']) ?></em><?php endif; ?>
     </label>
+
+    <fieldset class="field">
+      <legend>A bit about you</legend>
+      <p class="muted small">This helps us see who Bitsy works for. It is only used for the study.</p>
+      <div class="field-row">
+        <label class="field">
+          <span>How old are you?</span>
+          <select name="age_band" required>
+            <option value="">Choose…</option>
+            <?php foreach (age_bands() as $key => $label): ?>
+              <option value="<?= h($key) ?>"<?= $old['age_band'] === $key ? ' selected' : '' ?>><?= h($label) ?></option>
+            <?php endforeach; ?>
+          </select>
+          <?php if (isset($errors['age_band'])): ?><em class="err"><?= h($errors['age_band']) ?></em><?php endif; ?>
+        </label>
+        <label class="field">
+          <span>School level</span>
+          <select name="grade_level" required>
+            <option value="">Choose…</option>
+            <?php foreach (grade_levels() as $key => $label): ?>
+              <option value="<?= h($key) ?>"<?= $old['grade_level'] === $key ? ' selected' : '' ?>><?= h($label) ?></option>
+            <?php endforeach; ?>
+          </select>
+          <?php if (isset($errors['grade_level'])): ?><em class="err"><?= h($errors['grade_level']) ?></em><?php endif; ?>
+        </label>
+      </div>
+      <label class="field">
+        <span>Have you ever built or used the inside of a computer?</span>
+        <select name="prior_experience" required>
+          <option value="">Choose…</option>
+          <?php foreach (experience_levels() as $key => $label): ?>
+            <option value="<?= h($key) ?>"<?= $old['prior_experience'] === $key ? ' selected' : '' ?>><?= h($label) ?></option>
+          <?php endforeach; ?>
+        </select>
+        <?php if (isset($errors['prior_experience'])): ?><em class="err"><?= h($errors['prior_experience']) ?></em><?php endif; ?>
+      </label>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>Taking part</legend>
+      <p class="small">Bitsy is a small study to see if these games help people learn about computer parts. Here is what that means:</p>
+      <ul class="small muted">
+        <li>We save your answers and scores, plus the choices you made above.</li>
+        <li>Your right and wrong answers are kept without your name, so they stay anonymous.</li>
+        <li>Taking part is up to you. You can stop at any time and nothing bad will happen.</li>
+        <li>Only the people running the study see the saved data.</li>
+      </ul>
+      <label class="check field">
+        <input type="checkbox" name="consent" value="1"<?= $oldConsent ? ' checked' : '' ?> required>
+        <span>Yes, I want to take part in Bitsy.</span>
+      </label>
+      <?php if (isset($errors['consent'])): ?><em class="err"><?= h($errors['consent']) ?></em><?php endif; ?>
+      <label class="check field">
+        <input type="checkbox" name="guardian" value="1"<?= $oldGuardian ? ' checked' : '' ?>>
+        <span>A parent or guardian knows about this and says it is OK. <span class="muted">(Only needed if you are under 18.)</span></span>
+      </label>
+      <?php if (isset($errors['guardian'])): ?><em class="err"><?= h($errors['guardian']) ?></em><?php endif; ?>
+    </fieldset>
+
     <label class="field">
       <span>Quick check: what is <?= $a ?> + <?= $b ?>?</span>
       <input name="captcha" inputmode="numeric" pattern="\d+" autocomplete="off" required>

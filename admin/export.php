@@ -30,13 +30,18 @@ function csv_download($filename, array $header, array $rows)
 function export_summary_rows()
 {
     $rows = [];
-    foreach (q_all("SELECT id, full_name, username, created_at FROM users WHERE role = 'learner' ORDER BY id") as $u) {
+    foreach (q_all("SELECT id, full_name, username, age_band, grade_level, prior_experience, guardian_consent, created_at
+                    FROM users WHERE role = 'learner' ORDER BY id") as $u) {
         $s = progress_summary((int) $u['id']);
         $badges = array_keys(user_badges((int) $u['id']));
         $rows[] = [
             'user_id' => $u['id'],
             'username' => $u['username'],
             'full_name' => $u['full_name'],
+            'age_band' => option_label(age_bands(), $u['age_band']),
+            'grade_level' => option_label(grade_levels(), $u['grade_level']),
+            'prior_experience' => option_label(experience_levels(), $u['prior_experience']),
+            'guardian_consent' => (int) $u['guardian_consent'],
             'pre_total' => $s['pre'] ? (int) $s['pre']['total_score'] : '',
             'post_total' => $s['post'] ? (int) $s['post']['total_score'] : '',
             'g1_baseline' => $s['games'][1]['baseline'],
@@ -62,14 +67,28 @@ $stamp = date('Y-m-d');
 
 switch ($type) {
     case 'learners':
+        $rows = [];
+        foreach (q_all("SELECT id, full_name, username, age_band, grade_level, prior_experience, guardian_consent, created_at
+                        FROM users WHERE role = 'learner' ORDER BY id") as $u) {
+            $rows[] = [
+                'user_id' => $u['id'],
+                'full_name' => $u['full_name'],
+                'username' => $u['username'],
+                'age_band' => option_label(age_bands(), $u['age_band']),
+                'grade_level' => option_label(grade_levels(), $u['grade_level']),
+                'prior_experience' => option_label(experience_levels(), $u['prior_experience']),
+                'guardian_consent' => (int) $u['guardian_consent'],
+                'created_at' => $u['created_at'],
+            ];
+        }
         csv_download("bitsy-learners-$stamp.csv",
-            ['user_id', 'full_name', 'username', 'created_at'],
-            q_all("SELECT id, full_name, username, created_at FROM users WHERE role = 'learner' ORDER BY id"));
+            ['user_id', 'full_name', 'username', 'age_band', 'grade_level', 'prior_experience', 'guardian_consent', 'created_at'],
+            $rows);
         break;
 
     case 'summary':
         csv_download("bitsy-summary-$stamp.csv",
-            ['user_id', 'username', 'full_name', 'pre_total', 'post_total',
+            ['user_id', 'username', 'full_name', 'age_band', 'grade_level', 'prior_experience', 'guardian_consent', 'pre_total', 'post_total',
                 'g1_baseline', 'g1_current', 'g2_baseline', 'g2_current', 'g3_baseline', 'g3_current',
                 'overall_baseline', 'overall_current', 'overall_gain',
                 'levels_played', 'levels_passed', 'badges', 'created_at'],
@@ -122,7 +141,7 @@ $counts = [
 ];
 $datasets = [
     'summary' => ['Learner summary', 'One row per learner: pre/post totals, scores before and after, overall gain, levels passed and badges. Best starting point for analysis.'],
-    'learners' => ['Learners', 'Account list: id, name, username and when they signed up.'],
+    'learners' => ['Learners', 'Account list: id, name, username, age group, school level, prior experience, guardian consent and when they signed up.'],
     'scores' => ['Level scores', 'One row per finished level (game, level, score, correct, total, mistakes).'],
     'knowledge_checks' => ['Knowledge checks', 'Every pre-test and post-test with the three game sub-scores and the total.'],
     'attempts' => ['Attempts (anonymous)', 'Every right/wrong answer per item or scenario. No names are stored, so this file stays anonymous.'],

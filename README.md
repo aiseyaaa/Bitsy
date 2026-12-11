@@ -24,6 +24,10 @@ For safety you are taken to **Account** until you change it.
 
 Learners just click **Sign up free** and create their own account.
 
+> **Upgrading an older install:** if your `bitsy` database was created before the consent +
+> demographics step was added, run `database/upgrade-consent-demographics.sql` once in phpMyAdmin.
+> A fresh import of `bitsy.sql` already includes the new columns.
+
 ### Using your own MySQL details
 
 Out of the box Bitsy uses the XAMPP default (`root` with no password). If your MySQL uses a
@@ -77,6 +81,9 @@ You can also set the same values through environment variables
 * **Badges** — First Steps, Part Spotter, Sorting Star, PC Builder, Perfect Score, Fixer, Big Improver, Bitsy Graduate.
 * **Post-test** — the same 12 questions, unlocked once every game has been played, to compare with the pre-test.
 * **SUS** — the 10-item System Usability Scale: `( Σ (odd answers − 1) + Σ (5 − even answers) ) × 2.5`.
+* **Consent & demographics** — at sign-up every learner agrees to take part and picks an age group,
+  school level and prior experience; anyone under 18 also confirms a parent or guardian agreed. The
+  consent wording is versioned (`CONSENT_VERSION`) and the answers are included in the CSV exports.
 * **Anonymous statistics** — right/wrong answers are logged in the `attempts` table **without a user id**;
   the content manager can view charts and **export every dataset to CSV** (`admin/export.php`).
 
@@ -116,6 +123,7 @@ admin/                                           Content manager: statistics, pa
 includes/                                        Config, DB, auth, helpers, shared header/footer
 assets/                                          CSS, JS (games), images, 3D model, vendored Three.js
 database/bitsy.sql                               Schema + starter content
+database/upgrade-consent-demographics.sql        One-time upgrade for older databases
 tests/                                           Dependency-free test runner
 ```
 
@@ -124,7 +132,7 @@ tests/                                           Dependency-free test runner
 ## 7. Tests
 
 A small, dependency-free test suite checks the progress and scoring logic (level unlocking, normalized gain,
-SUS scoring and the Game 3 build check):
+SUS scoring, the consent rules and the Game 3 build check):
 
 ```bash
 php tests/run.php

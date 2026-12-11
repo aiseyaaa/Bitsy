@@ -34,6 +34,14 @@ CREATE TABLE users (
   username VARCHAR(50) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   role ENUM('learner','admin') NOT NULL DEFAULT 'learner',
+  -- Demographics and consent, collected once at sign-up (see register.php).
+  -- age_band: under13 | 13-17 | 18plus   (drives adult consent vs. minor assent)
+  age_band VARCHAR(20) NULL,
+  grade_level VARCHAR(40) NULL,
+  prior_experience VARCHAR(20) NULL,
+  consent_version VARCHAR(20) NULL,
+  consented_at DATETIME NULL,
+  guardian_consent TINYINT NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL
 ) ENGINE=InnoDB;
 

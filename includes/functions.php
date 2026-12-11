@@ -374,6 +374,55 @@ function sus_grade($score)
 }
 
 /* ---------------------------------------------------------------------
+ * Consent and demographics (collected once, at sign-up)
+ * ------------------------------------------------------------------- */
+
+// Bump this when the consent wording changes, so responses can be matched to it.
+define('CONSENT_VERSION', '1');
+
+/** Age groups. The band decides whether an adult consent or a minor assent is shown. */
+function age_bands()
+{
+    return [
+        'under13' => 'Under 13',
+        '13-17' => '13 to 17',
+        '18plus' => '18 or older',
+    ];
+}
+
+/** Anyone under 18 is a minor, so a parent or guardian must agree as well. */
+function is_minor($age_band)
+{
+    return $age_band === 'under13' || $age_band === '13-17';
+}
+
+function grade_levels()
+{
+    return [
+        'primary' => 'Primary / elementary school',
+        'junior' => 'Junior high school',
+        'senior' => 'Senior high school',
+        'college' => 'College / university',
+        'other' => 'Not in school / other',
+    ];
+}
+
+function experience_levels()
+{
+    return [
+        'none' => 'Never used or built one before',
+        'some' => 'A little',
+        'lots' => 'A lot',
+    ];
+}
+
+/** Turn a stored demographic code into its readable label (blank if unknown). */
+function option_label(array $options, $key)
+{
+    return $options[$key] ?? '';
+}
+
+/* ---------------------------------------------------------------------
  * Game order: Identification (1) -> Classification (2) -> Build-a-PC (3).
  * A game is finished when all three of its levels are passed (PASS_MARK).
  * Finishing a game opens the next one.
