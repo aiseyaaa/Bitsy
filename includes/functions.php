@@ -4,6 +4,10 @@
  * progress logic (starting levels, unlocking, normalized gain, badges).
  */
 
+// Language support (t(), current_lang(), tr_field(), ...). Loaded here too so
+// the test runner, which includes this file directly, has it available.
+require_once __DIR__ . '/i18n.php';
+
 function h($s)
 {
     return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
@@ -177,19 +181,19 @@ function audit_log($action, $detail = '')
  * Items (parts, devices, cables)
  * ------------------------------------------------------------------- */
 
-/** Shape an item row for the games (adds the picture URL). */
+/** Shape an item row for the games (adds the picture URL, applies translations). */
 function item_for_game(array $r)
 {
     return [
         'id' => (int) $r['id'],
         'slug' => $r['slug'],
-        'name' => $r['name'],
+        'name' => tr_field($r, 'name'),
         'category' => $r['category'],
         'device_class' => $r['device_class'],
-        'description' => $r['description'],
+        'description' => tr_field($r, 'description'),
         'icon' => $r['icon'],
         'image' => $r['image_path'] ? url($r['image_path']) : null,
-        'port_name' => $r['port_name'],
+        'port_name' => tr_field($r, 'port_name'),
         'port_icon' => $r['port_icon'],
     ];
 }
@@ -291,7 +295,7 @@ function fmt_num($n)
 function gain_text($gain, $baseline = null)
 {
     if ($gain === null) {
-        return $baseline !== null && $baseline >= 100 ? 'Already 100% at the start' : 'Not played yet';
+        return $baseline !== null && $baseline >= 100 ? t('Already 100% at the start') : t('Not played yet');
     }
     return ($gain > 0 ? '+' : '') . fmt_num($gain) . '%';
 }
@@ -423,16 +427,16 @@ function award_badges($uid, array $ctx = [])
 function sus_statements()
 {
     return [
-        1 => 'I think that I would like to use this system frequently.',
-        2 => 'I found the system unnecessarily complex.',
-        3 => 'I thought the system was easy to use.',
-        4 => 'I think that I would need the support of a technical person to be able to use this system.',
-        5 => 'I found the various functions in this system were well integrated.',
-        6 => 'I thought there was too much inconsistency in this system.',
-        7 => 'I would imagine that most people would learn to use this system very quickly.',
-        8 => 'I found the system very cumbersome to use.',
-        9 => 'I felt very confident using the system.',
-        10 => 'I needed to learn a lot of things before I could get going with this system.',
+        1 => t('I think that I would like to use this system frequently.'),
+        2 => t('I found the system unnecessarily complex.'),
+        3 => t('I thought the system was easy to use.'),
+        4 => t('I think that I would need the support of a technical person to be able to use this system.'),
+        5 => t('I found the various functions in this system were well integrated.'),
+        6 => t('I thought there was too much inconsistency in this system.'),
+        7 => t('I would imagine that most people would learn to use this system very quickly.'),
+        8 => t('I found the system very cumbersome to use.'),
+        9 => t('I felt very confident using the system.'),
+        10 => t('I needed to learn a lot of things before I could get going with this system.'),
     ];
 }
 

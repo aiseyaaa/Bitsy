@@ -15,6 +15,7 @@ if ($id && !$item) {
 $f = $item ?: [
     'name' => '', 'category' => 'peripheral', 'device_class' => 'none', 'ident_level' => 1, 'class_level' => 0,
     'description' => '', 'icon' => 'chip', 'image_path' => null, 'port_name' => '', 'port_icon' => '', 'status' => 'active',
+    'name_fil' => '', 'description_fil' => '', 'port_name_fil' => '',
 ];
 $errors = [];
 
@@ -29,6 +30,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $f['icon'] = $_POST['icon'] ?? 'chip';
     $f['port_name'] = trim($_POST['port_name'] ?? '');
     $f['port_icon'] = $_POST['port_icon'] ?? '';
+    $f['name_fil'] = trim($_POST['name_fil'] ?? '');
+    $f['description_fil'] = trim($_POST['description_fil'] ?? '');
+    $f['port_name_fil'] = trim($_POST['port_name_fil'] ?? '');
 
     if ($f['name'] === '' || mb_strlen($f['name']) > 100) $errors['name'] = 'Type a name (up to 100 letters).';
     if (!isset(category_names()[$f['category']])) $errors['category'] = 'Choose a type.';
@@ -42,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($f['category'] !== 'cable') {
         $f['port_name'] = '';
         $f['port_icon'] = '';
+        $f['port_name_fil'] = '';
     }
 
     // Optional picture upload (PNG, JPG, GIF or WEBP).
@@ -84,10 +89,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $image = $newImage;
         }
         $data = [$f['name'], $f['category'], $f['device_class'], $f['ident_level'], $f['class_level'], $f['description'],
-                 $f['icon'], $image, $f['port_name'] !== '' ? $f['port_name'] : null, $f['port_icon'] !== '' ? $f['port_icon'] : null];
+                 $f['icon'], $image, $f['port_name'] !== '' ? $f['port_name'] : null, $f['port_icon'] !== '' ? $f['port_icon'] : null,
+                 $f['name_fil'] !== '' ? $f['name_fil'] : null, $f['description_fil'] !== '' ? $f['description_fil'] : null,
+                 $f['port_name_fil'] !== '' ? $f['port_name_fil'] : null];
         if ($item) {
             q('UPDATE items SET name = ?, category = ?, device_class = ?, ident_level = ?, class_level = ?, description = ?, icon = ?,
-               image_path = ?, port_name = ?, port_icon = ?, updated_at = ? WHERE id = ?', array_merge($data, [now(), $id]));
+               image_path = ?, port_name = ?, port_icon = ?, name_fil = ?, description_fil = ?, port_name_fil = ?, updated_at = ? WHERE id = ?', array_merge($data, [now(), $id]));
             audit_log('item.save', 'Item #' . $id . ' "' . $f['name'] . '"');
             flash('Saved "' . $f['name'] . '".');
         } else {
@@ -97,8 +104,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             while (q_val('SELECT id FROM items WHERE slug = ?', [$slug])) {
                 $slug = $base . '-' . $n++;
             }
-            q('INSERT INTO items (slug, name, category, device_class, ident_level, class_level, description, icon, image_path, port_name, port_icon, status, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', array_merge([$slug], $data, ['active', now(), now()]));
+            q('INSERT INTO items (slug, name, category, device_class, ident_level, class_level, description, icon, image_path, port_name, port_icon, name_fil, description_fil, port_name_fil, status, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', array_merge([$slug], $data, ['active', now(), now()]));
             audit_log('item.create', 'Item "' . $f['name'] . '"');
             flash('Added "' . $f['name'] . '".');
         }
@@ -125,6 +132,8 @@ $err = function ($k) use ($errors) {
   <div class="form-main">
     <label class="field"><span>Name</span>
       <input name="name" value="<?= h($f['name']) ?>" maxlength="100" required><?= $err('name') ?></label>
+    <label class="field"><span>Name (Filipino)</span>
+      <input name="name_fil" value="<?= h($f['name_fil'] ?? '') ?>" maxlength="100" placeholder="Optional — leave blank to show the English name"></label>
     <div class="field-row">
       <label class="field"><span>Type</span>
         <select name="category" id="category">
@@ -147,10 +156,13 @@ $err = function ($k) use ($errors) {
     </div>
     <label class="field"><span>What it does (shown to learners after they answer)</span>
       <textarea name="description" rows="3" maxlength="500" required><?= h($f['description']) ?></textarea><?= $err('description') ?></label>
+    <label class="field"><span>What it does — Filipino</span>
+      <textarea name="description_fil" rows="3" maxlength="500" placeholder="Optional — leave blank to show the English text"><?= h($f['description_fil'] ?? '') ?></textarea></label>
     <fieldset class="field cable-only" id="cable-fields">
       <legend>For cables: the port it plugs into (used in the matching round)</legend>
       <div class="field-row">
         <label class="field"><span>Port name</span><input name="port_name" value="<?= h($f['port_name']) ?>" maxlength="100" placeholder="e.g. HDMI Port"></label>
+        <label class="field"><span>Port name (Filipino)</span><input name="port_name_fil" value="<?= h($f['port_name_fil'] ?? '') ?>" maxlength="100" placeholder="Optional"></label>
         <label class="field"><span>Port picture</span>
           <select name="port_icon" id="port_icon">
             <option value="">None (leave out of the matching round)</option>

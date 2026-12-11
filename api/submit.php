@@ -19,31 +19,31 @@ define('ROOT', '../');
 require __DIR__ . '/../includes/bootstrap.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    json_out(['error' => 'Use POST.'], 405);
+    json_out(['error' => t('Use POST.')], 405);
 }
 $me = current_user();
 if (!$me || $me['role'] !== 'learner') {
-    json_out(['error' => 'Please log in as a learner.'], 401);
+    json_out(['error' => t('Please log in as a learner.')], 401);
 }
 $in = json_decode(file_get_contents('php://input'), true);
 if (!is_array($in)) {
-    json_out(['error' => 'Bad request.'], 400);
+    json_out(['error' => t('Bad request.')], 400);
 }
 $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($in['csrf'] ?? '');
 if (!is_string($token) || !hash_equals(csrf_token(), $token)) {
-    json_out(['error' => 'Your session expired. Refresh the page.'], 400);
+    json_out(['error' => t('Your session expired. Refresh the page.')], 400);
 }
 
 $game = (int) ($in['game'] ?? 0);
 $level = (int) ($in['level'] ?? 0);
 if ($game < 1 || $game > 3 || $level < 1 || $level > 3) {
-    json_out(['error' => 'Unknown game or level.'], 400);
+    json_out(['error' => t('Unknown game or level.')], 400);
 }
 if (!in_array($level, unlocked_levels($me['id'], $game), true)) {
-    json_out(['error' => 'This level is locked.'], 403);
+    json_out(['error' => t('This level is locked.')], 403);
 }
 if (empty(games_open($me['id'])[$game])) {
-    json_out(['error' => 'Finish the earlier game first.'], 403);
+    json_out(['error' => t('Finish the earlier game first.')], 403);
 }
 
 $attempts = [];   // [ref_type, ref_id, is_correct]
@@ -54,7 +54,7 @@ if ($game === 1 || $game === 2) {
     // The server decides whether that was right, using the stored content.
     $answers = $in['answers'] ?? [];
     if (!is_array($answers) || count($answers) === 0 || count($answers) > 40) {
-        json_out(['error' => 'No answers were sent.'], 400);
+        json_out(['error' => t('No answers were sent.')], 400);
     }
 
     if ($game === 1) {
@@ -102,7 +102,7 @@ if ($game === 1 || $game === 2) {
         $attempts[] = ['item', $id, $ok ? 1 : 0];
     }
     if ($total === 0) {
-        json_out(['error' => 'No valid answers were sent.'], 400);
+        json_out(['error' => t('No valid answers were sent.')], 400);
     }
     $score = (int) round($correct / $total * 100);
     $mistakes = $total - $correct;
@@ -179,7 +179,7 @@ try {
     $pdo->commit();
 } catch (Throwable $e) {
     $pdo->rollBack();
-    json_out(['error' => 'Could not save your score. Please try again.'], 500);
+    json_out(['error' => t('Could not save your score. Please try again.')], 500);
 }
 
 // Progress report for this level (calculated by the server from stored scores).

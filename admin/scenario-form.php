@@ -13,14 +13,15 @@ if ($id && !$row) {
     flash('That scenario was not found.', 'error');
     redirect('admin/scenarios.php');
 }
-$f = $row ?: ['title' => '', 'symptom' => '', 'level' => 1, 'fault_component' => 'power-cable', 'fault_type' => 'unplugged', 'hint' => '', 'explanation' => ''];
+$f = $row ?: ['title' => '', 'symptom' => '', 'level' => 1, 'fault_component' => 'power-cable', 'fault_type' => 'unplugged', 'hint' => '', 'explanation' => '',
+    'title_fil' => '', 'symptom_fil' => '', 'hint_fil' => '', 'explanation_fil' => ''];
 $comp = g3_components();
 $types = fault_types();
 $errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
-    foreach (['title', 'symptom', 'hint', 'explanation'] as $k) {
+    foreach (['title', 'symptom', 'hint', 'explanation', 'title_fil', 'symptom_fil', 'hint_fil', 'explanation_fil'] as $k) {
         $f[$k] = trim($_POST[$k] ?? '');
     }
     $f['level'] = (int) ($_POST['level'] ?? 0);
@@ -44,14 +45,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($f['explanation'] === '') $errors['explanation'] = 'Explain the fix (shown after the learner finds it).';
 
     if (!$errors) {
-        $data = [$f['title'], $f['symptom'], $f['level'], $f['fault_component'], $f['fault_type'], $f['hint'], $f['explanation']];
+        $data = [$f['title'], $f['symptom'], $f['level'], $f['fault_component'], $f['fault_type'], $f['hint'], $f['explanation'],
+            $f['title_fil'] !== '' ? $f['title_fil'] : null, $f['symptom_fil'] !== '' ? $f['symptom_fil'] : null,
+            $f['hint_fil'] !== '' ? $f['hint_fil'] : null, $f['explanation_fil'] !== '' ? $f['explanation_fil'] : null];
         if ($row) {
-            q('UPDATE scenarios SET title = ?, symptom = ?, level = ?, fault_component = ?, fault_type = ?, hint = ?, explanation = ?, updated_at = ? WHERE id = ?',
+            q('UPDATE scenarios SET title = ?, symptom = ?, level = ?, fault_component = ?, fault_type = ?, hint = ?, explanation = ?,
+                title_fil = ?, symptom_fil = ?, hint_fil = ?, explanation_fil = ?, updated_at = ? WHERE id = ?',
                 array_merge($data, [now(), $id]));
             audit_log('scenario.save', 'Scenario #' . $id . ' "' . $f['title'] . '"');
             flash('Scenario saved.');
         } else {
-            q('INSERT INTO scenarios (title, symptom, level, fault_component, fault_type, hint, explanation, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            q('INSERT INTO scenarios (title, symptom, level, fault_component, fault_type, hint, explanation, title_fil, symptom_fil, hint_fil, explanation_fil, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 array_merge($data, ['active', now(), now()]));
             audit_log('scenario.create', 'Scenario "' . $f['title'] . '"');
             flash('Scenario added.');
@@ -76,8 +80,11 @@ $err = function ($k) use ($errors) {
   <?= csrf_field() ?>
   <input type="hidden" name="id" value="<?= (int) $id ?>">
   <label class="field"><span>Title</span><input name="title" value="<?= h($f['title']) ?>" maxlength="150" required placeholder="e.g. The computer will not turn on"><?= $err('title') ?></label>
+  <label class="field"><span>Title (Filipino)</span><input name="title_fil" value="<?= h($f['title_fil'] ?? '') ?>" maxlength="150" placeholder="Optional — leave blank to show the English title"></label>
   <label class="field"><span>What happens (the symptom the learner reads)</span>
     <textarea name="symptom" rows="2" required><?= h($f['symptom']) ?></textarea><?= $err('symptom') ?></label>
+  <label class="field"><span>What happens — Filipino</span>
+    <textarea name="symptom_fil" rows="2" placeholder="Optional — leave blank to show the English text"><?= h($f['symptom_fil'] ?? '') ?></textarea></label>
   <div class="field-row three">
     <label class="field"><span>Level</span>
       <select name="level" id="level">
@@ -95,7 +102,9 @@ $err = function ($k) use ($errors) {
       </select><?= $err('fault_type') ?></label>
   </div>
   <label class="field"><span>Hint</span><textarea name="hint" rows="2" required><?= h($f['hint']) ?></textarea><?= $err('hint') ?></label>
+  <label class="field"><span>Hint — Filipino</span><textarea name="hint_fil" rows="2" placeholder="Optional — leave blank to show the English hint"><?= h($f['hint_fil'] ?? '') ?></textarea></label>
   <label class="field"><span>Explanation of the fix (shown after it is found)</span><textarea name="explanation" rows="3" required><?= h($f['explanation']) ?></textarea><?= $err('explanation') ?></label>
+  <label class="field"><span>Explanation of the fix — Filipino</span><textarea name="explanation_fil" rows="3" placeholder="Optional — leave blank to show the English text"><?= h($f['explanation_fil'] ?? '') ?></textarea></label>
   <p class="muted small">The monitor shows a matching screen automatically. For example, a loose RAM stick gives a black screen with beeps, a loose drive gives "No bootable device", and power faults leave the computer dead.</p>
   <div class="form-actions">
     <button class="btn btn-lg" type="submit">Save</button>
