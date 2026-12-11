@@ -83,6 +83,53 @@ function g3_tray($level)
     return $trays[$level] ?? [];
 }
 
+/** How many spots a part has to be plugged into (mirrors ENDS in game-build3d.js). */
+function g3_ends($slug)
+{
+    return $slug === 'sata-cable' ? 2 : 1;
+}
+
+/*
+ * Which parts each slot accepts, and which slots belong to each level.
+ * This mirrors the SLOTS map in assets/js/game-build3d.js. The server uses it
+ * to check a learner's 3D build itself instead of trusting the browser.
+ * Returns: slotId => [list of slugs it accepts].
+ */
+function g3_slots($level)
+{
+    $accepts = [
+        'port-usb1' => ['keyboard', 'mouse'],
+        'port-usb2' => ['keyboard', 'mouse'],
+        'port-lan' => [],
+        'port-hdmi' => ['monitor'],
+        'port-audio' => ['speakers'],
+        'port-power' => ['power-cable'],
+        'mb-standoffs' => ['motherboard'],
+        'psu-bay' => ['psu'],
+        'drive-bay' => ['hdd'],
+        'cpu-socket' => ['cpu'],
+        'cooler-mount' => ['cpu-cooler'],
+        'ram-slot-1' => ['ram'],
+        'ram-slot-2' => ['ram'],
+        'm2-slot' => ['ssd'],
+        'pcie-slot' => ['gpu'],
+        'mb-24pin' => ['atx-24pin'],
+        'mb-sata' => ['sata-cable'],
+        'hdd-sata' => ['sata-cable'],
+    ];
+    $byLevel = [
+        1 => ['port-usb1', 'port-usb2', 'port-lan', 'port-hdmi', 'port-audio', 'port-power'],
+        2 => ['cpu-socket', 'cooler-mount', 'ram-slot-1', 'ram-slot-2', 'm2-slot', 'pcie-slot'],
+        3 => ['mb-standoffs', 'psu-bay', 'drive-bay', 'cpu-socket', 'cooler-mount', 'ram-slot-1', 'ram-slot-2',
+              'pcie-slot', 'mb-24pin', 'mb-sata', 'hdd-sata', 'port-power'],
+    ];
+    $out = [];
+    foreach ($byLevel[$level] ?? [] as $id) {
+        $out[$id] = $accepts[$id] ?? [];
+    }
+    return $out;
+}
+
 function fault_types()
 {
     return [

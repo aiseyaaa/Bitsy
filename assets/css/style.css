@@ -237,6 +237,15 @@ img.ico { object-fit: contain; }
 .learn { display: flex; gap: 14px; align-items: flex-start; }
 .learn-pic { flex: none; width: 80px; height: 80px; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 6px; }
 .learn p { margin: 2px 0 0; }
+
+/* Study corner: a reference grid of parts, devices and cables. */
+.study-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; margin: 6px 0 28px; }
+.study-grid .card { margin-bottom: 0; }
+.study-grid .learn-pic { width: 72px; height: 72px; }
+.gloss b { font-size: 17px; }
+.gloss p { margin: 4px 0 8px; }
+.gloss-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 .next-btn { margin-top: 16px; float: right; }
 .q-card::after { content: ""; display: block; clear: both; }
 .match-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 10px; }

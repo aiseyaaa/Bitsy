@@ -15,6 +15,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pass = (string) ($_POST['password'] ?? '');
     $pass2 = (string) ($_POST['password2'] ?? '');
 
+    // Simple human check: a hidden field a person never fills in, plus a sum.
+    $honey = trim($_POST['website'] ?? '');
+    $answer = trim($_POST['captcha'] ?? '');
+    $expected = $_SESSION['reg_captcha'] ?? null;
+    unset($_SESSION['reg_captcha']);
+    if ($honey !== '') {
+        $errors['captcha'] = 'Something looked automated. Please try again.';
+    } elseif ($expected === null || !preg_match('/^\d+$/', $answer) || (int) $answer !== (int) $expected) {
+        $errors['captcha'] = 'That is not the right answer to the sum. Please try again.';
+    }
+
     if ($old['full_name'] === '' || mb_strlen($old['full_name']) > 100) {
         $errors['full_name'] = 'Please type your name (up to 100 letters).';
     }
@@ -38,6 +49,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('knowledge-check.php');
     }
 }
+
+// A fresh challenge for every view of the form.
+$a = random_int(2, 9);
+$b = random_int(2, 9);
+$_SESSION['reg_captcha'] = $a + $b;
 
 $pageTitle = 'Sign up';
 $bodyClass = 'page-auth';
@@ -67,6 +83,14 @@ require __DIR__ . '/includes/header.php';
       <input type="password" name="password2" autocomplete="new-password" minlength="6" required>
       <?php if (isset($errors['password2'])): ?><em class="err"><?= h($errors['password2']) ?></em><?php endif; ?>
     </label>
+    <label class="field">
+      <span>Quick check: what is <?= $a ?> + <?= $b ?>?</span>
+      <input name="captcha" inputmode="numeric" pattern="\d+" autocomplete="off" required>
+      <?php if (isset($errors['captcha'])): ?><em class="err"><?= h($errors['captcha']) ?></em><?php endif; ?>
+    </label>
+    <div style="position:absolute;left:-9999px" aria-hidden="true">
+      <label>Website<input name="website" tabindex="-1" autocomplete="off"></label>
+    </div>
     <button class="btn btn-lg btn-block" type="submit">Sign up</button>
   </form>
   <p class="auth-alt">Already have an account? <a href="login.php">Log in</a></p>
