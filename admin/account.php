@@ -20,6 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif ($new !== $new2) $errors['new2'] = 'The two new passwords are not the same.';
     if (!$errors) {
         q('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), $me['id']]);
+        audit_log('admin.password_change', 'Changed own password');
         flash('Password changed.');
         redirect('admin/account.php');
     }

@@ -120,6 +120,8 @@ current schema for new installs; the migrations bring an **existing** database u
   number, not a common password, and not containing the username or name. The same rule is used at sign-up,
   in the admin **People** page and when a content manager changes their own password.
 * Baseline browser-hardening headers (CSP, `X-Frame-Options`, HSTS over HTTPS, …) are sent on every page.
+* Every change made in the admin area is written to an **audit log** (who, what, when, IP), shown on the
+  admin **Audit log** page. It is a plain record of the study setup, useful for the write-up.
 
 ---
 
@@ -133,7 +135,8 @@ study.php                                        "Study corner" reference page f
 play.php                                         Loads a game level and its content from MySQL
 api/submit.php                                   Verifies and saves a level result, gives badges, returns the report
 admin/                                           Content manager: statistics, parts & devices,
-                                                 scenarios, data export, people, database, account
+                                                 scenarios, data export, people, audit log,
+                                                 database, account
 includes/                                        Config, DB, auth, helpers, shared header/footer
 assets/                                          CSS, JS (games), images, 3D model, vendored Three.js
 database/bitsy.sql                               Schema + starter content (full, current schema)
@@ -147,7 +150,8 @@ tests/                                           Dependency-free test runner
 ## 7. Tests
 
 A small, dependency-free test suite checks the progress and scoring logic (level unlocking, normalized gain,
-SUS scoring, the consent rules, schema migrations and the Game 3 build check):
+SUS scoring, the consent rules, the session idle timeout, the password policy, schema migrations and the
+Game 3 build check):
 
 ```bash
 php tests/run.php

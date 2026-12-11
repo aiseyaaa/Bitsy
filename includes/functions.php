@@ -145,6 +145,35 @@ function password_problem($password, $username = '', $name = '')
 }
 
 /* ---------------------------------------------------------------------
+ * Audit log
+ * ------------------------------------------------------------------- */
+
+/**
+ * Record an admin action in the audit_log table. Best-effort: if the table
+ * is missing or the insert fails, the action still goes through, so logging
+ * never breaks a page. $detail is trimmed to fit the column.
+ */
+function audit_log($action, $detail = '')
+{
+    try {
+        $me = current_user();
+        q('INSERT INTO audit_log (actor_id, actor_username, actor_role, action, detail, ip, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [
+                $me ? (int) $me['id'] : null,
+                $me['username'] ?? null,
+                $me['role'] ?? null,
+                (string) $action,
+                mb_substr((string) $detail, 0, 255),
+                $_SERVER['REMOTE_ADDR'] ?? null,
+                now(),
+            ]);
+    } catch (Throwable $e) {
+        // Logging must never break the page.
+    }
+}
+
+/* ---------------------------------------------------------------------
  * Items (parts, devices, cables)
  * ------------------------------------------------------------------- */
 

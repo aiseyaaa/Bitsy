@@ -24,6 +24,7 @@ DROP TABLE IF EXISTS items;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS login_attempts;
 DROP TABLE IF EXISTS schema_migrations;
+DROP TABLE IF EXISTS audit_log;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
@@ -67,7 +68,22 @@ CREATE TABLE schema_migrations (
 ) ENGINE=InnoDB;
 
 INSERT INTO schema_migrations (filename, applied_at) VALUES
-('001_consent_demographics.sql', '2026-12-11 00:00:00');
+('001_consent_demographics.sql', '2026-12-11 00:00:00'),
+('002_audit_log.sql', '2026-12-11 00:00:00');
+
+-- ---------------------------------------------------------------------
+-- Admin audit log: a record of who changed what in the admin area.
+-- ---------------------------------------------------------------------
+CREATE TABLE audit_log (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  actor_id INT NULL,
+  actor_username VARCHAR(30) NULL,
+  actor_role VARCHAR(20) NULL,
+  action VARCHAR(60) NOT NULL,
+  detail VARCHAR(255) NULL,
+  ip VARCHAR(45) NULL,
+  created_at DATETIME NOT NULL
+) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
 -- Parts, devices and cables (managed by the admin)

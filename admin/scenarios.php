@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     if ($id && in_array($action, ['archive', 'restore'], true)) {
         q('UPDATE scenarios SET status = ?, updated_at = ? WHERE id = ?', [$action === 'archive' ? 'archived' : 'active', now(), $id]);
+        audit_log('scenario.status', 'Scenario #' . $id . ' set to ' . ($action === 'archive' ? 'archived' : 'active'));
         flash($action === 'archive' ? 'Scenario archived.' : 'Scenario restored.');
     }
     redirect('admin/scenarios.php');

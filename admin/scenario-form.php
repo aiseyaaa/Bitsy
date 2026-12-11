@@ -48,10 +48,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($row) {
             q('UPDATE scenarios SET title = ?, symptom = ?, level = ?, fault_component = ?, fault_type = ?, hint = ?, explanation = ?, updated_at = ? WHERE id = ?',
                 array_merge($data, [now(), $id]));
+            audit_log('scenario.save', 'Scenario #' . $id . ' "' . $f['title'] . '"');
             flash('Scenario saved.');
         } else {
             q('INSERT INTO scenarios (title, symptom, level, fault_component, fault_type, hint, explanation, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 array_merge($data, ['active', now(), now()]));
+            audit_log('scenario.create', 'Scenario "' . $f['title'] . '"');
             flash('Scenario added.');
         }
         redirect('admin/scenarios.php');
