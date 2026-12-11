@@ -1,0 +1,24 @@
+<?php
+/*
+ * Optional settings for YOUR computer only.
+ *
+ * How to use:
+ *   1. Copy this file to  includes/config.local.php
+ *        cp includes/config.local.php.example includes/config.local.php
+ *   2. Uncomment and fill in the values that match your MySQL setup.
+ *   3. Leave out any line you do not need - anything missing falls back to the
+ *      environment variables and then to the XAMPP defaults.
+ *
+ * includes/config.local.php is listed in .gitignore, so it is never committed
+ * and your password never reaches GitHub. This works with both the PHP
+ * built-in server ("php -S") and XAMPP Apache.
+ */
+
+// define('DB_HOST', '127.0.0.1');
+// define('DB_PORT', '3306');
+// define('DB_NAME', 'bitsy');
+// define('DB_USER', 'root');
+// define('DB_PASS', 'your-mysql-password');
+
+// Show technical database error details on screen (local debugging only).
+// define('BITSY_DEBUG', true);
