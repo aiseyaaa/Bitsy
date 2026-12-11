@@ -43,6 +43,7 @@ $nav = function ($key, $href, $label, $icon = '') use ($activeNav) {
         <a class="nav-out" href="<?= h(url('logout.php')) ?>" title="Log out"><?= ui_icon('logout', 20) ?><span class="nl">Log out</span></a>
       <?php else: ?>
         <?= $nav('dashboard', 'dashboard.php', 'My games', 'gamepad') ?>
+        <?= $nav('study', 'study.php', 'Study', 'clipboard') ?>
         <?= $nav('report', 'report.php', 'My progress', 'chart') ?>
         <a class="nav-out" href="<?= h(url('logout.php')) ?>" title="Log out"><?= ui_icon('logout', 20) ?><span class="nl">Log out</span></a>
       <?php endif; ?>
