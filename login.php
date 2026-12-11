@@ -12,15 +12,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $username = strtolower(trim($_POST['username'] ?? ''));
     $pass = (string) ($_POST['password'] ?? '');
-    $user = q_row('SELECT * FROM users WHERE username = ?', [$username]);
-    if ($user && password_verify($pass, $user['password_hash'])) {
-        login_user($user);
-        if ($user['role'] === 'admin') {
-            redirect('admin/index.php');
+    $wait = login_lock_seconds($username);
+    if ($wait > 0) {
+        $error = 'Too many failed attempts. Please try again in ' . (int) ceil($wait / 60) . ' minute(s).';
+    } else {
+        $user = q_row('SELECT * FROM users WHERE username = ?', [$username]);
+        if ($user && password_verify($pass, $user['password_hash'])) {
+            login_clear_failures($username);
+            login_user($user);
+            if ($user['role'] === 'admin') {
+                redirect('admin/index.php');
+            }
+            redirect(knowledge_check($user['id'], 'pre') ? 'dashboard.php' : 'knowledge-check.php');
         }
-        redirect(knowledge_check($user['id'], 'pre') ? 'dashboard.php' : 'knowledge-check.php');
+        login_record_failure($username);
+        $error = 'Wrong username or password. Please try again.';
     }
-    $error = 'Wrong username or password. Please try again.';
 }
 
 $pageTitle = 'Log in';

@@ -24,6 +24,7 @@
   };
 
   var missed = {};
+  var placedBin = {};   // item id -> the box the learner finally put it in
   var placed = 0;
   var selected = null;
   var cardsById = {};
@@ -82,6 +83,7 @@
     var card = cardsById[item.id];
     if (item.device_class === key) {
       item._placed = true;
+      placedBin[item.id] = key;
       placed++;
       card.remove();
       binLists[key].appendChild(el('li', { class: missed[item.id] ? 'late' : '' }, [
@@ -119,7 +121,7 @@
 
   function finish() {
     tray.appendChild(el('p', { class: 'muted', text: 'All sorted! Saving your score…' }));
-    var results = items.map(function (it) { return { item_id: it.id, correct: !missed[it.id] }; });
-    setTimeout(function () { B.finishLevel({ results: results }); }, 600);
+    var answers = items.map(function (it) { return { item_id: it.id, bin: placedBin[it.id], first_try: !missed[it.id] }; });
+    setTimeout(function () { B.finishLevel({ answers: answers }); }, 600);
   }
 })();

@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$usingDefault = password_verify('admin123', (string) q_val('SELECT password_hash FROM users WHERE id = ?', [$me['id']]));
+$usingDefault = using_default_admin_password();
 $pageTitle = 'Account';
 $activeNav = 'account';
 $bodyClass = 'page-admin';

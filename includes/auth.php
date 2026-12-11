@@ -4,11 +4,13 @@
  */
 
 if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.use_strict_mode', '1');
     session_name('bitsy_sid');
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
         'httponly' => true,
+        'secure' => is_https(),
         'samesite' => 'Lax',
     ]);
     session_start();
@@ -52,6 +54,80 @@ function logout_user()
     session_destroy();
 }
 
+/* ---------------------------------------------------------------------
+ * Login throttling: slow down password guessing. Best-effort, backed by a
+ * small table that is created on demand so no manual migration is needed.
+ * ------------------------------------------------------------------- */
+
+/** Seconds the caller must wait before trying again (0 = allowed). */
+function login_lock_seconds($username)
+{
+    $row = login_throttle_row(login_throttle_key($username));
+    if ($row && $row['locked_until'] && strtotime($row['locked_until']) > time()) {
+        return strtotime($row['locked_until']) - time();
+    }
+    return 0;
+}
+
+/** Record one failed attempt for this username + IP; lock after 5 failures. */
+function login_record_failure($username)
+{
+    try {
+        $k = login_throttle_key($username);
+        $row = login_throttle_row($k);
+        $fails = $row ? ((int) $row['fails'] + 1) : 1;
+        $locked = ($fails >= 5) ? date('Y-m-d H:i:s', time() + 15 * 60) : null;
+        if ($row) {
+            q('UPDATE login_attempts SET fails = ?, locked_until = ?, updated_at = ? WHERE k = ?',
+                [$fails, $locked, now(), $k]);
+        } else {
+            q('INSERT INTO login_attempts (k, fails, locked_until, updated_at) VALUES (?, ?, ?, ?)',
+                [$k, $fails, $locked, now()]);
+        }
+    } catch (Throwable $e) {
+        // Throttling is best-effort; never break login because of it.
+    }
+}
+
+/** Clear the failures after a successful login. */
+function login_clear_failures($username)
+{
+    try {
+        q('DELETE FROM login_attempts WHERE k = ?', [login_throttle_key($username)]);
+    } catch (Throwable $e) {
+    }
+}
+
+function login_throttle_key($username)
+{
+    return hash('sha256', strtolower(trim((string) $username)) . '|' . ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'));
+}
+
+function login_throttle_row($k)
+{
+    try {
+        $pdo = db();
+        $pdo->exec('CREATE TABLE IF NOT EXISTS login_attempts ('
+            . 'k VARCHAR(64) NOT NULL PRIMARY KEY, '
+            . 'fails INT NOT NULL DEFAULT 0, '
+            . 'locked_until DATETIME NULL, '
+            . 'updated_at DATETIME NOT NULL)');
+        return q_row('SELECT fails, locked_until FROM login_attempts WHERE k = ?', [$k]);
+    } catch (Throwable $e) {
+        return null;   // cannot throttle; do not block logins
+    }
+}
+
+/** True while the admin account still uses the password shipped in bitsy.sql. */
+function using_default_admin_password()
+{
+    $u = current_user();
+    if (!$u || $u['role'] !== 'admin') {
+        return false;
+    }
+    return password_verify('admin123', (string) q_val('SELECT password_hash FROM users WHERE id = ?', [(int) $u['id']]));
+}
+
 function require_login()
 {
     if (!current_user()) {
@@ -75,6 +151,12 @@ function require_admin()
     if (!is_admin()) {
         http_response_code(403);
         exit('This page is for the content manager only.');
+    }
+    // Keep admins on the account page until the shipped default password is
+    // changed, so the known default can never be used to run the app.
+    if (using_default_admin_password() && basename($_SERVER['PHP_SELF']) !== 'account.php') {
+        flash('For security, please change the default password before continuing.', 'info');
+        redirect('admin/account.php');
     }
 }
 
