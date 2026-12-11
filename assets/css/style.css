@@ -503,6 +503,9 @@ h1, h2, h3 { letter-spacing: -.02em; }
 .mainnav a:not(.btn) { color: #d8dcf0; }
 .mainnav a:not(.btn):hover { background: rgba(255, 255, 255, .09); color: #fff; }
 .mainnav a.is-active { background: var(--accent); color: var(--ink-deep); }
+.lang-switch { margin: 0; }
+.lang-switch select { font: inherit; font-weight: 700; padding: 7px 12px; border-radius: 10px; border: 1.5px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .08); color: #fff; cursor: pointer; }
+.lang-switch select option { color: var(--ink); }
 .foot { background: var(--ink-deep); border: 0; color: #9aa1c2; padding: 22px 0; }
 
 /* ---- Buttons ---- */

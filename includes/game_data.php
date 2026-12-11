@@ -8,42 +8,42 @@ function games()
 {
     return [
         1 => [
-            'name' => 'Identification',
-            'tagline' => 'Name that part',
-            'desc' => 'Identify parts, devices and cables, match cables to ports, and learn what each one does.',
+            'name' => t('Identification'),
+            'tagline' => t('Name that part'),
+            'desc' => t('Identify parts, devices and cables, match cables to ports, and learn what each one does.'),
             'color' => '#3a7bfd',
-            'levels' => [1 => 'Peripherals and common devices', 2 => 'System unit parts', 3 => 'Cables and ports'],
+            'levels' => [1 => t('Peripherals and common devices'), 2 => t('System unit parts'), 3 => t('Cables and ports')],
         ],
         2 => [
-            'name' => 'Classification',
-            'tagline' => 'Sort it out',
-            'desc' => 'Sort each device into Input, Output or Storage.',
+            'name' => t('Classification'),
+            'tagline' => t('Sort it out'),
+            'desc' => t('Sort each device into Input, Output or Storage.'),
             'color' => '#ff7a45',
-            'levels' => [1 => 'Clear examples', 2 => 'Everyday devices', 3 => 'Less obvious devices'],
+            'levels' => [1 => t('Clear examples'), 2 => t('Everyday devices'), 3 => t('Less obvious devices')],
         ],
         3 => [
-            'name' => 'Build-a-PC 3D',
-            'tagline' => 'Build and fix',
-            'desc' => 'Put a 3D computer together, press Power On, then find and fix what is wrong.',
+            'name' => t('Build-a-PC 3D'),
+            'tagline' => t('Build and fix'),
+            'desc' => t('Put a 3D computer together, press Power On, then find and fix what is wrong.'),
             'color' => '#2bb5a0',
-            'levels' => [1 => 'Peripheral devices', 2 => 'Motherboard components', 3 => 'Full system unit with power and data cables'],
+            'levels' => [1 => t('Peripheral devices'), 2 => t('Motherboard components'), 3 => t('Full system unit with power and data cables')],
         ],
     ];
 }
 
 function level_names()
 {
-    return [1 => 'Easy', 2 => 'Medium', 3 => 'Hard'];
+    return [1 => t('Easy'), 2 => t('Medium'), 3 => t('Hard')];
 }
 
 function category_names()
 {
-    return ['peripheral' => 'Peripheral / device', 'system_unit' => 'System unit part', 'cable' => 'Cable'];
+    return ['peripheral' => t('Peripheral / device'), 'system_unit' => t('System unit part'), 'cable' => t('Cable')];
 }
 
 function class_names()
 {
-    return ['input' => 'Input', 'output' => 'Output', 'storage' => 'Storage', 'none' => 'Not a device type (not used in Game 2)'];
+    return ['input' => t('Input'), 'output' => t('Output'), 'storage' => t('Storage'), 'none' => t('Not a device type (not used in Game 2)')];
 }
 
 /*
@@ -54,21 +54,21 @@ function class_names()
 function g3_components()
 {
     return [
-        'monitor' => ['name' => 'Monitor (video cable)', 'levels' => [1, 2, 3]],
-        'keyboard' => ['name' => 'Keyboard', 'levels' => [1, 2, 3]],
-        'mouse' => ['name' => 'Mouse', 'levels' => [1, 2, 3]],
-        'speakers' => ['name' => 'Speakers', 'levels' => [1, 2, 3]],
-        'power-cable' => ['name' => 'Power cable', 'levels' => [1, 2, 3]],
-        'motherboard' => ['name' => 'Motherboard', 'levels' => [2, 3]],
-        'psu' => ['name' => 'Power supply (PSU)', 'levels' => [2, 3]],
-        'atx-24pin' => ['name' => '24-pin ATX power cable', 'levels' => [2, 3]],
-        'cpu' => ['name' => 'CPU', 'levels' => [2, 3]],
-        'cpu-cooler' => ['name' => 'CPU cooler', 'levels' => [2, 3]],
-        'ram' => ['name' => 'RAM', 'levels' => [2, 3]],
-        'gpu' => ['name' => 'Graphics card (GPU)', 'levels' => [2, 3]],
-        'ssd' => ['name' => 'SSD (M.2)', 'levels' => [2]],
-        'hdd' => ['name' => 'Hard disk drive', 'levels' => [3]],
-        'sata-cable' => ['name' => 'SATA data cable', 'levels' => [3]],
+        'monitor' => ['name' => t('Monitor (video cable)'), 'levels' => [1, 2, 3]],
+        'keyboard' => ['name' => t('Keyboard'), 'levels' => [1, 2, 3]],
+        'mouse' => ['name' => t('Mouse'), 'levels' => [1, 2, 3]],
+        'speakers' => ['name' => t('Speakers'), 'levels' => [1, 2, 3]],
+        'power-cable' => ['name' => t('Power cable'), 'levels' => [1, 2, 3]],
+        'motherboard' => ['name' => t('Motherboard'), 'levels' => [2, 3]],
+        'psu' => ['name' => t('Power supply (PSU)'), 'levels' => [2, 3]],
+        'atx-24pin' => ['name' => t('24-pin ATX power cable'), 'levels' => [2, 3]],
+        'cpu' => ['name' => t('CPU'), 'levels' => [2, 3]],
+        'cpu-cooler' => ['name' => t('CPU cooler'), 'levels' => [2, 3]],
+        'ram' => ['name' => t('RAM'), 'levels' => [2, 3]],
+        'gpu' => ['name' => t('Graphics card (GPU)'), 'levels' => [2, 3]],
+        'ssd' => ['name' => t('SSD (M.2)'), 'levels' => [2]],
+        'hdd' => ['name' => t('Hard disk drive'), 'levels' => [3]],
+        'sata-cable' => ['name' => t('SATA data cable'), 'levels' => [3]],
     ];
 }
 
@@ -169,10 +169,10 @@ function g3_check_build($level, array $placements)
 function fault_types()
 {
     return [
-        'unplugged' => 'Unplugged (cable is out)',
-        'loose' => 'Loose (not pushed in fully)',
-        'missing' => 'Missing (part is not there)',
-        'switched_off' => 'Switched off (power supply only)',
+        'unplugged' => t('Unplugged (cable is out)'),
+        'loose' => t('Loose (not pushed in fully)'),
+        'missing' => t('Missing (part is not there)'),
+        'switched_off' => t('Switched off (power supply only)'),
     ];
 }
 
@@ -199,14 +199,14 @@ function port_icon_keys()
 function badges()
 {
     return [
-        'first-steps' => ['name' => 'First Steps', 'desc' => 'Finish your first level.', 'color' => '#2bb5a0', 'glyph' => 'star'],
-        'part-spotter' => ['name' => 'Part Spotter', 'desc' => 'Pass all three Identification levels.', 'color' => '#3a7bfd', 'glyph' => 'eye'],
-        'sorting-star' => ['name' => 'Sorting Star', 'desc' => 'Pass all three Classification levels.', 'color' => '#ff7a45', 'glyph' => 'boxes'],
-        'pc-builder' => ['name' => 'PC Builder', 'desc' => 'Pass all three Build-a-PC levels.', 'color' => '#7c5cff', 'glyph' => 'wrench'],
-        'perfect-score' => ['name' => 'Perfect Score', 'desc' => 'Score 100% on any level.', 'color' => '#f2a900', 'glyph' => 'hundred'],
-        'fixer' => ['name' => 'Fixer', 'desc' => 'Fix every troubleshooting problem in a level on the first try.', 'color' => '#e5484d', 'glyph' => 'bolt'],
-        'big-improver' => ['name' => 'Big Improver', 'desc' => 'Reach 50% improvement or more in a game.', 'color' => '#2e9e6b', 'glyph' => 'arrow'],
-        'graduate' => ['name' => 'Bitsy Graduate', 'desc' => 'Pass all nine levels.', 'color' => '#1d2340', 'glyph' => 'cap'],
+        'first-steps' => ['name' => t('First Steps'), 'desc' => t('Finish your first level.'), 'color' => '#2bb5a0', 'glyph' => 'star'],
+        'part-spotter' => ['name' => t('Part Spotter'), 'desc' => t('Pass all three Identification levels.'), 'color' => '#3a7bfd', 'glyph' => 'eye'],
+        'sorting-star' => ['name' => t('Sorting Star'), 'desc' => t('Pass all three Classification levels.'), 'color' => '#ff7a45', 'glyph' => 'boxes'],
+        'pc-builder' => ['name' => t('PC Builder'), 'desc' => t('Pass all three Build-a-PC levels.'), 'color' => '#7c5cff', 'glyph' => 'wrench'],
+        'perfect-score' => ['name' => t('Perfect Score'), 'desc' => t('Score 100% on any level.'), 'color' => '#f2a900', 'glyph' => 'hundred'],
+        'fixer' => ['name' => t('Fixer'), 'desc' => t('Fix every troubleshooting problem in a level on the first try.'), 'color' => '#e5484d', 'glyph' => 'bolt'],
+        'big-improver' => ['name' => t('Big Improver'), 'desc' => t('Reach 50% improvement or more in a game.'), 'color' => '#2e9e6b', 'glyph' => 'arrow'],
+        'graduate' => ['name' => t('Bitsy Graduate'), 'desc' => t('Pass all nine levels.'), 'color' => '#1d2340', 'glyph' => 'cap'],
     ];
 }
 

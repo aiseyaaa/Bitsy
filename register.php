@@ -34,43 +34,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $expected = $_SESSION['reg_captcha'] ?? null;
     unset($_SESSION['reg_captcha']);
     if ($honey !== '') {
-        $errors['captcha'] = 'Something looked automated. Please try again.';
+        $errors['captcha'] = t('Something looked automated. Please try again.');
     } elseif ($expected === null || !preg_match('/^\d+$/', $answer) || (int) $answer !== (int) $expected) {
-        $errors['captcha'] = 'That is not the right answer to the sum. Please try again.';
+        $errors['captcha'] = t('That is not the right answer to the sum. Please try again.');
     }
 
     if ($old['full_name'] === '' || mb_strlen($old['full_name']) > 100) {
-        $errors['full_name'] = 'Please type your name (up to 100 letters).';
+        $errors['full_name'] = t('Please type your name (up to 100 letters).');
     }
     if (!preg_match('/^[a-z0-9_.]{3,30}$/', $old['username'])) {
-        $errors['username'] = 'Use 3 to 30 letters, numbers, dots or underscores. No spaces.';
+        $errors['username'] = t('Use 3 to 30 letters, numbers, dots or underscores. No spaces.');
     } elseif (q_val('SELECT id FROM users WHERE username = ?', [$old['username']])) {
-        $errors['username'] = 'That username is taken. Try another one.';
+        $errors['username'] = t('That username is taken. Try another one.');
     }
     $passProblem = password_problem($pass, $old['username'], $old['full_name']);
     if ($passProblem !== null) {
-        $errors['password'] = $passProblem;
+        $errors['password'] = t($passProblem);
     } elseif ($pass !== $pass2) {
-        $errors['password2'] = 'The two passwords are not the same.';
+        $errors['password2'] = t('The two passwords are not the same.');
     }
 
     // Demographics: pick one option from each list.
     if (!isset(age_bands()[$old['age_band']])) {
-        $errors['age_band'] = 'Please choose your age group.';
+        $errors['age_band'] = t('Please choose your age group.');
     }
     if (!isset(grade_levels()[$old['grade_level']])) {
-        $errors['grade_level'] = 'Please choose your school level.';
+        $errors['grade_level'] = t('Please choose your school level.');
     }
     if (!isset(experience_levels()[$old['prior_experience']])) {
-        $errors['prior_experience'] = 'Please choose one.';
+        $errors['prior_experience'] = t('Please choose one.');
     }
 
     // Consent. Under-18s also need a parent or guardian to agree.
     $minor = is_minor($old['age_band']);
     if (!$oldConsent) {
-        $errors['consent'] = 'Please tick the box to say you want to take part.';
+        $errors['consent'] = t('Please tick the box to say you want to take part.');
     } elseif ($minor && !$oldGuardian) {
-        $errors['guardian'] = 'Ask a parent or guardian to tick this box for you.';
+        $errors['guardian'] = t('Ask a parent or guardian to tick this box for you.');
     }
 
     if (!$errors) {
@@ -85,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
         $user = q_row('SELECT * FROM users WHERE username = ?', [$old['username']]);
         login_user($user);
-        flash('Welcome to Bitsy, ' . first_name($user['full_name']) . '! Start with a quick knowledge check.');
+        flash(t('Welcome to Bitsy, :name! Start with a quick knowledge check.', ['name' => first_name($user['full_name'])]));
         redirect('knowledge-check.php');
     }
 }
@@ -100,61 +100,61 @@ $bodyClass = 'page-auth';
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="auth-card card">
-  <div class="auth-head"><?= mascot_svg(64) ?><h1>Create your free account</h1></div>
+  <div class="auth-head"><?= mascot_svg(64) ?><h1><?= h(t('Create your free account')) ?></h1></div>
   <form method="post" novalidate>
     <?= csrf_field() ?>
     <label class="field">
-      <span>Your name</span>
+      <span><?= h(t('Your name')) ?></span>
       <input name="full_name" value="<?= h($old['full_name']) ?>" maxlength="100" autocomplete="name" required>
       <?php if (isset($errors['full_name'])): ?><em class="err"><?= h($errors['full_name']) ?></em><?php endif; ?>
     </label>
     <label class="field">
-      <span>Username</span>
+      <span><?= h(t('Username')) ?></span>
       <input name="username" value="<?= h($old['username']) ?>" maxlength="30" autocomplete="username" autocapitalize="none" required>
       <?php if (isset($errors['username'])): ?><em class="err"><?= h($errors['username']) ?></em><?php endif; ?>
     </label>
     <label class="field">
-      <span>Password</span>
+      <span><?= h(t('Password')) ?></span>
       <input type="password" name="password" autocomplete="new-password" minlength="8" required>
       <?php if (isset($errors['password'])): ?><em class="err"><?= h($errors['password']) ?></em><?php endif; ?>
     </label>
     <label class="field">
-      <span>Type the password again</span>
+      <span><?= h(t('Type the password again')) ?></span>
       <input type="password" name="password2" autocomplete="new-password" minlength="8" required>
       <?php if (isset($errors['password2'])): ?><em class="err"><?= h($errors['password2']) ?></em><?php endif; ?>
     </label>
 
     <fieldset class="field">
-      <legend>A bit about you</legend>
-      <p class="muted small">This helps us see who Bitsy works for. It is only used for the study.</p>
+      <legend><?= h(t('A bit about you')) ?></legend>
+      <p class="muted small"><?= h(t('This helps us see who Bitsy works for. It is only used for the study.')) ?></p>
       <div class="field-row">
         <label class="field">
-          <span>How old are you?</span>
+          <span><?= h(t('How old are you?')) ?></span>
           <select name="age_band" required>
-            <option value="">Choose…</option>
+            <option value=""><?= h(t('Choose…')) ?></option>
             <?php foreach (age_bands() as $key => $label): ?>
-              <option value="<?= h($key) ?>"<?= $old['age_band'] === $key ? ' selected' : '' ?>><?= h($label) ?></option>
+              <option value="<?= h($key) ?>"<?= $old['age_band'] === $key ? ' selected' : '' ?>><?= h(t($label)) ?></option>
             <?php endforeach; ?>
           </select>
           <?php if (isset($errors['age_band'])): ?><em class="err"><?= h($errors['age_band']) ?></em><?php endif; ?>
         </label>
         <label class="field">
-          <span>School level</span>
+          <span><?= h(t('School level')) ?></span>
           <select name="grade_level" required>
-            <option value="">Choose…</option>
+            <option value=""><?= h(t('Choose…')) ?></option>
             <?php foreach (grade_levels() as $key => $label): ?>
-              <option value="<?= h($key) ?>"<?= $old['grade_level'] === $key ? ' selected' : '' ?>><?= h($label) ?></option>
+              <option value="<?= h($key) ?>"<?= $old['grade_level'] === $key ? ' selected' : '' ?>><?= h(t($label)) ?></option>
             <?php endforeach; ?>
           </select>
           <?php if (isset($errors['grade_level'])): ?><em class="err"><?= h($errors['grade_level']) ?></em><?php endif; ?>
         </label>
       </div>
       <label class="field">
-        <span>Have you ever built or used the inside of a computer?</span>
+        <span><?= h(t('Have you ever built or used the inside of a computer?')) ?></span>
         <select name="prior_experience" required>
-          <option value="">Choose…</option>
+          <option value=""><?= h(t('Choose…')) ?></option>
           <?php foreach (experience_levels() as $key => $label): ?>
-            <option value="<?= h($key) ?>"<?= $old['prior_experience'] === $key ? ' selected' : '' ?>><?= h($label) ?></option>
+            <option value="<?= h($key) ?>"<?= $old['prior_experience'] === $key ? ' selected' : '' ?>><?= h(t($label)) ?></option>
           <?php endforeach; ?>
         </select>
         <?php if (isset($errors['prior_experience'])): ?><em class="err"><?= h($errors['prior_experience']) ?></em><?php endif; ?>
@@ -162,36 +162,36 @@ require __DIR__ . '/includes/header.php';
     </fieldset>
 
     <fieldset class="field">
-      <legend>Taking part</legend>
-      <p class="small">Bitsy is a small study to see if these games help people learn about computer parts. Here is what that means:</p>
+      <legend><?= h(t('Taking part')) ?></legend>
+      <p class="small"><?= h(t('Bitsy is a small study to see if these games help people learn about computer parts. Here is what that means:')) ?></p>
       <ul class="small muted">
-        <li>We save your answers and scores, plus the choices you made above.</li>
-        <li>Your right and wrong answers are kept without your name, so they stay anonymous.</li>
-        <li>Taking part is up to you. You can stop at any time and nothing bad will happen.</li>
-        <li>Only the people running the study see the saved data.</li>
+        <li><?= h(t('We save your answers and scores, plus the choices you made above.')) ?></li>
+        <li><?= h(t('Your right and wrong answers are kept without your name, so they stay anonymous.')) ?></li>
+        <li><?= h(t('Taking part is up to you. You can stop at any time and nothing bad will happen.')) ?></li>
+        <li><?= h(t('Only the people running the study see the saved data.')) ?></li>
       </ul>
       <label class="check field">
         <input type="checkbox" name="consent" value="1"<?= $oldConsent ? ' checked' : '' ?> required>
-        <span>Yes, I want to take part in Bitsy.</span>
+        <span><?= h(t('Yes, I want to take part in Bitsy.')) ?></span>
       </label>
       <?php if (isset($errors['consent'])): ?><em class="err"><?= h($errors['consent']) ?></em><?php endif; ?>
       <label class="check field">
         <input type="checkbox" name="guardian" value="1"<?= $oldGuardian ? ' checked' : '' ?>>
-        <span>A parent or guardian knows about this and says it is OK. <span class="muted">(Only needed if you are under 18.)</span></span>
+        <span><?= h(t('A parent or guardian knows about this and says it is OK.')) ?> <span class="muted"><?= h(t('(Only needed if you are under 18.)')) ?></span></span>
       </label>
       <?php if (isset($errors['guardian'])): ?><em class="err"><?= h($errors['guardian']) ?></em><?php endif; ?>
     </fieldset>
 
     <label class="field">
-      <span>Quick check: what is <?= $a ?> + <?= $b ?>?</span>
+      <span><?= h(t('Quick check: what is :a + :b?', ['a' => $a, 'b' => $b])) ?></span>
       <input name="captcha" inputmode="numeric" pattern="\d+" autocomplete="off" required>
       <?php if (isset($errors['captcha'])): ?><em class="err"><?= h($errors['captcha']) ?></em><?php endif; ?>
     </label>
     <div style="position:absolute;left:-9999px" aria-hidden="true">
       <label>Website<input name="website" tabindex="-1" autocomplete="off"></label>
     </div>
-    <button class="btn btn-lg btn-block" type="submit">Sign up</button>
+    <button class="btn btn-lg btn-block" type="submit"><?= h(t('Sign up')) ?></button>
   </form>
-  <p class="auth-alt">Already have an account? <a href="login.php">Log in</a></p>
+  <p class="auth-alt"><?= h(t('Already have an account?')) ?> <a href="login.php"><?= h(t('Log in')) ?></a></p>
 </div>
 <?php require __DIR__ . '/includes/footer.php'; ?>

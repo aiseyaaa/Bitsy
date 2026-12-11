@@ -38,6 +38,20 @@
     });
   }
 
+  /*
+   * Translate a string using the dictionary the page put in window.BITSY.i18n
+   * (English is empty, so English text comes back unchanged). :name tokens are
+   * filled after the lookup, e.g. T('Hi :name', { name: 'Sam' }).
+   */
+  function T(s, vars) {
+    var d = (window.BITSY && window.BITSY.i18n) || {};
+    var out = Object.prototype.hasOwnProperty.call(d, s) ? d[s] : s;
+    if (vars) {
+      Object.keys(vars).forEach(function (k) { out = out.split(':' + k).join(vars[k]); });
+    }
+    return out;
+  }
+
   function submit(payload) {
     var cfg = window.BITSY;
     payload.game = cfg.game;
@@ -48,8 +62,8 @@
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': cfg.csrf },
       body: JSON.stringify(payload)
     }).then(function (r) {
-      return r.json().catch(function () { return { error: 'The server sent an unexpected answer.' }; })
-        .then(function (data) { if (!r.ok || data.error) throw new Error(data.error || 'Could not save your score.'); return data; });
+      return r.json().catch(function () { return { error: T('The server sent an unexpected answer.') }; })
+        .then(function (data) { if (!r.ok || data.error) throw new Error(data.error || T('Could not save your score.')); return data; });
     });
   }
 
@@ -68,48 +82,48 @@
   function showReport(rep, extraHtml) {
     var cfg = window.BITSY;
     var msg = rep.passed
-      ? (rep.score === 100 ? 'Perfect! You got everything right.' : 'Great job! You passed this level.')
-      : 'Good try! Score ' + rep.passMark + '% or more to pass. Every try helps you learn.';
+      ? (rep.score === 100 ? T('Perfect! You got everything right.') : T('Great job! You passed this level.'))
+      : T('Good try! Score :mark% or more to pass. Every try helps you learn.', { mark: rep.passMark });
     var gainLine;
     if (rep.gain === null || rep.gain === undefined) {
       gainLine = rep.baseline >= 100
-        ? 'You already scored 100% on this part of the knowledge check.'
-        : 'Play more to see your improvement.';
+        ? T('You already scored 100% on this part of the knowledge check.')
+        : T('Play more to see your improvement.');
     } else {
-      gainLine = 'Your improvement in ' + esc(cfg.gameName) + ': <b class="gain ' + (rep.gain >= 0 ? 'up' : 'down') + '">' + esc(rep.gainText) + '</b>';
+      gainLine = T('Your improvement in :game:', { game: esc(cfg.gameName) }) + ' <b class="gain ' + (rep.gain >= 0 ? 'up' : 'down') + '">' + esc(rep.gainText) + '</b>';
     }
     var nextBtn = '';
     if (rep.nextLevel && rep.nextUnlocked) {
-      nextBtn = '<a class="btn btn-lg" href="' + cfg.playUrl + '?game=' + cfg.game + '&level=' + rep.nextLevel + '">Next level →</a>';
+      nextBtn = '<a class="btn btn-lg" href="' + cfg.playUrl + '?game=' + cfg.game + '&level=' + rep.nextLevel + '">' + T('Next level →') + '</a>';
     }
     var badges = '';
     if (rep.newBadges && rep.newBadges.length) {
-      badges = '<div class="rep-badges"><h3>New badge' + (rep.newBadges.length > 1 ? 's' : '') + '!</h3><ul>' +
+      badges = '<div class="rep-badges"><h3>' + T(rep.newBadges.length > 1 ? 'New badges' : 'New badge') + '!</h3><ul>' +
         rep.newBadges.map(function (b) {
           return '<li>' + b.svg + '<div><b>' + esc(b.name) + '</b><span>' + esc(b.desc) + '</span></div></li>';
         }).join('') + '</ul></div>';
     }
     var html =
       '<div class="modal-card report-card" role="dialog" aria-modal="true" aria-labelledby="rep-title">' +
-        '<p class="eyebrow">' + esc(cfg.gameName) + ' · ' + esc(cfg.levelName) + ' · Progress report</p>' +
+        '<p class="eyebrow">' + esc(cfg.gameName) + ' · ' + esc(cfg.levelName) + ' · ' + T('Progress report') + '</p>' +
         '<h2 id="rep-title">' + rep.score + '%</h2>' +
         starsFor(rep.score) +
         '<p class="rep-msg">' + msg + '</p>' +
-        (rep.justUnlocked ? '<p class="rep-unlock">New level open: ' + ['', 'Easy', 'Medium', 'Hard'][rep.nextLevel] + '!</p>' : '') +
+        (rep.justUnlocked ? '<p class="rep-unlock">' + T('New level open: :level!', { level: T(['', 'Easy', 'Medium', 'Hard'][rep.nextLevel]) }) + '</p>' : '') +
         '<dl class="rep-stats">' +
-          '<div><dt>Correct</dt><dd>' + rep.correct + ' of ' + rep.total + '</dd></div>' +
-          '<div><dt>Best on this level</dt><dd>' + rep.best + '%</dd></div>' +
-          '<div><dt>Starting score</dt><dd>' + (rep.baseline === null ? '–' : rep.baseline + '%') + '</dd></div>' +
-          '<div><dt>Current game score</dt><dd>' + (rep.current === null ? '–' : fmt(rep.current) + '%') + '</dd></div>' +
+          '<div><dt>' + T('Correct') + '</dt><dd>' + T(':correct of :total', { correct: rep.correct, total: rep.total }) + '</dd></div>' +
+          '<div><dt>' + T('Best on this level') + '</dt><dd>' + rep.best + '%</dd></div>' +
+          '<div><dt>' + T('Starting score') + '</dt><dd>' + (rep.baseline === null ? '–' : rep.baseline + '%') + '</dd></div>' +
+          '<div><dt>' + T('Current game score') + '</dt><dd>' + (rep.current === null ? '–' : fmt(rep.current) + '%') + '</dd></div>' +
         '</dl>' +
         '<p class="rep-gain">' + gainLine + '</p>' +
-        '<p class="formula small">Improvement = (current − starting) ÷ (100 − starting)</p>' +
+        '<p class="formula small">' + T('Improvement = (current − starting) ÷ (100 − starting)') + '</p>' +
         (extraHtml || '') +
         badges +
         '<div class="row-actions">' +
           nextBtn +
-          '<a class="btn btn-lg btn-ghost" href="' + cfg.playUrl + '?game=' + cfg.game + '&level=' + cfg.level + '">Play again</a>' +
-          '<a class="btn btn-lg btn-ghost" href="' + (rep.allPlayed ? cfg.reportUrl : cfg.dashboardUrl) + '">' + (rep.allPlayed ? 'See final report' : 'My games') + '</a>' +
+          '<a class="btn btn-lg btn-ghost" href="' + cfg.playUrl + '?game=' + cfg.game + '&level=' + cfg.level + '">' + T('Play again') + '</a>' +
+          '<a class="btn btn-lg btn-ghost" href="' + (rep.allPlayed ? cfg.reportUrl : cfg.dashboardUrl) + '">' + T(rep.allPlayed ? 'See final report' : 'My games') + '</a>' +
         '</div>' +
       '</div>';
     var overlay = el('div', { class: 'modal', html: html });
@@ -121,11 +135,11 @@
   function showError(err, retry) {
     var overlay = el('div', { class: 'modal' }, [
       el('div', { class: 'modal-card', role: 'alertdialog' }, [
-        el('h2', { text: 'Your score was not saved' }),
+        el('h2', { text: T('Your score was not saved') }),
         el('p', { text: err && err.message ? err.message : String(err) }),
         el('div', { class: 'row-actions' }, [
-          el('button', { class: 'btn btn-lg', type: 'button', text: 'Try again', onclick: function () { overlay.remove(); retry(); } }),
-          el('a', { class: 'btn btn-lg btn-ghost', href: window.BITSY.dashboardUrl, text: 'My games' })
+          el('button', { class: 'btn btn-lg', type: 'button', text: T('Try again'), onclick: function () { overlay.remove(); retry(); } }),
+          el('a', { class: 'btn btn-lg btn-ghost', href: window.BITSY.dashboardUrl, text: T('My games') })
         ])
       ])
     ]);
@@ -203,5 +217,5 @@
     node.addEventListener('pointercancel', function (e) { end(e, true); });
   }
 
-  window.Bitsy = { el: el, shuffle: shuffle, esc: esc, submit: submit, finishLevel: finishLevel, showReport: showReport, draggable: draggable };
+  window.Bitsy = { el: el, shuffle: shuffle, esc: esc, T: T, submit: submit, finishLevel: finishLevel, showReport: showReport, draggable: draggable };
 })();

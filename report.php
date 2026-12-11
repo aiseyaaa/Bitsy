@@ -15,41 +15,41 @@ require __DIR__ . '/includes/header.php';
 ?>
 <section class="report-head">
   <div>
-    <p class="eyebrow"><?= $p['all_played'] ? 'Final report · all games played' : 'Progress report so far' ?></p>
+    <p class="eyebrow"><?= h($p['all_played'] ? t('Final report · all games played') : t('Progress report so far')) ?></p>
     <h1><?= h($me['full_name']) ?></h1>
-    <p class="muted">Printed <?= h(date('F j, Y')) ?> · <?= $p['levels_played'] ?> of 9 levels played · <?= $p['levels_passed'] ?> passed</p>
+    <p class="muted"><?= h(t('Printed')) ?> <?= h(date('F j, Y')) ?> · <?= (int) $p['levels_played'] ?> <?= h(t('of 9 levels played')) ?> · <?= (int) $p['levels_passed'] ?> <?= h(t('passed')) ?></p>
   </div>
-  <button class="btn btn-ghost no-print" type="button" onclick="window.print()">Print or save as PDF</button>
+  <button class="btn btn-ghost no-print" type="button" onclick="window.print()"><?= h(t('Print or save as PDF')) ?></button>
 </section>
 
 <?php if (!$p['pre']): ?>
-  <div class="card"><p>Take the <a href="knowledge-check.php">knowledge check</a> first, then play a level to see your progress here.</p></div>
+  <div class="card"><p><?= t('Take the :link first, then play a level to see your progress here.', ['link' => '<a href="knowledge-check.php">' . h(t('knowledge check')) . '</a>']) ?></p></div>
 <?php else: ?>
 
 <section class="card overall">
   <div class="overall-big">
-    <span class="overall-label">Overall improvement</span>
+    <span class="overall-label"><?= h(t('Overall improvement')) ?></span>
     <span class="overall-num"><?= h(gain_text($p['overall_gain'], $p['overall_baseline'])) ?></span>
   </div>
-  <p class="formula">Improvement = (current score − starting score) ÷ (100 − starting score). It shows how much of the room to grow you have covered. <?= $p['overall_baseline'] !== null ? 'Starting score ' . h($p['overall_baseline']) . '%, current score ' . h($p['overall_current']) . '%.' : '' ?></p>
+  <p class="formula"><?= h(t('Improvement = (current score − starting score) ÷ (100 − starting score). It shows how much of the room to grow you have covered.')) ?> <?= $p['overall_baseline'] !== null ? h(t('Starting score :start%, current score :current%.', ['start' => $p['overall_baseline'], 'current' => $p['overall_current']])) : '' ?></p>
 </section>
 
 <section class="report-games">
   <?php foreach (games() as $g => $info): $gp = $p['games'][$g]; ?>
     <article class="card report-game" style="--game: <?= h($info['color']) ?>">
       <h2><?= $g ?>. <?= h($info['name']) ?></h2>
-      <div class="bars" role="img" aria-label="Starting score <?= (int) $gp['baseline'] ?> percent, current score <?= $gp['current'] === null ? 'not played' : h($gp['current']) . ' percent' ?>">
-        <div class="bar-row"><span>Start</span><div class="bar"><i style="width: <?= (int) $gp['baseline'] ?>%" class="bar-base"></i></div><b><?= (int) $gp['baseline'] ?>%</b></div>
-        <div class="bar-row"><span>Now</span><div class="bar"><i style="width: <?= (float) ($gp['current'] ?? 0) ?>%" class="bar-now"></i></div><b><?= $gp['current'] === null ? '–' : h($gp['current']) . '%' ?></b></div>
+      <div class="bars" role="img" aria-label="<?= h(t('Starting score :start percent, current score :current percent', ['start' => (int) $gp['baseline'], 'current' => $gp['current'] === null ? t('Not played') : $gp['current']])) ?>">
+        <div class="bar-row"><span><?= h(t('Start')) ?></span><div class="bar"><i style="width: <?= (int) $gp['baseline'] ?>%" class="bar-base"></i></div><b><?= (int) $gp['baseline'] ?>%</b></div>
+        <div class="bar-row"><span><?= h(t('Now')) ?></span><div class="bar"><i style="width: <?= (float) ($gp['current'] ?? 0) ?>%" class="bar-now"></i></div><b><?= $gp['current'] === null ? '–' : h($gp['current']) . '%' ?></b></div>
       </div>
-      <p class="gain-line">Improvement: <b><?= h(gain_text($gp['gain'], $gp['baseline'])) ?></b></p>
+      <p class="gain-line"><?= h(t('Improvement:')) ?> <b><?= h(gain_text($gp['gain'], $gp['baseline'])) ?></b></p>
       <table class="mini">
-        <thead><tr><th>Level</th><th>Best score</th></tr></thead>
+        <thead><tr><th><?= h(t('Level')) ?></th><th><?= h(t('Best score')) ?></th></tr></thead>
         <tbody>
           <?php foreach ([1, 2, 3] as $lv): $b = $gp['best'][$lv] ?? null; ?>
             <tr>
               <td><?= h($levelNames[$lv]) ?> <span class="muted">· <?= h($info['levels'][$lv]) ?></span></td>
-              <td><?= $b === null ? '<span class="muted">Not played</span>' : stars_html($b) . ' ' . $b . '%' ?></td>
+              <td><?= $b === null ? '<span class="muted">' . h(t('Not played')) . '</span>' : stars_html($b) . ' ' . $b . '%' ?></td>
             </tr>
           <?php endforeach; ?>
         </tbody>
@@ -59,31 +59,31 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <section class="card">
-  <h2>Knowledge check: before and after</h2>
+  <h2><?= h(t('Knowledge check: before and after')) ?></h2>
   <?php if ($p['post']): $kg = normalized_gain((int) $p['post']['total_score'], (int) $p['pre']['total_score']); ?>
     <table class="table">
-      <thead><tr><th></th><?php foreach (games() as $info): ?><th><?= h($info['name']) ?></th><?php endforeach; ?><th>Total</th></tr></thead>
+      <thead><tr><th></th><?php foreach (games() as $info): ?><th><?= h($info['name']) ?></th><?php endforeach; ?><th><?= h(t('Total')) ?></th></tr></thead>
       <tbody>
-        <tr><th>First check (pre-test)</th><?php foreach ([1, 2, 3] as $g): ?><td><?= (int) $p['pre']['g' . $g . '_score'] ?>%</td><?php endforeach; ?><td><?= (int) $p['pre']['total_score'] ?>%</td></tr>
-        <tr><th>Final check (post-test)</th><?php foreach ([1, 2, 3] as $g): ?><td><?= (int) $p['post']['g' . $g . '_score'] ?>%</td><?php endforeach; ?><td><?= (int) $p['post']['total_score'] ?>%</td></tr>
-        <tr><th>Improvement</th><?php foreach ([1, 2, 3] as $g): ?><td><?= h(gain_text(normalized_gain((int) $p['post']['g' . $g . '_score'], (int) $p['pre']['g' . $g . '_score']), (int) $p['pre']['g' . $g . '_score'])) ?></td><?php endforeach; ?><td><b><?= h(gain_text($kg, (int) $p['pre']['total_score'])) ?></b></td></tr>
+        <tr><th><?= h(t('First check (pre-test)')) ?></th><?php foreach ([1, 2, 3] as $g): ?><td><?= (int) $p['pre']['g' . $g . '_score'] ?>%</td><?php endforeach; ?><td><?= (int) $p['pre']['total_score'] ?>%</td></tr>
+        <tr><th><?= h(t('Final check (post-test)')) ?></th><?php foreach ([1, 2, 3] as $g): ?><td><?= (int) $p['post']['g' . $g . '_score'] ?>%</td><?php endforeach; ?><td><?= (int) $p['post']['total_score'] ?>%</td></tr>
+        <tr><th><?= h(t('Improvement')) ?></th><?php foreach ([1, 2, 3] as $g): ?><td><?= h(gain_text(normalized_gain((int) $p['post']['g' . $g . '_score'], (int) $p['pre']['g' . $g . '_score']), (int) $p['pre']['g' . $g . '_score'])) ?></td><?php endforeach; ?><td><b><?= h(gain_text($kg, (int) $p['pre']['total_score'])) ?></b></td></tr>
       </tbody>
     </table>
   <?php else: ?>
-    <p>First check: <b><?= (int) $p['pre']['total_score'] ?>%</b>.
-      <?= $p['every_game_started'] ? '<a href="knowledge-check.php?kind=post">Take the final check</a> to compare.' : 'Play at least one level of every game, then take the final check to compare.' ?></p>
+    <p><?= h(t('First check: :n%.', ['n' => (int) $p['pre']['total_score']])) ?>
+      <?= $p['every_game_started'] ? '<a href="knowledge-check.php?kind=post">' . h(t('Take the final check')) . '</a> ' . h(t('to compare.')) : h(t('Play at least one level of every game, then take the final check to compare.')) ?></p>
   <?php endif; ?>
-  <?php if ($sus): ?><p class="muted">Your usability rating (SUS): <?= h(fmt_num($sus['sus_score'])) ?> out of 100.</p><?php endif; ?>
+  <?php if ($sus): ?><p class="muted"><?= h(t('Your usability rating (SUS): :n out of 100.', ['n' => fmt_num($sus['sus_score'])])) ?></p><?php endif; ?>
 </section>
 
 <section class="card">
-  <h2>Badges</h2>
+  <h2><?= h(t('Badges')) ?></h2>
   <ul class="badge-grid">
     <?php foreach (badges() as $key => $b): $earned = isset($myBadges[$key]); ?>
       <li class="badge<?= $earned ? '' : ' is-locked' ?>">
         <?= badge_svg($key, 56, $earned) ?>
         <b><?= h($b['name']) ?></b>
-        <span><?= $earned ? 'Earned ' . h(date('M j', strtotime($myBadges[$key]))) : h($b['desc']) ?></span>
+        <span><?= $earned ? h(t('Earned')) . ' ' . h(date('M j', strtotime($myBadges[$key]))) : h($b['desc']) ?></span>
       </li>
     <?php endforeach; ?>
   </ul>
@@ -91,9 +91,9 @@ require __DIR__ . '/includes/header.php';
 
 <?php if ($history): ?>
 <section class="card">
-  <h2>Recent plays</h2>
+  <h2><?= h(t('Recent plays')) ?></h2>
   <table class="table">
-    <thead><tr><th>When</th><th>Game</th><th>Level</th><th>Score</th></tr></thead>
+    <thead><tr><th><?= h(t('When')) ?></th><th><?= h(t('Game')) ?></th><th><?= h(t('Level')) ?></th><th><?= h(t('Score')) ?></th></tr></thead>
     <tbody>
       <?php foreach ($history as $hrow): ?>
         <tr>

@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     for ($i = 1; $i <= 10; $i++) {
         $v = (int) ($_POST['q' . $i] ?? 0);
         if ($v < 1 || $v > 5) {
-            $error = 'Please answer all 10 statements.';
+            $error = t('Please answer all 10 statements.');
             break;
         }
         $ans[$i] = $v;
@@ -39,25 +39,25 @@ require __DIR__ . '/includes/header.php';
     <div class="kc-result-head">
       <?= mascot_svg(88) ?>
       <div>
-        <h1>Thank you!</h1>
-        <p class="lead">Your answers help the Bitsy team make the app easier to use.</p>
+        <h1><?= h(t('Thank you!')) ?></h1>
+        <p class="lead"><?= h(t('Your answers help the Bitsy team make the app easier to use.')) ?></p>
       </div>
     </div>
     <div class="row-actions">
-      <a class="btn btn-lg" href="report.php">See my report</a>
-      <a class="btn btn-lg btn-ghost" href="dashboard.php">Back to my games</a>
+      <a class="btn btn-lg" href="report.php"><?= h(t('See my report')) ?></a>
+      <a class="btn btn-lg btn-ghost" href="dashboard.php"><?= h(t('Back to my games')) ?></a>
     </div>
   </section>
 <?php else: ?>
   <section class="kc-intro">
-    <h1>How easy is Bitsy to use?</h1>
-    <p class="lead">For each statement, choose how much you agree. There are no right or wrong answers.</p>
+    <h1><?= h(t('How easy is Bitsy to use?')) ?></h1>
+    <p class="lead"><?= h(t('For each statement, choose how much you agree. There are no right or wrong answers.')) ?></p>
   </section>
   <?php if ($error): ?><div class="flash flash-error" role="alert"><?= h($error) ?></div><?php endif; ?>
   <form method="post" class="sus-form card">
     <?= csrf_field() ?>
     <div class="sus-scale-head" aria-hidden="true">
-      <span></span><span>Strongly disagree</span><span></span><span></span><span></span><span>Strongly agree</span>
+      <span></span><span><?= h(t('Strongly disagree')) ?></span><span></span><span></span><span></span><span><?= h(t('Strongly agree')) ?></span>
     </div>
     <?php foreach ($statements as $i => $text): ?>
       <fieldset class="sus-row">
@@ -73,11 +73,11 @@ require __DIR__ . '/includes/header.php';
       </fieldset>
     <?php endforeach; ?>
     <label class="field">
-      <span>Anything else you want to tell us? (optional)</span>
+      <span><?= h(t('Anything else you want to tell us? (optional)')) ?></span>
       <textarea name="comments" rows="3" maxlength="1000"><?= h($_POST['comments'] ?? '') ?></textarea>
     </label>
-    <button class="btn btn-lg" type="submit">Send my answers</button>
-    <p class="muted small">1 = strongly disagree, 5 = strongly agree. Questionnaire: System Usability Scale (Brooke, 1996).</p>
+    <button class="btn btn-lg" type="submit"><?= h(t('Send my answers')) ?></button>
+    <p class="muted small"><?= h(t('1 = strongly disagree, 5 = strongly agree. Questionnaire: System Usability Scale (Brooke, 1996).')) ?></p>
   </form>
 <?php endif; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>

@@ -38,12 +38,13 @@ if (!cfg.noWebGL) {
     console.error(err);
     document.getElementById('game').hidden = true;
     document.getElementById('g3-fallback').hidden = false;
-    document.getElementById('g3-fallback-msg').textContent = 'The 3D scene could not start on this device (' + err.message + ').';
+    const t = (window.Bitsy && window.Bitsy.T) ? window.Bitsy.T : (s => s);
+    document.getElementById('g3-fallback-msg').textContent = t('The 3D scene could not start on this device (:msg).', { msg: err.message });
   }
 }
 
 function main() {
-  const B = window.Bitsy, I = window.BitsyIcons, el = B.el;
+  const B = window.Bitsy, I = window.BitsyIcons, el = B.el, T = B.T;
   const LV = cfg.level;
 
   /* =====================================================================
@@ -63,24 +64,24 @@ function main() {
   const MBREQ = [['mb-standoffs', 'motherboard']];
 
   const SLOTS = {
-    'port-usb1': { label: 'USB port 1', view: 'back', pos: [-0.072, 0.44, -0.236], size: [0.04, 0.028, 0.016], n: NZ, accepts: ['keyboard', 'mouse'] },
-    'port-usb2': { label: 'USB port 2', view: 'back', pos: [-0.072, 0.40, -0.236], size: [0.04, 0.028, 0.016], n: NZ, accepts: ['keyboard', 'mouse'] },
-    'port-lan': { label: 'Ethernet (LAN) port', view: 'back', pos: [-0.072, 0.36, -0.236], size: [0.04, 0.03, 0.016], n: NZ, accepts: [] },
-    'port-hdmi': { label: 'HDMI port', view: 'back', pos: [-0.072, 0.32, -0.236], size: [0.04, 0.028, 0.016], n: NZ, accepts: ['monitor'] },
-    'port-audio': { label: 'Audio jack (green)', view: 'back', pos: [-0.072, 0.28, -0.236], size: [0.04, 0.028, 0.016], n: NZ, accepts: ['speakers'] },
-    'port-power': { label: 'Power inlet (on the power supply)', view: 'back', pos: [-0.045, 0.05, -0.229], size: [0.046, 0.036, 0.016], n: NZ, accepts: ['power-cable'], req: [['psu-bay', 'psu']] },
-    'mb-standoffs': { label: 'Motherboard mounting area', view: 'inside', pos: [MB.x - 0.004, MB.y, MB.z], size: [0.012, 0.3, 0.24], n: NX, accepts: ['motherboard'] },
-    'psu-bay': { label: 'Power supply bay (bottom back)', view: 'inside', pos: [-0.025, 0.05, -0.15], size: [0.152, 0.088, 0.142], n: NX, accepts: ['psu'] },
-    'drive-bay': { label: 'Drive bay (bottom front)', view: 'inside', pos: [-0.04, 0.03, 0.13], size: [0.104, 0.03, 0.15], n: NX, accepts: ['hdd'] },
-    'cpu-socket': { label: 'CPU socket', view: 'inside', pos: mbp(-0.03, 0.06, 0.004), size: [0.012, 0.056, 0.056], n: NX, accepts: ['cpu'], req: MBREQ },
-    'cooler-mount': { label: 'On top of the CPU', view: 'inside', pos: mbp(-0.03, 0.06, 0.009), size: [0.02, 0.072, 0.072], n: NX, accepts: ['cpu-cooler'], req: [['cpu-socket', 'cpu']] },
-    'ram-slot-1': { label: 'Memory (RAM) slot 1', view: 'inside', pos: mbp(0.055, 0.06, 0.008), size: [0.016, 0.137, 0.012], n: NX, accepts: ['ram'], req: MBREQ },
-    'ram-slot-2': { label: 'Memory (RAM) slot 2', view: 'inside', pos: mbp(0.072, 0.06, 0.008), size: [0.016, 0.137, 0.012], n: NX, accepts: ['ram'], req: MBREQ },
-    'm2-slot': { label: 'M.2 slot', view: 'inside', pos: mbp(-0.03, -0.035, 0.004), size: [0.01, 0.026, 0.086], n: NX, accepts: ['ssd'], req: MBREQ },
-    'pcie-slot': { label: 'PCIe x16 slot', view: 'inside', pos: mbp(-0.065, -0.085, 0.008), size: [0.014, 0.014, 0.092], n: NX, accepts: ['gpu'], req: MBREQ },
-    'mb-24pin': { label: '24-pin power connector (motherboard)', view: 'inside', pos: mbp(0.11, 0.02, 0.016), size: [0.018, 0.06, 0.016], n: NX, accepts: ['atx-24pin'], req: [['mb-standoffs', 'motherboard'], ['psu-bay', 'psu']] },
-    'mb-sata': { label: 'SATA port (motherboard)', view: 'inside', pos: mbp(0.11, -0.14, 0.008), size: [0.016, 0.02, 0.016], n: NX, accepts: ['sata-cable'], req: MBREQ },
-    'hdd-sata': { label: 'SATA port (on the hard drive)', view: 'inside', pos: [-0.06, 0.03, 0.0525], size: [0.024, 0.02, 0.012], n: NZ, accepts: ['sata-cable'], req: [['drive-bay', 'hdd']] }
+    'port-usb1': { label: T('USB port 1'), view: 'back', pos: [-0.072, 0.44, -0.236], size: [0.04, 0.028, 0.016], n: NZ, accepts: ['keyboard', 'mouse'] },
+    'port-usb2': { label: T('USB port 2'), view: 'back', pos: [-0.072, 0.40, -0.236], size: [0.04, 0.028, 0.016], n: NZ, accepts: ['keyboard', 'mouse'] },
+    'port-lan': { label: T('Ethernet (LAN) port'), view: 'back', pos: [-0.072, 0.36, -0.236], size: [0.04, 0.03, 0.016], n: NZ, accepts: [] },
+    'port-hdmi': { label: T('HDMI port'), view: 'back', pos: [-0.072, 0.32, -0.236], size: [0.04, 0.028, 0.016], n: NZ, accepts: ['monitor'] },
+    'port-audio': { label: T('Audio jack (green)'), view: 'back', pos: [-0.072, 0.28, -0.236], size: [0.04, 0.028, 0.016], n: NZ, accepts: ['speakers'] },
+    'port-power': { label: T('Power inlet (on the power supply)'), view: 'back', pos: [-0.045, 0.05, -0.229], size: [0.046, 0.036, 0.016], n: NZ, accepts: ['power-cable'], req: [['psu-bay', 'psu']] },
+    'mb-standoffs': { label: T('Motherboard mounting area'), view: 'inside', pos: [MB.x - 0.004, MB.y, MB.z], size: [0.012, 0.3, 0.24], n: NX, accepts: ['motherboard'] },
+    'psu-bay': { label: T('Power supply bay (bottom back)'), view: 'inside', pos: [-0.025, 0.05, -0.15], size: [0.152, 0.088, 0.142], n: NX, accepts: ['psu'] },
+    'drive-bay': { label: T('Drive bay (bottom front)'), view: 'inside', pos: [-0.04, 0.03, 0.13], size: [0.104, 0.03, 0.15], n: NX, accepts: ['hdd'] },
+    'cpu-socket': { label: T('CPU socket'), view: 'inside', pos: mbp(-0.03, 0.06, 0.004), size: [0.012, 0.056, 0.056], n: NX, accepts: ['cpu'], req: MBREQ },
+    'cooler-mount': { label: T('On top of the CPU'), view: 'inside', pos: mbp(-0.03, 0.06, 0.009), size: [0.02, 0.072, 0.072], n: NX, accepts: ['cpu-cooler'], req: [['cpu-socket', 'cpu']] },
+    'ram-slot-1': { label: T('Memory (RAM) slot 1'), view: 'inside', pos: mbp(0.055, 0.06, 0.008), size: [0.016, 0.137, 0.012], n: NX, accepts: ['ram'], req: MBREQ },
+    'ram-slot-2': { label: T('Memory (RAM) slot 2'), view: 'inside', pos: mbp(0.072, 0.06, 0.008), size: [0.016, 0.137, 0.012], n: NX, accepts: ['ram'], req: MBREQ },
+    'm2-slot': { label: T('M.2 slot'), view: 'inside', pos: mbp(-0.03, -0.035, 0.004), size: [0.01, 0.026, 0.086], n: NX, accepts: ['ssd'], req: MBREQ },
+    'pcie-slot': { label: T('PCIe x16 slot'), view: 'inside', pos: mbp(-0.065, -0.085, 0.008), size: [0.014, 0.014, 0.092], n: NX, accepts: ['gpu'], req: MBREQ },
+    'mb-24pin': { label: T('24-pin power connector (motherboard)'), view: 'inside', pos: mbp(0.11, 0.02, 0.016), size: [0.018, 0.06, 0.016], n: NX, accepts: ['atx-24pin'], req: [['mb-standoffs', 'motherboard'], ['psu-bay', 'psu']] },
+    'mb-sata': { label: T('SATA port (motherboard)'), view: 'inside', pos: mbp(0.11, -0.14, 0.008), size: [0.016, 0.02, 0.016], n: NX, accepts: ['sata-cable'], req: MBREQ },
+    'hdd-sata': { label: T('SATA port (on the hard drive)'), view: 'inside', pos: [-0.06, 0.03, 0.0525], size: [0.024, 0.02, 0.012], n: NZ, accepts: ['sata-cable'], req: [['drive-bay', 'hdd']] }
   };
 
   /* The realistic tower has its own rear panel. Put each slot on the matching real port (positions measured from the model). */
@@ -96,16 +97,16 @@ function main() {
 
   const LEVELS = {
     1: {
-      title: 'Connect the devices',
-      intro: 'Plug each device into the right port on the back of the system unit.',
+      title: T('Connect the devices'),
+      intro: T('Plug each device into the right port on the back of the system unit.'),
       tray: ['monitor', 'keyboard', 'mouse', 'speakers', 'power-cable'],
       slots: ['port-usb1', 'port-usb2', 'port-lan', 'port-hdmi', 'port-audio', 'port-power'],
       pre: { 'psu-bay': 'psu' },
       views: ['desk', 'back'], main: 'back', open: false
     },
     2: {
-      title: 'Install the parts',
-      intro: 'The case is open. Put each part into the right place on the motherboard.',
+      title: T('Install the parts'),
+      intro: T('The case is open. Put each part into the right place on the motherboard.'),
       tray: ['cpu', 'cpu-cooler', 'ram', 'ssd', 'gpu'],
       slots: ['cpu-socket', 'cooler-mount', 'ram-slot-1', 'ram-slot-2', 'm2-slot', 'pcie-slot'],
       pre: { 'port-hdmi': 'monitor', 'port-usb1': 'keyboard', 'port-usb2': 'mouse', 'port-audio': 'speakers', 'port-power': 'power-cable',
@@ -113,8 +114,8 @@ function main() {
       views: ['desk', 'inside', 'back'], main: 'inside', open: true
     },
     3: {
-      title: 'Build the whole computer',
-      intro: 'The case is empty. Install every part, then connect the power and data cables.',
+      title: T('Build the whole computer'),
+      intro: T('The case is empty. Install every part, then connect the power and data cables.'),
       tray: ['motherboard', 'psu', 'cpu', 'cpu-cooler', 'ram', 'gpu', 'hdd', 'atx-24pin', 'sata-cable', 'power-cable'],
       slots: ['mb-standoffs', 'psu-bay', 'drive-bay', 'cpu-socket', 'cooler-mount', 'ram-slot-1', 'ram-slot-2', 'pcie-slot',
               'mb-24pin', 'mb-sata', 'hdd-sata', 'port-power'],
@@ -126,9 +127,9 @@ function main() {
 
   // fit = the narrowest screen shape (width / height) that still shows the whole view
   const VIEWS = {
-    desk: { label: 'Desk', pos: [0.1, 1.6, 1.8], target: [0.1, 0.93, -0.1], fit: 1.45 },
-    back: { label: 'Back', pos: [0.22, 1.14, -1.08], target: [0.5, 0.98, -0.31], fit: 1.0 },
-    inside: { label: 'Inside', pos: [1.35, 1.15, 0.16], target: [0.5, 0.98, -0.06], fit: 1.0 }
+    desk: { label: T('Desk'), pos: [0.1, 1.6, 1.8], target: [0.1, 0.93, -0.1], fit: 1.45 },
+    back: { label: T('Back'), pos: [0.22, 1.14, -1.08], target: [0.5, 0.98, -0.31], fit: 1.0 },
+    inside: { label: T('Inside'), pos: [1.35, 1.15, 0.16], target: [0.5, 0.98, -0.06], fit: 1.0 }
   };
 
   const KIND = {
@@ -299,23 +300,23 @@ function main() {
     } else if (state === 'nosignal') {
       sx.fillStyle = '#000'; sx.fillRect(0, 0, 512, 300);
       sx.strokeStyle = '#fff'; sx.lineWidth = 3; rr(146, 110, 220, 80, 10); sx.stroke();
-      sx.fillStyle = '#fff'; sx.font = 'bold 30px Arial'; sx.fillText('No signal', 256, 152);
-      sx.font = '16px Arial'; sx.fillText('Check the video cable', 256, 176);
+      sx.fillStyle = '#fff'; sx.font = 'bold 30px Arial'; sx.fillText(T('No signal'), 256, 152);
+      sx.font = '16px Arial'; sx.fillText(T('Check the video cable'), 256, 176);
     } else if (state === 'black') {
       sx.fillStyle = '#000'; sx.fillRect(0, 0, 512, 300);
       sx.fillStyle = '#aaa'; sx.fillRect(16, 16, 14, 4);
     } else if (state === 'hot') {
       sx.fillStyle = '#12050a'; sx.fillRect(0, 0, 512, 300);
       sx.fillStyle = '#e5484d'; rr(56, 80, 400, 140, 14); sx.fill();
-      sx.fillStyle = '#fff'; sx.font = 'bold 26px Arial'; sx.fillText('WARNING', 256, 122);
-      sx.font = 'bold 18px Arial'; sx.fillText('CPU temperature is too high!', 256, 156);
-      sx.font = '16px Arial'; sx.fillText('Shutting down to protect the processor...', 256, 186);
+      sx.fillStyle = '#fff'; sx.font = 'bold 26px Arial'; sx.fillText(T('WARNING'), 256, 122);
+      sx.font = 'bold 18px Arial'; sx.fillText(T('CPU temperature is too high!'), 256, 156);
+      sx.font = '16px Arial'; sx.fillText(T('Shutting down to protect the processor...'), 256, 186);
     } else if (state === 'noboot') {
       sx.fillStyle = '#000'; sx.fillRect(0, 0, 512, 300);
       sx.fillStyle = '#d0d0d0'; sx.font = '18px Courier New, monospace'; sx.textAlign = 'left';
-      sx.fillText('No bootable device found.', 20, 40);
-      sx.fillText('Operating system not found.', 20, 66);
-      sx.fillText('Insert boot disk and press any key_', 20, 92);
+      sx.fillText(T('No bootable device found.'), 20, 40);
+      sx.fillText(T('Operating system not found.'), 20, 66);
+      sx.fillText(T('Insert boot disk and press any key_'), 20, 92);
     } else if (state === 'boot') {
       sx.fillStyle = '#0f1630'; sx.fillRect(0, 0, 512, 300);
       drawBitsy(256, 118, 1.1);
@@ -325,20 +326,20 @@ function main() {
     } else {
       desktopBase();
       if (state === 'video') {
-        windowBox(110, 46, 300, 190, 'Video player');
+        windowBox(110, 46, 300, 190, T('Video player'));
         sx.fillStyle = '#1d2340'; sx.fillRect(122, 84, 276, 140);
         sx.fillStyle = '#fff'; sx.beginPath(); sx.moveTo(245, 128); sx.lineTo(245, 180); sx.lineTo(285, 154); sx.closePath(); sx.fill();
         sx.fillStyle = '#ff7a45'; sx.fillRect(122, 214, 120, 6);
       } else if (state === 'typing') {
-        windowBox(110, 46, 300, 190, 'Notes');
-        sx.fillStyle = '#6b7190'; sx.font = '17px Arial'; sx.textAlign = 'left'; sx.fillText('Type here:', 128, 104);
+        windowBox(110, 46, 300, 190, T('Notes'));
+        sx.fillStyle = '#6b7190'; sx.font = '17px Arial'; sx.textAlign = 'left'; sx.fillText(T('Type here:'), 128, 104);
         sx.fillStyle = '#1d2340'; sx.fillRect(128, 116, 3, 24);
       } else {
-        windowBox(130, 70, 260, 140, 'Welcome');
+        windowBox(130, 70, 260, 140, T('Welcome'));
         drawBitsy(196, 150, 0.6);
         sx.fillStyle = '#1d2340'; sx.font = 'bold 18px Arial'; sx.textAlign = 'left';
-        sx.fillText('It works!', 236, 140);
-        sx.font = '15px Arial'; sx.fillText('Your computer started.', 236, 164);
+        sx.fillText(T('It works!'), 236, 140);
+        sx.font = '15px Arial'; sx.fillText(T('Your computer started.'), 236, 164);
       }
     }
     sx.restore();
@@ -857,9 +858,11 @@ function main() {
   function labelFor(p) {
     if (!p) return '';
     const holding = st.dragging || st.selected;
-    if (p.type === 'slot') return SLOTS[p.id].label + (holding ? (st.dragging ? ' · drop the ' : ' · put the ') + nameOf(holding) + ' here' : '');
-    if (p.type === 'case') return st.view === 'desk' ? 'System unit · click to look ' + (L.main === 'back' ? 'at the back' : 'inside') : '';
-    if (p.type === 'part') return nameOf(p.slug) + (st.phase === 'trouble' ? ' · click if this is the problem' : '');
+    if (p.type === 'slot') return SLOTS[p.id].label + (holding ? (st.dragging
+      ? T(' · drop the :name here', { name: nameOf(holding) })
+      : T(' · put the :name here', { name: nameOf(holding) })) : '');
+    if (p.type === 'case') return st.view === 'desk' ? (L.main === 'back' ? T('System unit · click to look at the back') : T('System unit · click to look inside')) : '';
+    if (p.type === 'part') return nameOf(p.slug) + (st.phase === 'trouble' ? T(' · click if this is the problem') : '');
     return '';
   }
   function setHover(p, x, y) {
@@ -933,14 +936,14 @@ function main() {
     if (st.phase === 'build') {
       if (p.type === 'slot') {
         if (st.selected) place(st.selected, p.id);
-        else say('info', 'First pick a part from the list, then click where it goes.');
+        else say('info', T('First pick a part from the list, then click where it goes.'));
         return;
       }
       if (p.type === 'part') {
         if (st.selected) {
-          say('info', 'Click one of the glowing boxes to put the ' + nameOf(st.selected) + ' there.');
+          say('info', T('Click one of the glowing boxes to put the :name there.', { name: nameOf(st.selected) }));
         } else if (locked.has(p.slug)) {
-          say('info', 'The ' + nameOf(p.slug) + ' is already installed for you in this level.');
+          say('info', T('The :name is already installed for you in this level.', { name: nameOf(p.slug) }));
         } else {
           st.removeAsk = p.slug;
           renderPanel();
@@ -982,8 +985,8 @@ function main() {
     const left = need(slug) - endsPlaced(slug);
     if (left <= 0) st.selected = null;
     sync();
-    say('info', 'You put the ' + nameOf(slug) + ' in the ' + SLOTS[slotId].label + '.' +
-      (left > 0 ? ' Now connect the other end.' : ''));
+    say('info', T('You put the :name in the :place.', { name: nameOf(slug), place: SLOTS[slotId].label }) +
+      (left > 0 ? ' ' + T('Now connect the other end.') : ''));
   }
 
   function removePart(slug) {
@@ -998,21 +1001,21 @@ function main() {
     }
     st.removeAsk = null;
     sync();
-    say('info', 'You took out the ' + nameOf(slug) + '.');
+    say('info', T('You took out the :name.', { name: nameOf(slug) }));
   }
 
   function powerTest() {
     const probs = [];
     L.tray.forEach(slug => {
       const n = endsPlaced(slug);
-      if (n === 0) probs.push({ type: 'missing', slug: slug, text: 'The ' + nameOf(slug) + ' is missing.' });
-      else if (n < need(slug)) probs.push({ type: 'loose', slug: slug, text: 'The ' + nameOf(slug) + ' is loose. Only one end is connected.' });
+      if (n === 0) probs.push({ type: 'missing', slug: slug, text: T('The :name is missing.', { name: nameOf(slug) }) });
+      else if (n < need(slug)) probs.push({ type: 'loose', slug: slug, text: T('The :name is loose. Only one end is connected.', { name: nameOf(slug) }) });
     });
     Object.keys(placements).forEach(id => {
       const slug = placements[id];
       if (locked.has(slug)) return;
       if (SLOTS[id].accepts.indexOf(slug) === -1) {
-        probs.push({ type: 'wrong', slug: slug, slot: id, text: 'The ' + nameOf(slug) + ' is in the ' + SLOTS[id].label + '. That is the wrong place.' });
+        probs.push({ type: 'wrong', slug: slug, slot: id, text: T('The :name is in the :place. That is the wrong place.', { name: nameOf(slug), place: SLOTS[id].label }) });
       }
     });
     return probs;
@@ -1035,9 +1038,9 @@ function main() {
       st.flash = { slugs: probs.filter(p => p.type !== 'missing').map(p => p.slug), until: performance.now() + 1800 };
       const missing = probs.filter(p => p.type === 'missing').map(p => nameOf(p.slug));
       const lines = probs.filter(p => p.type !== 'missing').map(p => p.text);
-      if (missing.length) lines.push('Still missing: ' + missing.join(', ') + '.');
-      say('bad', 'The computer did not start. The Power On test found ' + probs.length + ' problem' + (probs.length > 1 ? 's' : '') + ':',
-        lines, 'Fix them, then press Power On again.');
+      if (missing.length) lines.push(T('Still missing: :list.', { list: missing.join(', ') }));
+      say('bad', T('The computer did not start. The Power On test found :n problem(s):', { n: probs.length }),
+        lines, T('Fix them, then press Power On again.'));
       return;
     }
     st.phase = 'booting';
@@ -1055,7 +1058,7 @@ function main() {
       else {
         setScreen('desktop');
         st.phase = 'booted';
-        say('good', 'It works! Every part is in the right place and the computer started.');
+        say('good', T('It works! Every part is in the right place and the computer started.'));
       }
     })();
   }
@@ -1105,11 +1108,11 @@ function main() {
       setPower(true);
       setScreen('desktop');
       st.flash = null;
-      say('good', 'You found it! ' + sc.explanation);
+      say('good', T('You found it! :explanation', { explanation: sc.explanation }));
     } else {
       st.wrong++;
       st.flash = { slugs: [slug], until: performance.now() + 900, color: 0x6b7190 };
-      say('bad', 'The ' + nameOf(slug) + ' looks fine.', null, 'Read the problem again. Which part could cause it? Try the Back and Inside views too.');
+      say('bad', T('The :name looks fine.', { name: nameOf(slug) }), null, T('Read the problem again. Which part could cause it? Try the Back and Inside views too.'));
     }
   }
 
@@ -1117,8 +1120,8 @@ function main() {
     st.phase = 'done';
     renderPanel();
     const fixedFirst = st.results.filter(r => r.wrong === 0).length;
-    const extra = '<div class="g3-summary"><p>Build mistakes found by the Power On test: <b>' + st.buildMistakes + '</b></p>' +
-      (st.results.length ? '<p>Problems fixed: <b>' + st.results.length + '</b> (on the first try: ' + fixedFirst + ')</p>' : '') + '</div>';
+    const extra = '<div class="g3-summary"><p>' + T('Build mistakes found by the Power On test:') + ' <b>' + st.buildMistakes + '</b></p>' +
+      (st.results.length ? '<p>' + T('Problems fixed:') + ' <b>' + st.results.length + '</b> (' + T('on the first try:') + ' ' + fixedFirst + ')</p>' : '') + '</div>';
     B.finishLevel({
       build_mistakes: st.buildMistakes,
       build_placements: placements,
@@ -1149,16 +1152,16 @@ function main() {
     panel.innerHTML = '';
     const total = scenarios.length ? 2 : 1;
     if (st.phase === 'build' || st.phase === 'booting' || st.phase === 'booted') {
-      panel.appendChild(stepPill('Step 1 of ' + total + ' · Build'));
+      panel.appendChild(stepPill(T('Step 1 of :total · Build', { total: total })));
       panel.appendChild(el('h2', { text: L.title }));
       if (st.phase === 'build') {
         const mb0 = msgBox();
         if (mb0) panel.appendChild(mb0);
-        else panel.appendChild(el('p', { class: 'g3-instr', text: L.intro + ' Pick a part here and click a glowing box in the 3D view, or drag a part from the Drag & drop tab under the 3D view.' }));
+        else panel.appendChild(el('p', { class: 'g3-instr', text: L.intro + ' ' + T('Pick a part here and click a glowing box in the 3D view, or drag a part from the Drag & drop tab under the 3D view.') }));
         const ul = el('ul', { class: 'g3-tray' });
         L.tray.forEach(slug => {
           const n = endsPlaced(slug), nd = need(slug);
-          const status = n === 0 ? 'Not placed' : (n < nd ? n + ' of ' + nd + ' ends connected' : 'Placed');
+          const status = n === 0 ? T('Not placed') : (n < nd ? T(':n of :nd ends connected', { n: n, nd: nd }) : T('Placed'));
           ul.appendChild(el('li', {}, [el('button', {
             type: 'button',
             class: 'tray-btn' + (st.selected === slug ? ' is-selected' : '') + (n >= nd ? ' is-placed' : ''),
@@ -1175,21 +1178,22 @@ function main() {
             open.forEach(id => list.appendChild(el('button', {
               type: 'button', class: 'slot-btn',
               onclick: () => { if (st.view !== SLOTS[id].view) setView(SLOTS[id].view); place(st.selected, id); }
-            }, [el('span', { text: SLOTS[id].label }), el('small', { text: VIEWS[SLOTS[id].view].label + ' view' })])));
-            if (!open.length) list.appendChild(el('p', { class: 'small', text: 'No free places right now.' }));
+            }, [el('span', { text: SLOTS[id].label }), el('small', { text: VIEWS[SLOTS[id].view].label + ' ' + T('view') })])));
+            if (!open.length) list.appendChild(el('p', { class: 'small', text: T('No free places right now.') }));
             ul.appendChild(el('li', { class: 'g3-choose' }, [
-              el('p', { html: (endsPlaced(slug) ? 'Now connect the other end of the <b>' : 'Where does the <b>') + B.esc(nameOf(slug)) +
-                (endsPlaced(slug) ? '</b>.' : '</b> go?') + ' Click a glowing box, or choose here:' }),
+              el('p', { html: (endsPlaced(slug)
+                ? T('Now connect the other end of the <b>:name</b>.', { name: B.esc(nameOf(slug)) })
+                : T('Where does the <b>:name</b> go?', { name: B.esc(nameOf(slug)) })) + ' ' + T('Click a glowing box, or choose here:') }),
               list,
-              el('p', { class: 'small muted', text: 'Some places appear only after another part is in. For example, the cooler goes on top of the CPU.' })
+              el('p', { class: 'small muted', text: T('Some places appear only after another part is in. For example, the cooler goes on top of the CPU.') })
             ]));
           }
           if (st.removeAsk === slug) {
             ul.appendChild(el('li', { class: 'g3-choose' }, [
-              el('p', { html: 'Take the <b>' + B.esc(nameOf(slug)) + '</b> out?' }),
+              el('p', { html: T('Take the <b>:name</b> out?', { name: B.esc(nameOf(slug)) }) }),
               el('div', { class: 'row-actions' }, [
-                el('button', { type: 'button', class: 'btn btn-sm', text: 'Take it out', onclick: () => removePart(slug) }),
-                el('button', { type: 'button', class: 'btn btn-sm btn-ghost', text: 'Keep it', onclick: () => { st.removeAsk = null; renderPanel(); } })
+                el('button', { type: 'button', class: 'btn btn-sm', text: T('Take it out'), onclick: () => removePart(slug) }),
+                el('button', { type: 'button', class: 'btn btn-sm btn-ghost', text: T('Keep it'), onclick: () => { st.removeAsk = null; renderPanel(); } })
               ])
             ]));
           }
@@ -1198,20 +1202,20 @@ function main() {
         if (st.removeAsk && L.tray.indexOf(st.removeAsk) === -1) st.removeAsk = null;
         panel.appendChild(el('div', { class: 'g3-power-wrap' }, [el('button', { type: 'button', class: 'btn btn-lg btn-block g3-power', onclick: powerOn }, [
           el('span', { class: 'pwr', html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3v8M6.3 6.6a8 8 0 1 0 11.4 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>' }),
-          'Power On'
+          T('Power On')
         ])]));
       } else if (st.phase === 'booting') {
-        panel.appendChild(el('p', { class: 'g3-instr', text: 'Starting the computer…' }));
+        panel.appendChild(el('p', { class: 'g3-instr', text: T('Starting the computer…') }));
       }
       if (st.phase !== 'build') {
         const mb = msgBox();
         if (mb) panel.appendChild(mb);
       }
       if (st.phase === 'booted') {
-        panel.appendChild(el('p', { class: 'small muted', text: 'Build mistakes found by the Power On test: ' + st.buildMistakes }));
+        panel.appendChild(el('p', { class: 'small muted', text: T('Build mistakes found by the Power On test:') + ' ' + st.buildMistakes }));
         panel.appendChild(el('button', {
           type: 'button', class: 'btn btn-lg btn-block',
-          text: scenarios.length ? 'Next: troubleshooting' : 'Finish level',
+          text: scenarios.length ? T('Next: troubleshooting') : T('Finish level'),
           onclick: () => { if (scenarios.length) startScenario(); else finish(); }
         }));
       }
@@ -1220,16 +1224,16 @@ function main() {
 
     if (st.phase === 'trouble' || st.phase === 'fixed') {
       const sc = scenarios[st.si];
-      panel.appendChild(stepPill('Step 2 of 2 · Troubleshoot · Problem ' + (st.si + 1) + ' of ' + scenarios.length));
+      panel.appendChild(stepPill(T('Step 2 of 2 · Troubleshoot · Problem :n of :total', { n: st.si + 1, total: scenarios.length })));
       panel.appendChild(el('h2', { text: sc.title }));
-      const sym = el('div', { class: 'symptom' }, [el('b', { text: 'What happens: ' }), document.createTextNode(sc.symptom)]);
-      if (sc.fault_component === 'ram' && st.phase === 'trouble') sym.appendChild(el('p', { class: 'beep', text: 'You hear: beep… beep… beep…' }));
+      const sym = el('div', { class: 'symptom' }, [el('b', { text: T('What happens:') }), document.createTextNode(' ' + sc.symptom)]);
+      if (sc.fault_component === 'ram' && st.phase === 'trouble') sym.appendChild(el('p', { class: 'beep', text: T('You hear: beep… beep… beep…') }));
       panel.appendChild(sym);
       if (st.phase === 'trouble') {
-        panel.appendChild(el('p', { class: 'g3-instr', text: 'Look around the computer and click the part that causes this problem. Use the Desk, Back and Inside buttons to look closer.' }));
-        if (st.hintUsed) panel.appendChild(el('p', { class: 'hint', html: '<b>Hint:</b> ' + B.esc(sc.hint) }));
-        else panel.appendChild(el('button', { type: 'button', class: 'btn btn-sm btn-ghost', text: 'Show a hint (counts as one try)', onclick: () => { st.hintUsed = true; renderPanel(); } }));
-        const det = el('details', { class: 'g3-list' }, [el('summary', { text: 'Hard to click? Choose the part from a list' })]);
+        panel.appendChild(el('p', { class: 'g3-instr', text: T('Look around the computer and click the part that causes this problem. Use the Desk, Back and Inside buttons to look closer.') }));
+        if (st.hintUsed) panel.appendChild(el('p', { class: 'hint', html: T('<b>Hint:</b> :hint', { hint: B.esc(sc.hint) }) }));
+        else panel.appendChild(el('button', { type: 'button', class: 'btn btn-sm btn-ghost', text: T('Show a hint (counts as one try)'), onclick: () => { st.hintUsed = true; renderPanel(); } }));
+        const det = el('details', { class: 'g3-list' }, [el('summary', { text: T('Hard to click? Choose the part from a list') })]);
         const list = el('div', { class: 'g3-slotlist' });
         placedSlugs().forEach(slug => list.appendChild(el('button', { type: 'button', class: 'slot-btn', text: nameOf(slug), onclick: () => inspect(slug) })));
         det.appendChild(list);
@@ -1240,7 +1244,7 @@ function main() {
       if (st.phase === 'fixed') {
         const last = st.si + 1 >= scenarios.length;
         panel.appendChild(el('button', {
-          type: 'button', class: 'btn btn-lg btn-block', text: last ? 'Finish level' : 'Next problem',
+          type: 'button', class: 'btn btn-lg btn-block', text: last ? T('Finish level') : T('Next problem'),
           onclick: () => { st.si++; if (st.si < scenarios.length) startScenario(); else finish(); }
         }));
       }
@@ -1248,8 +1252,8 @@ function main() {
     }
 
     if (st.phase === 'done') {
-      panel.appendChild(el('h2', { text: 'Level complete!' }));
-      panel.appendChild(el('p', { text: 'Saving your score…' }));
+      panel.appendChild(el('h2', { text: T('Level complete!') }));
+      panel.appendChild(el('p', { text: T('Saving your score…') }));
     }
   }
 
@@ -1261,7 +1265,7 @@ function main() {
    * =================================================================== */
   function dockStatus(slug) {
     const n = endsPlaced(slug), nd = need(slug);
-    return n === 0 ? 'Drag me' : (n < nd ? n + ' of ' + nd + ' ends' : 'Placed');
+    return n === 0 ? T('Drag me') : (n < nd ? T(':n of :nd ends', { n: n, nd: nd }) : T('Placed'));
   }
 
   function renderDock() {
@@ -1272,28 +1276,29 @@ function main() {
       'aria-selected': st.dockTab === id ? 'true' : 'false',
       text: label, onclick: () => { st.dockTab = id; renderDock(); }
     });
-    dock.appendChild(el('div', { class: 'dock-tabs', role: 'tablist' }, [tab('drag', 'Drag & drop parts'), tab('help', 'How to play')]));
+    dock.appendChild(el('div', { class: 'dock-tabs', role: 'tablist' }, [tab('drag', T('Drag & drop parts')), tab('help', T('How to play'))]));
     const body = el('div', { class: 'dock-body', role: 'tabpanel' });
 
     if (st.dockTab === 'help') {
       const names = L.views.map(v => VIEWS[v].label);
-      const viewList = names.length > 2 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names.join(' and ');
-      const viewOr = names.length > 2 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names.join(' or ');
+      const and = T(' and '), or = T(' or ');
+      const viewList = names.length > 2 ? names.slice(0, -1).join(', ') + and + names[names.length - 1] : names.join(and);
+      const viewOr = names.length > 2 ? names.slice(0, -1).join(', ') + or + names[names.length - 1] : names.join(or);
       body.appendChild(el('ol', { class: 'dock-help' }, [
-        el('li', { html: '<b>Look around:</b> use the ' + viewList + ' buttons. Drag on the 3D view to turn it, scroll to zoom.' }),
-        el('li', { html: '<b>Drag and drop:</b> drag a part card from the <b>Drag &amp; drop parts</b> tab onto a glowing box in the 3D view. Drag over ' + viewOr + ' to change the view while you hold the part.' }),
-        el('li', { html: '<b>Or click:</b> pick the part in the list on the right, then click a glowing box (or choose the place from the list).' }),
-        el('li', { html: '<b>Take a part out:</b> click it in the 3D view or in the list, then choose <b>Take it out</b>.' }),
-        el('li', { html: '<b>Power On:</b> the test tells you what is missing, in the wrong place, or loose.' }),
-        el('li', { html: '<b>Troubleshoot:</b> read what goes wrong, then click the part that causes it.' })
+        el('li', { html: T('<b>Look around:</b> use the :views buttons. Drag on the 3D view to turn it, scroll to zoom.', { views: viewList }) }),
+        el('li', { html: T('<b>Drag and drop:</b> drag a part card from the <b>Drag &amp; drop parts</b> tab onto a glowing box in the 3D view. Drag over :views to change the view while you hold the part.', { views: viewOr }) }),
+        el('li', { html: T('<b>Or click:</b> pick the part in the list on the right, then click a glowing box (or choose the place from the list).') }),
+        el('li', { html: T('<b>Take a part out:</b> click it in the 3D view or in the list, then choose <b>Take it out</b>.') }),
+        el('li', { html: T('<b>Power On:</b> the test tells you what is missing, in the wrong place, or loose.') }),
+        el('li', { html: T('<b>Troubleshoot:</b> read what goes wrong, then click the part that causes it.') })
       ]));
     } else if (st.phase !== 'build') {
       body.appendChild(el('p', { class: 'dock-hint', text: st.phase === 'trouble' || st.phase === 'fixed'
-        ? 'All parts are in. Now find the problem: click the part in the 3D view that causes it.'
-        : 'All parts are in place. Nice work!' }));
+        ? T('All parts are in. Now find the problem: click the part in the 3D view that causes it.')
+        : T('All parts are in place. Nice work!') }));
     } else {
-      body.appendChild(el('p', { class: 'dock-hint', html: 'Drag a part onto a <b>glowing box</b> in the 3D view. ' +
-        (L.views.length > 2 ? 'To reach the back ports, drag over the <b>Back</b> button first.' : 'The ports are on the <b>Back</b> of the system unit.') }));
+      body.appendChild(el('p', { class: 'dock-hint', html: T('Drag a part onto a <b>glowing box</b> in the 3D view.') + ' ' +
+        (L.views.length > 2 ? T('To reach the back ports, drag over the <b>Back</b> button first.') : T('The ports are on the <b>Back</b> of the system unit.')) }));
       const row = el('div', { class: 'dock-parts' });
       const order = L.tray.filter(x => endsPlaced(x) < need(x)).concat(L.tray.filter(x => endsPlaced(x) >= need(x)));
       order.forEach(slug => {
@@ -1301,8 +1306,8 @@ function main() {
         const card = el('button', {
           type: 'button',
           class: 'dock-card' + (done ? ' is-placed' : '') + (st.selected === slug ? ' is-selected' : ''),
-          title: done ? nameOf(slug) + ': placed. Click to take it out.' : 'Drag onto a glowing box, or click to choose',
-          'aria-label': done ? nameOf(slug) + ', placed' : null,
+          title: done ? T(':name: placed. Click to take it out.', { name: nameOf(slug) }) : T('Drag onto a glowing box, or click to choose'),
+          'aria-label': done ? T(':name, placed', { name: nameOf(slug) }) : null,
           onclick: () => selectPart(slug)
         }, [
           el('span', { class: 'pic', html: I.forItem(cfg.parts[slug] || { icon: slug }) }),
@@ -1409,7 +1414,7 @@ function main() {
       else {
         setHover(null, 0, 0);
         tip.hidden = false;
-        tip.textContent = 'Drop the ' + nameOf(st.dragging) + ' on a glowing box';
+        tip.textContent = T('Drop the :name on a glowing box', { name: nameOf(st.dragging) });
         const r = stage.getBoundingClientRect();
         tip.style.left = Math.min(x - r.left + 14, r.width - 220) + 'px';
         tip.style.top = (y - r.top + 14) + 'px';
@@ -1429,7 +1434,7 @@ function main() {
     if (!pt || !overCanvas(pt[0], pt[1])) { renderPanel(); return; }
     const p = dropTarget(pt[0], pt[1]);
     if (p) place(slug, p.id);
-    else say('info', 'Drop the ' + nameOf(slug) + ' on one of the glowing boxes in the 3D view.');
+    else say('info', T('Drop the :name on one of the glowing boxes in the 3D view.', { name: nameOf(slug) }));
   }
 
   /* =====================================================================
