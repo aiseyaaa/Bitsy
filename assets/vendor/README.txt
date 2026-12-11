@@ -1,13 +1,13 @@
-Optional: offline Three.js for computer labs without internet
+Offline libraries for the 3D game (Game 3)
 --------------------------------------------------------------
-The 3D game (Game 3) loads Three.js from the internet by default.
-To make it work offline, download this one file while you have internet:
+Bitsy ships with its own copy of Three.js so the 3D game works in a
+computer lab with no internet:
 
-  https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js
+  assets/vendor/three.module.min.js   (Three.js r160)
 
-and save it in this folder as:
+Bitsy uses the local copy automatically when this file is present.
+If you ever delete it, the game falls back to loading Three.js from:
+https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js
 
-  assets/vendor/three.module.min.js
-
-Bitsy uses the local copy automatically when the file is here.
-Three.js is open source (MIT license).
+GLTFLoader.js and BufferGeometryUtils.js are the matching add-ons.
+All of these are open source (MIT license).
