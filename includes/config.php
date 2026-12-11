@@ -1,18 +1,34 @@
 <?php
 /*
- * Bitsy settings. Database credentials can be supplied through environment
- * variables (recommended, keeps secrets out of the source tree) and fall back
- * to a fresh XAMPP install (MySQL user "root" with no password) for local work.
+ * Bitsy settings.
+ *
+ * Database credentials are resolved in this order (first one wins):
+ *   1. includes/config.local.php  - optional, git-ignored, per-computer settings
+ *   2. environment variables      - BITSY_DB_HOST / _PORT / _NAME / _USER / _PASS
+ *   3. XAMPP defaults             - MySQL user "root" with no password
+ *
+ * For local work, copy includes/config.local.php.example to
+ * includes/config.local.php and set your own values there. That file is never
+ * committed, so your password stays off GitHub, and it works with both the PHP
+ * built-in server and XAMPP Apache.
  */
 
-define('DB_HOST', getenv('BITSY_DB_HOST') ?: '127.0.0.1');
-define('DB_PORT', getenv('BITSY_DB_PORT') ?: '3306');
-define('DB_NAME', getenv('BITSY_DB_NAME') ?: 'bitsy');
-define('DB_USER', getenv('BITSY_DB_USER') ?: 'root');
-define('DB_PASS', getenv('BITSY_DB_PASS') !== false ? getenv('BITSY_DB_PASS') : '');
+// 1) Optional per-computer overrides kept out of version control. The file may
+//    define DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS and/or BITSY_DEBUG;
+//    anything it leaves out falls through to the environment and defaults below.
+if (is_file(__DIR__ . '/config.local.php')) {
+    require __DIR__ . '/config.local.php';
+}
+
+// 2) Environment variables, then 3) XAMPP defaults.
+if (!defined('DB_HOST')) define('DB_HOST', getenv('BITSY_DB_HOST') ?: '127.0.0.1');
+if (!defined('DB_PORT')) define('DB_PORT', getenv('BITSY_DB_PORT') ?: '3306');
+if (!defined('DB_NAME')) define('DB_NAME', getenv('BITSY_DB_NAME') ?: 'bitsy');
+if (!defined('DB_USER')) define('DB_USER', getenv('BITSY_DB_USER') ?: 'root');
+if (!defined('DB_PASS')) define('DB_PASS', getenv('BITSY_DB_PASS') !== false ? getenv('BITSY_DB_PASS') : '');
 
 // Show technical error details on screen. Never enable this on a public server.
-define('BITSY_DEBUG', getenv('BITSY_DEBUG') === '1');
+if (!defined('BITSY_DEBUG')) define('BITSY_DEBUG', getenv('BITSY_DEBUG') === '1');
 
 define('APP_NAME', 'Bitsy');
 

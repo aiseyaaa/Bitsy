@@ -1,0 +1,2 @@
+# Per-computer settings that may contain a database password - never commit.
+includes/config.local.php
