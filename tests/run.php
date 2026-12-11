@@ -5,8 +5,8 @@
  *   php tests/run.php
  *
  * It checks the pure helper functions the games and progress pages rely on:
- * level unlocking, normalized gain, SUS scoring, consent rules, schema
- * migrations and the Game 3 build check.
+ * level unlocking, normalized gain, SUS scoring, consent rules, the session
+ * idle timeout, schema migrations and the Game 3 build check.
  * Exits 0 when every check passes, 1 otherwise (used by CI).
  */
 
@@ -123,6 +123,13 @@ same('school level label', option_label(grade_levels(), 'senior'), 'Senior high 
 same('experience label', option_label(experience_levels(), 'some'), 'A little');
 same('unknown code gives a blank label', option_label(grade_levels(), 'nope'), '');
 ok('consent version is set', CONSENT_VERSION === '1');
+
+group('Session idle timeout');
+ok('a missing timestamp is never expired', session_timed_out(null, 1000000, 60) === false);
+ok('recent activity stays logged in', session_timed_out(1000, 1000 + 30 * 60, 60) === false);
+ok('exactly at the limit is still logged in', session_timed_out(1000, 1000 + 60 * 60, 60) === false);
+ok('one second past the limit logs out', session_timed_out(1000, 1000 + 60 * 60 + 1, 60) === true);
+ok('the idle limit is a positive number of minutes', SESSION_IDLE_MINUTES > 0);
 
 group('Schema migrations');
 same('statements split on semicolons', count(split_sql('SELECT 1; SELECT 2;')), 2);

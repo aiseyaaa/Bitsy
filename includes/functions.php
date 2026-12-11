@@ -92,6 +92,18 @@ function first_name($full)
     return $parts[0] ?? $full;
 }
 
+/**
+ * True when a session last active at $lastActive (a unix time) has been idle
+ * longer than $minutes. A missing timestamp is treated as "just now".
+ */
+function session_timed_out($lastActive, $now, $minutes)
+{
+    if ($lastActive === null) {
+        return false;
+    }
+    return ($now - (int) $lastActive) > $minutes * 60;
+}
+
 /* ---------------------------------------------------------------------
  * Items (parts, devices, cables)
  * ------------------------------------------------------------------- */

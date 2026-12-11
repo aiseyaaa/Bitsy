@@ -35,6 +35,9 @@ define('APP_NAME', 'Bitsy');
 // Score (in %) a learner needs on a level to unlock the next level.
 define('PASS_MARK', 70);
 
+// Log a person out after this many minutes without any activity.
+define('SESSION_IDLE_MINUTES', 60);
+
 // Three.js for the 3D game. If assets/vendor/three.module.min.js exists it is
 // used (works offline in a computer lab); otherwise it loads from this CDN.
 define('THREE_CDN', 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js');

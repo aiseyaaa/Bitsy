@@ -114,6 +114,7 @@ current schema for new installs; the migrations bring an **existing** database u
 * Level results are **verified on the server** — the browser reports only what the learner chose/placed,
   never a ready-made "correct" flag.
 * Login is protected by **throttling** (lock-out after repeated failures) and sessions use HttpOnly / Secure / SameSite cookies.
+* Sessions **log out automatically** after 60 minutes without activity (`SESSION_IDLE_MINUTES`).
 * Sign-up has a **honeypot and a simple sum check** (no per-IP cap, so a whole class behind one school IP is never locked out).
 * Baseline browser-hardening headers (CSP, `X-Frame-Options`, HSTS over HTTPS, …) are sent on every page.
 
