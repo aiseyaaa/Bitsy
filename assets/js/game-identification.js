@@ -58,8 +58,9 @@
     scoreText.textContent = correctUnits + ' correct';
   }
 
-  function record(item, ok) {
-    results.push({ item_id: item.id, correct: !!ok });
+  function record(item, choice, firstTry) {
+    var ok = (choice === item.id) && (firstTry !== false);
+    results.push({ item_id: item.id, choice: choice, first_try: firstTry !== false });
     doneUnits++;
     if (ok) correctUnits++;
     updateProgress();
@@ -118,7 +119,7 @@
             if (choices[i].id === item.id) b.classList.add('is-right');
           });
           if (!ok) e.currentTarget.classList.add('is-wrong');
-          record(item, ok);
+          record(item, c.id, true);
           feedbackSlot.appendChild(learnBox(item, ok, 'This is the <b>' + B.esc(item.name) + '</b>.'));
           feedbackSlot.appendChild(nextButton());
         }
@@ -150,7 +151,7 @@
             if (choices[j].id === item.id) b.classList.add('is-right');
           });
           if (!ok) e.currentTarget.classList.add('is-wrong');
-          record(item, ok);
+          record(item, c.id, true);
           feedbackSlot.appendChild(learnBox(item, ok, 'You picked the <b>' + B.esc(c.name) + '</b>.'));
           feedbackSlot.appendChild(nextButton());
         }
@@ -193,7 +194,7 @@
         portBtn.classList.add('is-done');
         portBtn.disabled = true;
         portBtn.querySelector('.port-name').textContent = item.port_name;
-        record(item, !tried[item.id]);
+        record(item, portItem.id, !tried[item.id]);
         matched++;
         selected = null;
         feedback.className = 'feedback-line is-good';
@@ -247,7 +248,7 @@
     var s = steps[stepIndex];
     if (!s) {
       stage.appendChild(el('div', { class: 'card center' }, [el('p', { text: 'Saving your score…' })]));
-      B.finishLevel({ results: results });
+      B.finishLevel({ answers: results });
       return;
     }
     if (s.type === 'name') renderName(s);

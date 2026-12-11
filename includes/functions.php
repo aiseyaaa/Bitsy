@@ -50,6 +50,42 @@ function json_out($data, $code = 200)
     exit;
 }
 
+/** True when the request arrived over HTTPS (also honours a reverse-proxy header). */
+function is_https()
+{
+    if (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') {
+        return true;
+    }
+    return isset($_SERVER['HTTP_X_FORWARDED_PROTO'])
+        && strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https';
+}
+
+/** Baseline browser-hardening headers. Call once, before any page output. */
+function send_security_headers()
+{
+    if (headers_sent()) {
+        return;
+    }
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: DENY');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+    header(
+        "Content-Security-Policy: default-src 'self'; "
+        . "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+        . "style-src 'self' 'unsafe-inline'; "
+        . "img-src 'self' data: blob:; "
+        . "font-src 'self' data:; "
+        . "connect-src 'self' https://cdn.jsdelivr.net; "
+        . "media-src 'self' blob:; "
+        . "worker-src 'self' blob:; "
+        . "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    );
+    if (is_https()) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+}
+
 function first_name($full)
 {
     $parts = preg_split('/\s+/', trim((string) $full));

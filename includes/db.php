@@ -23,14 +23,19 @@ function db()
     try {
         $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
     } catch (PDOException $e) {
+        // Log the real reason, but never show connection details to the browser.
+        error_log('Bitsy database connection failed: ' . $e->getMessage());
         http_response_code(500);
+        $detail = BITSY_DEBUG
+            ? '<p style="color:#777">Details: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</p>'
+            : '';
         echo '<!doctype html><meta charset="utf-8"><title>Database error</title>'
            . '<div style="font-family:system-ui,sans-serif;max-width:560px;margin:60px auto;line-height:1.5">'
            . '<h1>Bitsy cannot reach the database</h1>'
            . '<p>1. Open the XAMPP Control Panel and start <b>Apache</b> and <b>MySQL</b>.</p>'
            . '<p>2. In phpMyAdmin, import <code>database/bitsy.sql</code>.</p>'
-           . '<p>3. If your MySQL has a password, put it in <code>includes/config.php</code>.</p>'
-           . '<p style="color:#777">Details: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</p></div>';
+           . '<p>3. If your MySQL has a password, set it in the environment (see <code>includes/config.php</code>).</p>'
+           . $detail . '</div>';
         exit;
     }
 

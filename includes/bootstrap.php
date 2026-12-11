@@ -12,3 +12,6 @@ require __DIR__ . '/functions.php';
 require __DIR__ . '/game_data.php';
 require __DIR__ . '/ui.php';
 require __DIR__ . '/auth.php';
+
+// Send the hardening headers before any page writes output.
+send_security_headers();

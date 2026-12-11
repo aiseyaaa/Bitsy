@@ -22,6 +22,7 @@ DROP TABLE IF EXISTS kc_questions;
 DROP TABLE IF EXISTS scenarios;
 DROP TABLE IF EXISTS items;
 DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS login_attempts;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
@@ -34,6 +35,16 @@ CREATE TABLE users (
   password_hash VARCHAR(255) NOT NULL,
   role ENUM('learner','admin') NOT NULL DEFAULT 'learner',
   created_at DATETIME NOT NULL
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Throttling for failed logins (kept up to date automatically by the app).
+-- ---------------------------------------------------------------------
+CREATE TABLE login_attempts (
+  k VARCHAR(64) NOT NULL PRIMARY KEY,
+  fails INT NOT NULL DEFAULT 0,
+  locked_until DATETIME NULL,
+  updated_at DATETIME NOT NULL
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------

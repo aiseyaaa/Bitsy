@@ -4,7 +4,11 @@
  * Saves the result of one level, logs anonymous right/wrong attempts,
  * gives badges, and returns the progress report for that level.
  *
- * Games 1 and 2:  { game, level, results: [ {item_id, correct}, ... ] }
+ * Games 1 and 2:  { game, level, answers: [ ... ] }
+ *   Game 1 answer: { item_id, choice, first_try? }  (choice = the option id the learner picked)
+ *   Game 2 answer: { item_id, bin, first_try? }     (bin = input | output | storage)
+ * The server works out every answer's correctness itself from the stored
+ * content, so a client can never send a ready-made "correct" flag.
  * Game 3:         { game, level, build_mistakes, build_items: [ {slug, correct} ],
  *                   scenarios: [ {id, wrong} ] }
  */
@@ -43,25 +47,51 @@ $attempts = [];   // [ref_type, ref_id, is_correct]
 $ctx = [];
 
 if ($game === 1 || $game === 2) {
-    $results = $in['results'] ?? [];
-    if (!is_array($results) || count($results) === 0 || count($results) > 40) {
+    // The browser only reports which option the learner chose for each item.
+    // The server decides whether that was right, using the stored content.
+    $answers = $in['answers'] ?? [];
+    if (!is_array($answers) || count($answers) === 0 || count($answers) > 40) {
         json_out(['error' => 'No answers were sent.'], 400);
     }
-    $ids = [];
-    foreach ($results as $r) {
-        $ids[] = (int) ($r['item_id'] ?? 0);
+
+    if ($game === 1) {
+        // Only items that belong to this level are valid questions.
+        $pool = array_flip(array_map('intval', array_column(
+            q_all("SELECT id FROM items WHERE status = 'active' AND ident_level = ?", [$level]), 'id')));
+        // Any real item may be offered as a choice.
+        $known = array_flip(array_map('intval', array_column(q_all('SELECT id FROM items'), 'id')));
+    } else {
+        // For classification the correct bin is the item's own device type.
+        $pool = [];
+        foreach (q_all("SELECT id, device_class FROM items WHERE status = 'active' AND class_level = ? AND device_class <> 'none'", [$level]) as $r) {
+            $pool[(int) $r['id']] = $r['device_class'];
+        }
     }
-    $ids = array_values(array_unique($ids));
-    $marks = implode(',', array_fill(0, count($ids), '?'));
-    $known = array_map('intval', array_column(q_all("SELECT id FROM items WHERE id IN ($marks)", $ids), 'id'));
+
     $correct = 0;
     $total = 0;
-    foreach ($results as $r) {
-        $id = (int) ($r['item_id'] ?? 0);
-        if (!in_array($id, $known, true)) {
-            continue;
+    foreach ($answers as $a) {
+        $id = (int) ($a['item_id'] ?? 0);
+        if (!isset($pool[$id])) {
+            continue;                       // not part of this level
         }
-        $ok = !empty($r['correct']);
+        if ($game === 1) {
+            $choice = (int) ($a['choice'] ?? 0);
+            if (!isset($known[$choice])) {
+                continue;                   // the chosen option is not a real item
+            }
+            $ok = ($choice === $id);
+        } else {
+            $bin = (string) ($a['bin'] ?? '');
+            if (!isset(class_names()[$bin]) || $bin === 'none') {
+                continue;                   // not Input / Output / Storage
+            }
+            $ok = ($pool[$id] === $bin);
+        }
+        // "First try" can only ever cost points, never add them.
+        if ($ok && array_key_exists('first_try', $a) && $a['first_try'] === false) {
+            $ok = false;
+        }
         $total++;
         if ($ok) {
             $correct++;
@@ -106,7 +136,7 @@ if ($game === 1 || $game === 2) {
     foreach (array_slice($scen, 0, 5) as $s) {
         $id = (int) ($s['id'] ?? 0);
         if (in_array($id, $validScen, true) && !isset($scenResults[$id])) {
-            $scenResults[$id] = max(0, (int) ($s['wrong'] ?? 0));
+            $scenResults[$id] = max(0, min(9, (int) ($s['wrong'] ?? 0)));
         }
     }
     $n = count($scenResults);
