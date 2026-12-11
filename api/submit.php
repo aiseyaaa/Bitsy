@@ -9,8 +9,11 @@
  *   Game 2 answer: { item_id, bin, first_try? }     (bin = input | output | storage)
  * The server works out every answer's correctness itself from the stored
  * content, so a client can never send a ready-made "correct" flag.
- * Game 3:         { game, level, build_mistakes, build_items: [ {slug, correct} ],
+ * Game 3:         { game, level, build_mistakes, build_placements: { slotId: slug },
  *                   scenarios: [ {id, wrong} ] }
+ * The server checks each 3D part against its own slot rules, so the browser
+ * cannot send a ready-made "this part is correct" flag. A part counts as
+ * correctly installed only if all of its ends are in slots that accept it.
  */
 define('ROOT', '../');
 require __DIR__ . '/../includes/bootstrap.php';
@@ -105,23 +108,34 @@ if ($game === 1 || $game === 2) {
     $mistakes = $total - $correct;
 } else {
     // Game 3: build phase is worth 50 points, troubleshooting 50 points.
-    $bm = max(0, min(50, (int) ($in['build_mistakes'] ?? 0)));
-    $buildItems = is_array($in['build_items'] ?? null) ? $in['build_items'] : [];
+    // The browser reports where each part ended up; the server decides whether
+    // that build is correct, using the slot rules in g3_slots().
+    $buildPlacements = is_array($in['build_placements'] ?? null) ? $in['build_placements'] : [];
     $scen = is_array($in['scenarios'] ?? null) ? $in['scenarios'] : [];
 
     $slugToId = [];
     foreach (q_all('SELECT id, slug FROM items') as $r) {
         $slugToId[$r['slug']] = (int) $r['id'];
     }
+    $slots = g3_slots($level);
     $tray = g3_tray($level);
     $correct = 0;
     $total = 0;
-    foreach ($buildItems as $b) {
-        $slug = (string) ($b['slug'] ?? '');
-        if (!in_array($slug, $tray, true)) {
-            continue;
+    foreach ($tray as $slug) {
+        // Where did this part end up? Only slots that belong to this level count.
+        $mine = [];
+        foreach ($slots as $slotId => $accepts) {
+            if (isset($buildPlacements[$slotId]) && (string) $buildPlacements[$slotId] === $slug) {
+                $mine[] = $slotId;
+            }
         }
-        $ok = !empty($b['correct']);
+        $ok = count($mine) >= g3_ends($slug);
+        foreach ($mine as $slotId) {
+            if (!in_array($slug, $slots[$slotId], true)) {
+                $ok = false;                // put in a slot that does not accept it
+                break;
+            }
+        }
         $total++;
         if ($ok) {
             $correct++;
@@ -130,6 +144,13 @@ if ($game === 1 || $game === 2) {
             $attempts[] = ['item', $slugToId[$slug], $ok ? 1 : 0];
         }
     }
+
+    // Build mistakes: the browser counts the Power On tests that found a
+    // problem, which the server cannot see. Still, the server floor is the
+    // number of parts that are wrong in the final build, so a build that is
+    // not actually complete can never be reported as mistake-free.
+    $bm = max(0, min(50, (int) ($in['build_mistakes'] ?? 0)));
+    $bm = max($bm, $total - $correct);
 
     $validScen = array_map('intval', array_column(q_all('SELECT id FROM scenarios WHERE level = ?', [$level]), 'id'));
     $scenResults = [];

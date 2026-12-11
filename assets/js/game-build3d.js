@@ -1121,7 +1121,7 @@ function main() {
       (st.results.length ? '<p>Problems fixed: <b>' + st.results.length + '</b> (on the first try: ' + fixedFirst + ')</p>' : '') + '</div>';
     B.finishLevel({
       build_mistakes: st.buildMistakes,
-      build_items: L.tray.map(slug => ({ slug: slug, correct: !st.partWrong[slug] })),
+      build_placements: placements,
       scenarios: st.results
     }, extra);
   }
