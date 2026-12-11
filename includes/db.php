@@ -25,6 +25,10 @@ function db()
     } catch (PDOException $e) {
         // Log the real reason, but never show connection details to the browser.
         error_log('Bitsy database connection failed: ' . $e->getMessage());
+        if (PHP_SAPI === 'cli') {
+            fwrite(STDERR, 'Bitsy cannot reach the database: ' . $e->getMessage() . "\n");
+            exit(1);
+        }
         http_response_code(500);
         $detail = BITSY_DEBUG
             ? '<p style="color:#777">Details: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</p>'

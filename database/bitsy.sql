@@ -23,6 +23,7 @@ DROP TABLE IF EXISTS scenarios;
 DROP TABLE IF EXISTS items;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS login_attempts;
+DROP TABLE IF EXISTS schema_migrations;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
@@ -54,6 +55,19 @@ CREATE TABLE login_attempts (
   locked_until DATETIME NULL,
   updated_at DATETIME NOT NULL
 ) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Which schema migrations have been applied (see includes/migrate.php).
+-- A fresh import already contains the current schema, so the migrations that
+-- shipped with it are recorded here as already applied and nothing is pending.
+-- ---------------------------------------------------------------------
+CREATE TABLE schema_migrations (
+  filename VARCHAR(255) NOT NULL PRIMARY KEY,
+  applied_at DATETIME NOT NULL
+) ENGINE=InnoDB;
+
+INSERT INTO schema_migrations (filename, applied_at) VALUES
+('001_consent_demographics.sql', '2026-12-11 00:00:00');
 
 -- ---------------------------------------------------------------------
 -- Parts, devices and cables (managed by the admin)

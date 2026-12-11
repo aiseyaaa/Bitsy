@@ -5,8 +5,8 @@
  *   php tests/run.php
  *
  * It checks the pure helper functions the games and progress pages rely on:
- * level unlocking, normalized gain, SUS scoring, consent rules and the Game 3
- * build check.
+ * level unlocking, normalized gain, SUS scoring, consent rules, schema
+ * migrations and the Game 3 build check.
  * Exits 0 when every check passes, 1 otherwise (used by CI).
  */
 
@@ -14,6 +14,7 @@ define('ROOT', '');
 require __DIR__ . '/../includes/config.php';      // PASS_MARK and friends
 require __DIR__ . '/../includes/functions.php';
 require __DIR__ . '/../includes/game_data.php';
+require __DIR__ . '/../includes/migrate.php';      // file discovery + SQL splitting only
 
 $GLOBALS['checks'] = 0;
 $GLOBALS['fails'] = 0;
@@ -122,6 +123,20 @@ same('school level label', option_label(grade_levels(), 'senior'), 'Senior high 
 same('experience label', option_label(experience_levels(), 'some'), 'A little');
 same('unknown code gives a blank label', option_label(grade_levels(), 'nope'), '');
 ok('consent version is set', CONSENT_VERSION === '1');
+
+group('Schema migrations');
+same('statements split on semicolons', count(split_sql('SELECT 1; SELECT 2;')), 2);
+same('a comment line is dropped', split_sql("-- note\nSELECT 1")[0], 'SELECT 1');
+same('an inline comment is dropped', split_sql('SELECT 1 -- why')[0], 'SELECT 1');
+ok('comment-only sql has no statements', split_sql("-- just a note\n") === []);
+$mig = array_keys(all_migrations());
+$migSorted = $mig;
+sort($migSorted);
+ok('migration files are listed in order', $mig === $migSorted);
+ok('the first migration is present', in_array('001_consent_demographics.sql', $mig, true));
+$firstSql = split_sql((string) file_get_contents(migrations_dir() . '/001_consent_demographics.sql'));
+same('the first migration is one statement', count($firstSql), 1);
+ok('comments are gone from that statement', strpos($firstSql[0], '--') === false);
 
 /* ------------------------------------------------------------------- */
 group('Game 3 build check');
