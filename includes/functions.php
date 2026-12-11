@@ -104,6 +104,46 @@ function session_timed_out($lastActive, $now, $minutes)
     return ($now - (int) $lastActive) > $minutes * 60;
 }
 
+/** Passwords that are too common to allow. Compared in lower case. */
+function common_passwords()
+{
+    return [
+        'password', 'password1', 'password123', '12345678', '123456789', '1234567890',
+        'qwertyuiop', 'qwerty123', 'letmein123', 'iloveyou', 'admin123', 'welcome1',
+        'football', 'baseball', 'sunshine', 'princess', 'abc12345', 'monkey123',
+    ];
+}
+
+/**
+ * Check a new password. Returns a friendly message when it is too weak, or null
+ * when it is fine. A password is rejected if it contains the username or name.
+ * Used everywhere a password is set, so the rules stay the same.
+ */
+function password_problem($password, $username = '', $name = '')
+{
+    $password = (string) $password;
+    if (strlen($password) < 8) {
+        return 'Your password needs at least 8 characters.';
+    }
+    if (strlen($password) > 200) {
+        return 'That password is too long. Keep it under 200 characters.';
+    }
+    if (!preg_match('/[a-z]/i', $password) || !preg_match('/\d/', $password)) {
+        return 'Please add at least one letter and one number.';
+    }
+    $lower = strtolower($password);
+    if (in_array($lower, common_passwords(), true)) {
+        return 'That password is too common. Please pick another one.';
+    }
+    foreach ([$username, $name] as $part) {
+        $part = strtolower(trim((string) $part));
+        if (mb_strlen($part) >= 3 && strpos($lower, $part) !== false) {
+            return 'Please do not use your name or username inside the password.';
+        }
+    }
+    return null;
+}
+
 /* ---------------------------------------------------------------------
  * Items (parts, devices, cables)
  * ------------------------------------------------------------------- */
