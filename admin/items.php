@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     if ($id && in_array($action, ['archive', 'restore'], true)) {
         q('UPDATE items SET status = ?, updated_at = ? WHERE id = ?', [$action === 'archive' ? 'archived' : 'active', now(), $id]);
+        audit_log('item.status', 'Item #' . $id . ' set to ' . ($action === 'archive' ? 'archived' : 'active'));
         flash($action === 'archive' ? 'Archived. It no longer appears in the games.' : 'Restored. It appears in the games again.');
     }
     redirect('admin/items.php?' . http_build_query(['cat' => $_POST['cat'] ?? '', 'status' => $_POST['status_filter'] ?? '']));

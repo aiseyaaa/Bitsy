@@ -6,8 +6,8 @@
  *
  * It checks the pure helper functions the games and progress pages rely on:
  * level unlocking, normalized gain, SUS scoring, consent rules, the session
- * idle timeout, schema migrations and the Game 3 build check.
- * Exits 0 when every check passes, 1 otherwise (used by CI).
+ * idle timeout, the password policy, schema migrations and the Game 3 build
+ * check. Exits 0 when every check passes, 1 otherwise (used by CI).
  */
 
 define('ROOT', '');
@@ -155,9 +155,13 @@ $migSorted = $mig;
 sort($migSorted);
 ok('migration files are listed in order', $mig === $migSorted);
 ok('the first migration is present', in_array('001_consent_demographics.sql', $mig, true));
+ok('the audit-log migration is present', in_array('002_audit_log.sql', $mig, true));
 $firstSql = split_sql((string) file_get_contents(migrations_dir() . '/001_consent_demographics.sql'));
 same('the first migration is one statement', count($firstSql), 1);
 ok('comments are gone from that statement', strpos($firstSql[0], '--') === false);
+$auditSql = split_sql((string) file_get_contents(migrations_dir() . '/002_audit_log.sql'));
+same('the audit-log migration is one statement', count($auditSql), 1);
+ok('the audit-log migration creates the table', stripos($auditSql[0], 'CREATE TABLE') !== false);
 
 /* ------------------------------------------------------------------- */
 group('Game 3 build check');

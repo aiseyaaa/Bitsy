@@ -23,6 +23,7 @@ function csv_download($filename, array $header, array $rows)
         fputcsv($out, array_values($row));
     }
     fclose($out);
+    audit_log('data.export', $filename);
     exit;
 }
 

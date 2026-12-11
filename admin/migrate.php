@@ -27,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (!$results) {
             flash('Nothing to apply — the database is already up to date.', 'info');
         } else {
+            audit_log('database.migrate', 'Applied ' . count($results) . ' migration(s)');
             flash('Applied ' . count($results) . ' migration' . (count($results) === 1 ? '' : 's') . '.', 'ok');
         }
     } catch (Throwable $e) {

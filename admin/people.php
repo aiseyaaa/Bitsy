@@ -31,6 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             q('INSERT INTO users (full_name, username, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)',
                 [$full, $username, password_hash($pass, PASSWORD_DEFAULT), 'admin', now()]);
+            audit_log('admin.add', 'Added content manager "' . $username . '"');
             flash('Content manager "' . $username . '" was added.');
         }
     } elseif ($action === 'reset_password') {
@@ -43,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash($passProblem, 'error');
         } else {
             q('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($pass, PASSWORD_DEFAULT), $uid]);
+            audit_log('user.password_reset', 'Reset the password of user #' . $uid);
             flash('Password updated.');
         }
     } elseif ($action === 'delete_learner') {
@@ -52,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Only learner accounts can be deleted here.', 'error');
         } else {
             q('DELETE FROM users WHERE id = ?', [$uid]);
+            audit_log('user.delete', 'Deleted learner #' . $uid);
             flash('The learner and all their answers were deleted.');
         }
     }

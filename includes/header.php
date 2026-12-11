@@ -40,6 +40,7 @@ $nav = function ($key, $href, $label, $icon = '') use ($activeNav) {
         <?= $nav('data', 'admin/export.php', 'Data', 'clipboard') ?>
         <?= $nav('people', 'admin/people.php', 'People', 'user') ?>
         <?= $nav('database', 'admin/migrate.php', 'Database', 'dash') ?>
+        <?= $nav('audit', 'admin/audit.php', 'Audit log', 'eye') ?>
         <?= $nav('account', 'admin/account.php', 'Account', 'lock') ?>
         <a class="nav-out" href="<?= h(url('logout.php')) ?>" title="Log out"><?= ui_icon('logout', 20) ?><span class="nl">Log out</span></a>
       <?php else: ?>

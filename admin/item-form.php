@@ -88,6 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($item) {
             q('UPDATE items SET name = ?, category = ?, device_class = ?, ident_level = ?, class_level = ?, description = ?, icon = ?,
                image_path = ?, port_name = ?, port_icon = ?, updated_at = ? WHERE id = ?', array_merge($data, [now(), $id]));
+            audit_log('item.save', 'Item #' . $id . ' "' . $f['name'] . '"');
             flash('Saved "' . $f['name'] . '".');
         } else {
             $slug = slugify($f['name']);
@@ -98,6 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             q('INSERT INTO items (slug, name, category, device_class, ident_level, class_level, description, icon, image_path, port_name, port_icon, status, created_at, updated_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', array_merge([$slug], $data, ['active', now(), now()]));
+            audit_log('item.create', 'Item "' . $f['name'] . '"');
             flash('Added "' . $f['name'] . '".');
         }
         redirect('admin/items.php');
