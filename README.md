@@ -1,0 +1,144 @@
+# Bitsy: An Interactive 3D Web-Based Learning Game on Computer Hardware Basics
+
+A web app with **three connected games** that teach the parts of a computer:
+**Identification**, **Classification**, and **Build-a-PC in 3D** with troubleshooting.
+Built with PHP, MySQL, HTML, CSS, JavaScript and Three.js — it runs on any LAMP/XAMPP box.
+
+Bitsy also works as a small **learning-evaluation instrument**: a pre/post knowledge check,
+normalized gain, a SUS usability survey, badges, and anonymous answer statistics the
+content manager can export to CSV.
+
+---
+
+## 1. Run it on XAMPP
+
+1. Install **XAMPP** (PHP 8.0 or newer recommended).
+2. Copy this whole `bitsy` folder into `C:\xampp\htdocs\` so you have `C:\xampp\htdocs\bitsy\index.php`.
+3. Open the **XAMPP Control Panel** and start **Apache** and **MySQL**.
+4. Go to <http://localhost/phpmyadmin>, click **Import**, choose `database/bitsy.sql`, click **Go**.
+   This creates the `bitsy` database with all the starter parts, devices, cables, scenarios and questions.
+5. Open <http://localhost/bitsy> in Chrome, Edge or Firefox.
+
+**Content-manager (admin) login:** username `admin` · password `admin123`.
+For safety you are taken to **Account** until you change it.
+
+Learners just click **Sign up free** and create their own account.
+
+### Using your own MySQL details
+
+Out of the box Bitsy uses the XAMPP default (`root` with no password). If your MySQL uses a
+different user, password, port or host, copy the example file and edit it:
+
+```bash
+cp includes/config.local.php.example includes/config.local.php
+```
+
+`includes/config.local.php` is listed in `.gitignore`, so your password is never committed.
+You can also set the same values through environment variables
+(`BITSY_DB_HOST`, `BITSY_DB_PORT`, `BITSY_DB_NAME`, `BITSY_DB_USER`, `BITSY_DB_PASS`).
+
+---
+
+## 2. The three games
+
+### Game 1 — Identification *(name that part)*
+* **Easy:** peripherals and common devices. **Medium:** system unit parts. **Hard:** cables and ports.
+* Two question styles: *picture → name* and *name → picture*. After each answer the learner reads what the part does.
+* Hard ends with a round that matches cables to their ports (tap, or drag and drop).
+* Wrong answers get a short correction, not just a red mark.
+
+### Game 2 — Classification *(sort it out)*
+* Drag (or tap) each device into **Input**, **Output** or **Storage**.
+* A device counts as correct only if it lands in the right box on the **first try**.
+
+### Game 3 — Build-a-PC in 3D *(build and fix)*
+* Three views — **Desk**, **Back** and **Inside** — of a realistic system unit.
+* **Easy:** plug the peripheral devices into the right ports. **Medium:** install CPU, cooler, RAM, SSD and
+  graphics card. **Hard:** build the full system unit, then connect the power and data cables.
+* Place a part by **dragging** its card onto a glowing slot, or by **clicking** the part and the slot.
+* **Power On test** finds missing parts, parts in the wrong slot, and loose cables (e.g. a SATA cable with one end).
+* **Troubleshooting:** the same computer is broken (unplugged cable, loose part, missing part, or a PSU switched off)
+  and the monitor shows a matching symptom ("No signal", black screen, "No bootable device", heat warning…).
+  The learner clicks the part that causes it.
+* If a computer has no WebGL, Game 3 shows a friendly message and Games 1 and 2 still work.
+
+---
+
+## 3. Scoring, progress and research
+
+* **Knowledge check** — 12 questions, 4 per game. Each game's part sets the learner's **baseline** (0–100%) and
+  starting level: 0–25% → Easy, 50–75% → Medium, 100% → Hard.
+* **Unlocking** — score **70%** or more on a level (`PASS_MARK`) to open the next one; finish a game to open the next game.
+* **Games 1 & 2** — score = correct ÷ total × 100.
+* **Game 3** — building is worth 50 points (minus 10 for each problem found by the Power On test) and troubleshooting
+  is worth 50 points (full points on the first try, then 60% / 30% / 10%).
+* **Current game score** = average of the best score of each level played.
+* **Improvement** — normalized gain (Hake, 1998): `(current − baseline) ÷ (100 − baseline)`, computed by the server.
+* **Badges** — First Steps, Part Spotter, Sorting Star, PC Builder, Perfect Score, Fixer, Big Improver, Bitsy Graduate.
+* **Post-test** — the same 12 questions, unlocked once every game has been played, to compare with the pre-test.
+* **SUS** — the 10-item System Usability Scale: `( Σ (odd answers − 1) + Σ (5 − even answers) ) × 2.5`.
+* **Anonymous statistics** — right/wrong answers are logged in the `attempts` table **without a user id**;
+  the content manager can view charts and **export every dataset to CSV** (`admin/export.php`).
+
+---
+
+## 4. Offline and 3D notes
+
+* **Three.js is bundled** in `assets/vendor/three.module.min.js`, so the 3D game needs no internet.
+  If that file is removed, Bitsy falls back to the jsDelivr CDN.
+* The realistic system unit uses `assets/models/pc.glb`; the parts inside the case are built in code.
+  If the model cannot load, the game falls back to simple shapes.
+
+---
+
+## 5. Security
+
+* Every database query uses **prepared statements**.
+* Level results are **verified on the server** — the browser reports only what the learner chose/placed,
+  never a ready-made "correct" flag.
+* Login is protected by **throttling** (lock-out after repeated failures) and sessions use HttpOnly / Secure / SameSite cookies.
+* Sign-up has a **honeypot and a simple sum check** (no per-IP cap, so a whole class behind one school IP is never locked out).
+* Baseline browser-hardening headers (CSP, `X-Frame-Options`, HSTS over HTTPS, …) are sent on every page.
+
+---
+
+## 6. Project layout
+
+```
+index.php, register.php, login.php, logout.php   Landing page, sign-up and login (PHP sessions)
+dashboard.php, report.php                        Learner home and progress / final report
+knowledge-check.php, survey.php                  Pre-test / post-test, and the SUS survey
+study.php                                        "Study corner" reference page for learners
+play.php                                         Loads a game level and its content from MySQL
+api/submit.php                                   Verifies and saves a level result, gives badges, returns the report
+admin/                                           Content manager: statistics, parts & devices,
+                                                 scenarios, data export, people, account
+includes/                                        Config, DB, auth, helpers, shared header/footer
+assets/                                          CSS, JS (games), images, 3D model, vendored Three.js
+database/bitsy.sql                               Schema + starter content
+tests/                                           Dependency-free test runner
+```
+
+---
+
+## 7. Tests
+
+A small, dependency-free test suite checks the progress and scoring logic (level unlocking, normalized gain,
+SUS scoring and the Game 3 build check):
+
+```bash
+php tests/run.php
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the same suite and lints every PHP file on each push and pull request.
+
+---
+
+## 8. Credits
+
+* Three.js — MIT license (bundled in `assets/vendor/`).
+* 3D system-unit model `assets/models/pc.glb` — add the original author and license here if it came from an external source.
+
+---
+
+CC316 Group 3 — Bitsy.
