@@ -38,7 +38,8 @@ $nav = function ($key, $href, $label, $icon = '') use ($activeNav) {
         <?= $nav('items', 'admin/items.php', 'Parts & devices', 'cpu') ?>
         <?= $nav('scenarios', 'admin/scenarios.php', 'Scenarios', 'wrench') ?>
         <?= $nav('data', 'admin/export.php', 'Data', 'clipboard') ?>
-        <?= $nav('account', 'admin/account.php', 'Account', 'user') ?>
+        <?= $nav('people', 'admin/people.php', 'People', 'user') ?>
+        <?= $nav('account', 'admin/account.php', 'Account', 'lock') ?>
         <a class="nav-out" href="<?= h(url('logout.php')) ?>" title="Log out"><?= ui_icon('logout', 20) ?><span class="nl">Log out</span></a>
       <?php else: ?>
         <?= $nav('dashboard', 'dashboard.php', 'My games', 'gamepad') ?>
