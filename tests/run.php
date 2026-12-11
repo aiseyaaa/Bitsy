@@ -131,6 +131,20 @@ ok('exactly at the limit is still logged in', session_timed_out(1000, 1000 + 60 
 ok('one second past the limit logs out', session_timed_out(1000, 1000 + 60 * 60 + 1, 60) === true);
 ok('the idle limit is a positive number of minutes', SESSION_IDLE_MINUTES > 0);
 
+group('Password policy');
+ok('eight characters with a letter and a number is fine', password_problem('Ab1abcde') === null);
+ok('exactly eight characters passes', password_problem('Abcdef1z') === null);
+ok('seven characters is too few', password_problem('Abcde1z') !== null);
+ok('letters only is rejected', password_problem('abcdefgh') !== null);
+ok('numbers only is rejected', password_problem('12345678') !== null);
+ok('an extremely long password is rejected', password_problem(str_repeat('a1', 150)) !== null);
+ok('a common password is rejected', password_problem('password123') !== null);
+ok('a common password in any case is rejected', password_problem('PassWord123') !== null);
+ok('a password containing the username is rejected', password_problem('johnny12345', 'johnny') !== null);
+ok('a password containing the name is rejected', password_problem('Miguel2k9x', '', 'Miguel') !== null);
+ok('a short two-letter name does not block', password_problem('Pa55wordz', 'ab') === null);
+ok('a strong, unrelated password is fine', password_problem('Tardis42Wheel', 'learner01', 'Ana Cruz') === null);
+
 group('Schema migrations');
 same('statements split on semicolons', count(split_sql('SELECT 1; SELECT 2;')), 2);
 same('a comment line is dropped', split_sql("-- note\nSELECT 1")[0], 'SELECT 1');

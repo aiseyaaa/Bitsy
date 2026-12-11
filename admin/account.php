@@ -15,7 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $new2 = (string) ($_POST['new2'] ?? '');
     $hash = q_val('SELECT password_hash FROM users WHERE id = ?', [$me['id']]);
     if (!password_verify($cur, $hash)) $errors['current'] = 'That is not your current password.';
-    if (strlen($new) < 8) $errors['new'] = 'Use at least 8 characters.';
+    $passProblem = password_problem($new, $me['username'], $me['full_name']);
+    if ($passProblem !== null) $errors['new'] = $passProblem;
     elseif ($new !== $new2) $errors['new2'] = 'The two new passwords are not the same.';
     if (!$errors) {
         q('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), $me['id']]);

@@ -116,6 +116,9 @@ current schema for new installs; the migrations bring an **existing** database u
 * Login is protected by **throttling** (lock-out after repeated failures) and sessions use HttpOnly / Secure / SameSite cookies.
 * Sessions **log out automatically** after 60 minutes without activity (`SESSION_IDLE_MINUTES`).
 * Sign-up has a **honeypot and a simple sum check** (no per-IP cap, so a whole class behind one school IP is never locked out).
+* New passwords are checked by one shared rule (`password_problem()`): at least 8 characters, a letter and a
+  number, not a common password, and not containing the username or name. The same rule is used at sign-up,
+  in the admin **People** page and when a content manager changes their own password.
 * Baseline browser-hardening headers (CSP, `X-Frame-Options`, HSTS over HTTPS, …) are sent on every page.
 
 ---

@@ -47,8 +47,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (q_val('SELECT id FROM users WHERE username = ?', [$old['username']])) {
         $errors['username'] = 'That username is taken. Try another one.';
     }
-    if (strlen($pass) < 6) {
-        $errors['password'] = 'Your password needs at least 6 characters.';
+    $passProblem = password_problem($pass, $old['username'], $old['full_name']);
+    if ($passProblem !== null) {
+        $errors['password'] = $passProblem;
     } elseif ($pass !== $pass2) {
         $errors['password2'] = 'The two passwords are not the same.';
     }
@@ -114,12 +115,12 @@ require __DIR__ . '/includes/header.php';
     </label>
     <label class="field">
       <span>Password</span>
-      <input type="password" name="password" autocomplete="new-password" minlength="6" required>
+      <input type="password" name="password" autocomplete="new-password" minlength="8" required>
       <?php if (isset($errors['password'])): ?><em class="err"><?= h($errors['password']) ?></em><?php endif; ?>
     </label>
     <label class="field">
       <span>Type the password again</span>
-      <input type="password" name="password2" autocomplete="new-password" minlength="6" required>
+      <input type="password" name="password2" autocomplete="new-password" minlength="8" required>
       <?php if (isset($errors['password2'])): ?><em class="err"><?= h($errors['password2']) ?></em><?php endif; ?>
     </label>
 

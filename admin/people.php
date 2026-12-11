@@ -26,8 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('The username needs 3 to 30 letters, numbers, dots or underscores.', 'error');
         } elseif (q_val('SELECT id FROM users WHERE username = ?', [$username])) {
             flash('That username is already taken.', 'error');
-        } elseif (strlen($pass) < 8) {
-            flash('Use a password with at least 8 characters for a content manager.', 'error');
+        } elseif (($passProblem = password_problem($pass, $username, $full)) !== null) {
+            flash($passProblem, 'error');
         } else {
             q('INSERT INTO users (full_name, username, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)',
                 [$full, $username, password_hash($pass, PASSWORD_DEFAULT), 'admin', now()]);
@@ -39,8 +39,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $target = q_row('SELECT id, role FROM users WHERE id = ?', [$uid]);
         if (!$target) {
             flash('That account no longer exists.', 'error');
-        } elseif (strlen($pass) < 6) {
-            flash('The new password needs at least 6 characters.', 'error');
+        } elseif (($passProblem = password_problem($pass)) !== null) {
+            flash($passProblem, 'error');
         } else {
             q('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($pass, PASSWORD_DEFAULT), $uid]);
             flash('Password updated.');
@@ -129,7 +129,7 @@ require __DIR__ . '/../includes/header.php';
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="reset_password">
                 <input type="hidden" name="uid" value="<?= (int) $l['id'] ?>">
-                <input type="password" name="new_password" minlength="6" placeholder="New password" required style="width:11rem">
+                <input type="password" name="new_password" minlength="8" placeholder="New password" required style="width:11rem">
                 <button class="btn btn-sm btn-ghost">Set</button>
               </form>
             </td>
