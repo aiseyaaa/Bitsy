@@ -117,31 +117,12 @@ if ($game === 1 || $game === 2) {
     foreach (q_all('SELECT id, slug FROM items') as $r) {
         $slugToId[$r['slug']] = (int) $r['id'];
     }
-    $slots = g3_slots($level);
-    $tray = g3_tray($level);
-    $correct = 0;
-    $total = 0;
-    foreach ($tray as $slug) {
-        // Where did this part end up? Only slots that belong to this level count.
-        $mine = [];
-        foreach ($slots as $slotId => $accepts) {
-            if (isset($buildPlacements[$slotId]) && (string) $buildPlacements[$slotId] === $slug) {
-                $mine[] = $slotId;
-            }
-        }
-        $ok = count($mine) >= g3_ends($slug);
-        foreach ($mine as $slotId) {
-            if (!in_array($slug, $slots[$slotId], true)) {
-                $ok = false;                // put in a slot that does not accept it
-                break;
-            }
-        }
-        $total++;
-        if ($ok) {
-            $correct++;
-        }
-        if (isset($slugToId[$slug])) {
-            $attempts[] = ['item', $slugToId[$slug], $ok ? 1 : 0];
+    $build = g3_check_build($level, $buildPlacements);
+    $correct = $build['correct'];
+    $total = $build['total'];
+    foreach ($build['parts'] as $part) {
+        if (isset($slugToId[$part['slug']])) {
+            $attempts[] = ['item', $slugToId[$part['slug']], $part['ok'] ? 1 : 0];
         }
     }
 

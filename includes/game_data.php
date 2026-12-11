@@ -130,6 +130,42 @@ function g3_slots($level)
     return $out;
 }
 
+/*
+ * Check a learner's finished 3D build. $placements is slotId => slug, exactly
+ * as the browser reports it. A part counts as correctly installed only when
+ * every end of it sits in a slot, within this level, that accepts it.
+ * Returns ['correct' => int, 'total' => int, 'parts' => [['slug'=>, 'ok'=>], ...]].
+ */
+function g3_check_build($level, array $placements)
+{
+    $slots = g3_slots($level);
+    $correct = 0;
+    $total = 0;
+    $parts = [];
+    foreach (g3_tray($level) as $slug) {
+        // Where did this part end up? Only slots that belong to this level count.
+        $mine = [];
+        foreach ($slots as $slotId => $accepts) {
+            if (isset($placements[$slotId]) && (string) $placements[$slotId] === $slug) {
+                $mine[] = $slotId;
+            }
+        }
+        $ok = count($mine) >= g3_ends($slug);
+        foreach ($mine as $slotId) {
+            if (!in_array($slug, $slots[$slotId], true)) {
+                $ok = false;                // put in a slot that does not accept it
+                break;
+            }
+        }
+        $total++;
+        if ($ok) {
+            $correct++;
+        }
+        $parts[] = ['slug' => $slug, 'ok' => $ok];
+    }
+    return ['correct' => $correct, 'total' => $total, 'parts' => $parts];
+}
+
 function fault_types()
 {
     return [

@@ -1,0 +1,151 @@
+<?php
+/*
+ * Bitsy test runner — no external libraries needed.
+ *
+ *   php tests/run.php
+ *
+ * It checks the pure helper functions the games and progress pages rely on:
+ * level unlocking, normalized gain, SUS scoring and the Game 3 build check.
+ * Exits 0 when every check passes, 1 otherwise (used by CI).
+ */
+
+define('ROOT', '');
+require __DIR__ . '/../includes/config.php';      // PASS_MARK and friends
+require __DIR__ . '/../includes/functions.php';
+require __DIR__ . '/../includes/game_data.php';
+
+$GLOBALS['checks'] = 0;
+$GLOBALS['fails'] = 0;
+
+function group($name)
+{
+    echo "\n" . $name . "\n";
+}
+
+function ok($name, $cond)
+{
+    $GLOBALS['checks']++;
+    if ($cond) {
+        echo "  ok   $name\n";
+    } else {
+        $GLOBALS['fails']++;
+        echo "  FAIL $name\n";
+    }
+}
+
+function same($name, $got, $want)
+{
+    $GLOBALS['checks']++;
+    if ($got === $want) {
+        echo "  ok   $name\n";
+    } else {
+        $GLOBALS['fails']++;
+        echo "  FAIL $name (got " . var_export($got, true) . ", want " . var_export($want, true) . ")\n";
+    }
+}
+
+/* ------------------------------------------------------------------- */
+group('Normalized gain (Hake 1998)');
+same('gain 70 from 25 -> 60%', normalized_gain(70, 25), 60.0);
+same('gain 0 -> 100 is 100%', normalized_gain(100, 0), 100.0);
+same('no change -> 0%', normalized_gain(25, 25), 0.0);
+same('went down -> negative', normalized_gain(50, 75), -100.0);
+ok('no current score -> null', normalized_gain(null, 25) === null);
+ok('baseline already 100 -> null', normalized_gain(50, 100) === null);
+
+group('Starting level from knowledge-check score');
+same('0% -> Easy', start_level_from_score(0), 1);
+same('49% -> Easy', start_level_from_score(49), 1);
+same('50% -> Medium', start_level_from_score(50), 2);
+same('99% -> Medium', start_level_from_score(99), 2);
+same('100% -> Hard', start_level_from_score(100), 3);
+
+group('Current game score');
+same('average of levels played', game_current([1 => [1 => 80, 2 => 60]], 1), 70.0);
+ok('no levels played -> null', game_current([1 => []], 1) === null);
+
+group('Number formatting and gain text');
+same('72.5 stays 72.5', fmt_num(72.5), '72.5');
+same('100.0 trims to 100', fmt_num(100.0), '100');
+same('zero', fmt_num(0), '0');
+same('positive gain has a plus', gain_text(60, 25), '+60%');
+same('negative gain keeps its sign', gain_text(-20, 25), '-20%');
+same('gain from null baseline', gain_text(null, 25), 'Not played yet');
+same('already perfect at the start', gain_text(null, 100), 'Already 100% at the start');
+
+group('Game finished / unlock order');
+ok('69 is not a pass', game_finished([1 => 70, 2 => 70, 3 => 69]) === false);
+ok('all passed', game_finished([1 => 70, 2 => 80, 3 => 100]) === true);
+ok('nothing played', game_finished([]) === false);
+same('no knowledge check -> only game 1 closed', games_open_state(false, []), [1 => false, 2 => false, 3 => false]);
+same('game 1 open after the check', games_open_state(true, []), [1 => true, 2 => false, 3 => false]);
+same('finishing game 1 opens game 2', games_open_state(true, [1 => [1 => 70, 2 => 70, 3 => 70]]), [1 => true, 2 => true, 3 => false]);
+same('finishing game 2 opens game 3', games_open_state(true, [
+    1 => [1 => 70, 2 => 70, 3 => 70],
+    2 => [1 => 70, 2 => 70, 3 => 70],
+]), [1 => true, 2 => true, 3 => true]);
+same('a game already played stays open', games_open_state(false, [2 => [1 => 10]]), [1 => false, 2 => true, 3 => false]);
+same('blocker for game 3 is game 2', game_blocker(3, [1 => [1 => 70, 2 => 70, 3 => 70], 2 => []]), 2);
+ok('no blocker once games 1 and 2 are done', game_blocker(3, [1 => [1 => 70, 2 => 70, 3 => 70], 2 => [1 => 70, 2 => 70, 3 => 70]]) === null);
+
+group('Entry level');
+same('start at Easy', game_entry_level([], [1, 2, 3]), 1);
+same('Easy passed -> Medium', game_entry_level([1 => 80], [1, 2, 3]), 2);
+same('everything passed -> Easy', game_entry_level([1 => 80, 2 => 80, 3 => 80], [1, 2, 3]), 1);
+
+group('SUS scoring');
+$best = [];
+for ($i = 1; $i <= 10; $i++) {
+    $best[$i] = ($i % 2 === 1) ? 5 : 1;    // strongly worded "good" answers
+}
+same('best answers -> 100', sus_score($best), 100.0);
+same('neutral answers (all 3) -> 50', sus_score(array_fill(1, 10, 3)), 50.0);
+same('68 and up is above average', sus_grade(68), 'Above average');
+same('below 68 is below average', sus_grade(67.5), 'Below average');
+
+group('Text helpers');
+same('slugify a name', slugify('CPU Cooler'), 'cpu-cooler');
+same('slugify strips punctuation', slugify('HDMI Cable!'), 'hdmi-cable');
+same('blank text becomes "item"', slugify('   '), 'item');
+same('first name', first_name('Maria Clara Santos'), 'Maria');
+same('first name trims spaces', first_name('  Juan  '), 'Juan');
+
+/* ------------------------------------------------------------------- */
+group('Game 3 build check');
+same('level 1 tray size', count(g3_tray(1)), 5);
+same('level 2 tray size', count(g3_tray(2)), 5);
+same('level 3 tray size', count(g3_tray(3)), 10);
+same('sata cable has two ends', g3_ends('sata-cable'), 2);
+same('a normal part has one', g3_ends('cpu'), 1);
+
+$l1 = ['port-hdmi' => 'monitor', 'port-usb1' => 'keyboard', 'port-usb2' => 'mouse',
+       'port-audio' => 'speakers', 'port-power' => 'power-cable'];
+$l2 = ['cpu-socket' => 'cpu', 'cooler-mount' => 'cpu-cooler', 'ram-slot-1' => 'ram',
+       'm2-slot' => 'ssd', 'pcie-slot' => 'gpu'];
+$l3 = ['mb-standoffs' => 'motherboard', 'psu-bay' => 'psu', 'cpu-socket' => 'cpu',
+       'cooler-mount' => 'cpu-cooler', 'ram-slot-1' => 'ram', 'pcie-slot' => 'gpu',
+       'drive-bay' => 'hdd', 'mb-24pin' => 'atx-24pin', 'mb-sata' => 'sata-cable',
+       'hdd-sata' => 'sata-cable', 'port-power' => 'power-cable'];
+
+same('perfect level 1 build', g3_check_build(1, $l1)['correct'], 5);
+same('perfect level 2 build', g3_check_build(2, $l2)['correct'], 5);
+same('perfect level 3 build', g3_check_build(3, $l3)['correct'], 10);
+
+$oneEnd = $l3;
+unset($oneEnd['hdd-sata']);
+same('a SATA cable with one end is not installed', g3_check_build(3, $oneEnd)['correct'], 9);
+
+$wrongCpu = $l2;
+unset($wrongCpu['cpu-socket'], $wrongCpu['cooler-mount']);
+$wrongCpu['pcie-slot'] = 'cpu';           // pcie-slot does not accept a CPU
+same('a part in the wrong slot is not counted', g3_check_build(2, $wrongCpu)['correct'], 2);
+
+same('an empty build scores 0', g3_check_build(3, [])['correct'], 0);
+same('a keyboard in the LAN port is wrong', g3_check_build(1, [
+    'port-hdmi' => 'monitor', 'port-lan' => 'keyboard', 'port-usb2' => 'mouse',
+    'port-audio' => 'speakers', 'port-power' => 'power-cable',
+])['correct'], 4);
+
+/* ------------------------------------------------------------------- */
+echo "\n" . $GLOBALS['checks'] . " checks, " . $GLOBALS['fails'] . " failed\n";
+exit($GLOBALS['fails'] === 0 ? 0 : 1);
