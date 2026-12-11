@@ -33,6 +33,7 @@
     }
   }
   var totalUnits = steps.reduce(function (n, s) { return n + (s.type === 'match' ? s.items.length : 1); }, 0);
+  var ptsEach = Math.max(1, Math.round(100 / totalUnits));   // points each right answer adds to the level score
 
   var results = [];      // { item_id, correct } sent to the server
   var doneUnits = 0;
@@ -119,6 +120,8 @@
             if (choices[i].id === item.id) b.classList.add('is-right');
           });
           if (!ok) e.currentTarget.classList.add('is-wrong');
+          if (ok) { B.celebrate(e.currentTarget, ptsEach); B.streak.hit(); }
+          else { B.nudge(e.currentTarget); B.streak.miss(); }
           record(item, c.id, true);
           feedbackSlot.appendChild(learnBox(item, ok, 'This is the <b>' + B.esc(item.name) + '</b>.'));
           feedbackSlot.appendChild(nextButton());
@@ -151,6 +154,8 @@
             if (choices[j].id === item.id) b.classList.add('is-right');
           });
           if (!ok) e.currentTarget.classList.add('is-wrong');
+          if (ok) { B.celebrate(e.currentTarget, ptsEach); B.streak.hit(); }
+          else { B.nudge(e.currentTarget); B.streak.miss(); }
           record(item, c.id, true);
           feedbackSlot.appendChild(learnBox(item, ok, 'You picked the <b>' + B.esc(c.name) + '</b>.'));
           feedbackSlot.appendChild(nextButton());
@@ -196,6 +201,8 @@
         portBtn.querySelector('.port-name').textContent = item.port_name;
         record(item, portItem.id, !tried[item.id]);
         matched++;
+        B.celebrate(portBtn, ptsEach);
+        B.streak.hit();
         selected = null;
         feedback.className = 'feedback-line is-good';
         feedback.textContent = 'Yes! The ' + item.name + ' goes into the ' + item.port_name + '.';
@@ -206,6 +213,7 @@
         tried[item.id] = true;
         portBtn.classList.add('shake');
         setTimeout(function () { portBtn.classList.remove('shake'); }, 450);
+        B.streak.miss();
         feedback.className = 'feedback-line is-bad';
         feedback.textContent = 'That port does not fit the ' + item.name + '. Look at the shape of the plug and try another one.';
       }

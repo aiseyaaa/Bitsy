@@ -86,9 +86,17 @@
       placedBin[item.id] = key;
       placed++;
       card.remove();
-      binLists[key].appendChild(el('li', { class: missed[item.id] ? 'late' : '' }, [
+      binLists[key].appendChild(el('li', { class: 'pop-in' + (missed[item.id] ? ' late' : '') }, [
         el('span', { class: 'mini-pic', html: I.forItem(item) }), el('span', { text: item.name })
       ]));
+      /* The box glows when a device lands in it. */
+      var binEl = bins.querySelector('.bin[data-class="' + key + '"]');
+      if (binEl) {
+        binEl.classList.add('is-glow');
+        setTimeout(function () { binEl.classList.remove('is-glow'); }, 650);
+      }
+      /* A device first dropped in the wrong box does not add to the streak. */
+      if (!missed[item.id]) B.streak.hit(); else B.streak.miss();
       selected = null;
       feedback.className = 'feedback-line is-good';
       feedback.innerHTML = '<b>Yes! ' + B.esc(item.name) + ' is ' + (key === 'storage' ? 'a' : 'an') + ' ' + CLASSES[key].label.toLowerCase() +
@@ -99,6 +107,7 @@
       missed[item.id] = true;
       card.classList.add('shake');
       setTimeout(function () { card.classList.remove('shake'); }, 450);
+      B.streak.miss();
       feedback.className = 'feedback-line is-bad';
       feedback.innerHTML = '<b>Not ' + CLASSES[key].label + '.</b> ' + B.esc(item.name) + ': ' + B.esc(item.description) +
         ' Think: does it send information in, show or play it out, or keep it saved?';

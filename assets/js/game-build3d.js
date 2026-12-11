@@ -982,6 +982,7 @@ function main() {
     const left = need(slug) - endsPlaced(slug);
     if (left <= 0) st.selected = null;
     sync();
+    B.sparkle(canvas);   // a little spark when a part goes in
     say('info', 'You put the ' + nameOf(slug) + ' in the ' + SLOTS[slotId].label + '.' +
       (left > 0 ? ' Now connect the other end.' : ''));
   }
@@ -1038,6 +1039,7 @@ function main() {
       if (missing.length) lines.push('Still missing: ' + missing.join(', ') + '.');
       say('bad', 'The computer did not start. The Power On test found ' + probs.length + ' problem' + (probs.length > 1 ? 's' : '') + ':',
         lines, 'Fix them, then press Power On again.');
+      B.shake(stage);   // a shake when the Power On test finds problems
       return;
     }
     st.phase = 'booting';
@@ -1055,6 +1057,7 @@ function main() {
       else {
         setScreen('desktop');
         st.phase = 'booted';
+        B.confetti();   // confetti when the computer starts
         say('good', 'It works! Every part is in the right place and the computer started.');
       }
     })();
@@ -1099,6 +1102,8 @@ function main() {
     const sc = scenarios[st.si];
     if (slug === st.fault.slug) {
       st.results.push({ id: sc.id, wrong: st.wrong + (st.hintUsed ? 1 : 0) });
+      /* Counts only a problem found with no wrong guess and no hint. */
+      if (st.wrong === 0 && !st.hintUsed) B.streak.hit(); else B.streak.miss();
       st.fault = null;
       st.phase = 'fixed';
       sync();
@@ -1108,6 +1113,7 @@ function main() {
       say('good', 'You found it! ' + sc.explanation);
     } else {
       st.wrong++;
+      B.streak.miss();
       st.flash = { slugs: [slug], until: performance.now() + 900, color: 0x6b7190 };
       say('bad', 'The ' + nameOf(slug) + ' looks fine.', null, 'Read the problem again. Which part could cause it? Try the Back and Inside views too.');
     }
