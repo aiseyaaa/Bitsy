@@ -11,7 +11,7 @@ $kind = ($_GET['kind'] ?? $_POST['kind'] ?? 'pre') === 'post' ? 'post' : 'pre';
 $pre = knowledge_check($me['id'], 'pre');
 
 if ($kind === 'pre' && $pre && $_SERVER['REQUEST_METHOD'] !== 'POST' && !isset($_GET['done'])) {
-    flash('You already took the starting knowledge check.', 'info');
+    flash(t('You already took the starting knowledge check.'), 'info');
     redirect('dashboard.php');
 }
 if ($kind === 'post' && !$pre) {
@@ -65,9 +65,9 @@ require __DIR__ . '/includes/header.php';
     <div class="kc-result-head">
       <?= mascot_svg(88, 'wow') ?>
       <div>
-        <h1><?= $kind === 'pre' ? 'Thanks! Your starting levels are ready.' : 'Final check done!' ?></h1>
-        <p class="lead">You got <b><?= (int) $result['total_score'] ?>%</b> overall.
-          <?= $kind === 'pre' ? 'This is your baseline. Bitsy compares your game scores with it to show how much you improve.' : 'Here is how it compares with your first check.' ?></p>
+        <h1><?= $kind === 'pre' ? h(t('Thanks! Your starting levels are ready.')) : h(t('Final check done!')) ?></h1>
+        <p class="lead"><?= h(t('You got :n% overall.', ['n' => (int) $result['total_score']])) ?>
+          <?= $kind === 'pre' ? h(t('This is your baseline. Bitsy compares your game scores with it to show how much you improve.')) : h(t('Here is how it compares with your first check.')) ?></p>
       </div>
     </div>
     <div class="kc-levels">
@@ -79,35 +79,35 @@ require __DIR__ . '/includes/header.php';
           <div class="kc-level-name"><?= $g ?>. <?= h($info['name']) ?></div>
           <?php if ($kind === 'pre'): ?>
             <div class="kc-level-score"><?= $score ?>%</div>
-            <div>Start at <b><?= h(level_names()[$start]) ?></b><?= $start > 1 ? ' (easier levels stay open too)' : '' ?></div>
+            <div><?= h(t('Start at')) ?> <b><?= h(level_names()[$start]) ?></b><?= $start > 1 ? ' ' . h(t('(easier levels stay open too)')) : '' ?></div>
           <?php else:
               $preScore = (int) $pre['g' . $g . '_score'];
               $gain = normalized_gain($score, $preScore);
           ?>
             <div class="kc-level-score"><?= $preScore ?>% → <?= $score ?>%</div>
-            <div>Improvement: <b><?= h(gain_text($gain, $preScore)) ?></b></div>
+            <div><?= h(t('Improvement:')) ?> <b><?= h(gain_text($gain, $preScore)) ?></b></div>
           <?php endif; ?>
         </div>
       <?php endforeach; ?>
     </div>
     <?php if ($kind === 'post'):
         $g = normalized_gain((int) $result['total_score'], (int) $pre['total_score']); ?>
-      <p class="kc-total">Overall: <?= (int) $pre['total_score'] ?>% → <?= (int) $result['total_score'] ?>%, an improvement of <b><?= h(gain_text($g, (int) $pre['total_score'])) ?></b>.</p>
+      <p class="kc-total"><?= h(t('Overall: :pre% → :post%, an improvement of :gain.', ['pre' => (int) $pre['total_score'], 'post' => (int) $result['total_score'], 'gain' => gain_text($g, (int) $pre['total_score'])])) ?></p>
       <div class="row-actions">
-        <a class="btn btn-lg" href="survey.php">Rate Bitsy (2 minutes)</a>
-        <a class="btn btn-lg btn-ghost" href="report.php">See my full report</a>
+        <a class="btn btn-lg" href="survey.php"><?= h(t('Rate Bitsy (2 minutes)')) ?></a>
+        <a class="btn btn-lg btn-ghost" href="report.php"><?= h(t('See my full report')) ?></a>
       </div>
     <?php else: ?>
-      <div class="row-actions"><a class="btn btn-lg" href="dashboard.php">Go to my games</a></div>
+      <div class="row-actions"><a class="btn btn-lg" href="dashboard.php"><?= h(t('Go to my games')) ?></a></div>
     <?php endif; ?>
   </section>
 
 <?php else: ?>
   <section class="kc-intro">
-    <h1><?= $kind === 'pre' ? 'Quick knowledge check' : 'Final check' ?></h1>
+    <h1><?= $kind === 'pre' ? h(t('Quick knowledge check')) : h(t('Final check')) ?></h1>
     <p class="lead"><?= $kind === 'pre'
-        ? count($questions) . ' questions, about 5 minutes. It is fine to guess. Your answers set where you start in each game.'
-        : 'The same ' . count($questions) . ' questions as your first check. Let\'s see how much you learned!' ?></p>
+        ? h(t(':n questions, about 5 minutes. It is fine to guess. Your answers set where you start in each game.', ['n' => count($questions)]))
+        : h(t('The same :n questions as your first check. Let\'s see how much you learned!', ['n' => count($questions)])) ?></p>
   </section>
 
   <form method="post" class="kc-form" id="kc-form">
@@ -122,19 +122,19 @@ require __DIR__ . '/includes/header.php';
             if ($current) echo '</fieldset>';
             $current = $g; ?>
       <fieldset class="kc-part" style="--game: <?= h($games[$g]['color']) ?>">
-        <legend>Part <?= $g ?>: <?= h($games[$g]['name']) ?></legend>
+        <legend><?= h(t('Part :n: :name', ['n' => $g, 'name' => $games[$g]['name']])) ?></legend>
     <?php endif; $n++; ?>
       <div class="kc-q card">
         <div class="kc-q-head">
           <span class="kc-num"><?= $n ?></span>
-          <p class="kc-prompt"><?= h($qn['prompt']) ?></p>
+          <p class="kc-prompt"><?= h(tr_field($qn, 'prompt')) ?></p>
         </div>
         <?php if ($qn['icon']): ?><div class="kc-icon" data-icon="<?= h($qn['icon']) ?>"></div><?php endif; ?>
         <div class="kc-choices">
           <?php foreach (['a', 'b', 'c', 'd'] as $letter): ?>
             <label class="choice">
               <input type="radio" name="q<?= (int) $qn['id'] ?>" value="<?= $letter ?>" required>
-              <span><?= h($qn['choice_' . $letter]) ?></span>
+              <span><?= h(tr_field($qn, 'choice_' . $letter)) ?></span>
             </label>
           <?php endforeach; ?>
         </div>
@@ -142,19 +142,26 @@ require __DIR__ . '/includes/header.php';
     <?php endforeach; if ($current) echo '</fieldset>'; ?>
     <div class="kc-submit">
       <p id="kc-count" class="muted" aria-live="polite"></p>
-      <button class="btn btn-lg" type="submit">Finish and see my levels</button>
+      <button class="btn btn-lg" type="submit"><?= h(t('Finish and see my levels')) ?></button>
     </div>
   </form>
+  <script>window.BITSY = { i18n: <?= js_json(js_i18n()) ?> };</script>
   <script src="assets/js/icons.js"></script>
   <script>
     document.querySelectorAll('[data-icon]').forEach(function (el) { el.innerHTML = BitsyIcons.svg(el.dataset.icon); });
     (function () {
+      function T(s, v) {
+        var d = (window.BITSY && window.BITSY.i18n) || {};
+        var out = d[s] || s;
+        if (v) { Object.keys(v).forEach(function (k) { out = out.split(':' + k).join(v[k]); }); }
+        return out;
+      }
       var form = document.getElementById('kc-form');
       var total = form.querySelectorAll('.kc-q').length;
       var out = document.getElementById('kc-count');
       function update() {
         var done = new Set(Array.from(form.querySelectorAll('input[type=radio]:checked')).map(function (i) { return i.name; })).size;
-        out.textContent = done + ' of ' + total + ' answered';
+        out.textContent = T(':done of :total answered', { done: done, total: total });
       }
       form.addEventListener('change', update);
       update();

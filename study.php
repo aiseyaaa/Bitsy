@@ -36,40 +36,40 @@ require __DIR__ . '/includes/header.php';
 ?>
 <section class="admin-head">
   <div>
-    <h1>Study corner</h1>
-    <p class="lead">Look things up here any time. Read a little before you play, or check an answer again after a level.</p>
+    <h1><?= h(t('Study corner')) ?></h1>
+    <p class="lead"><?= h(t('Look things up here any time. Read a little before you play, or check an answer again after a level.')) ?></p>
   </div>
-  <a class="btn" href="dashboard.php">Back to my games</a>
+  <a class="btn" href="dashboard.php"><?= h(t('Back to my games')) ?></a>
 </section>
 
 <section class="card">
-  <h2>Input, Output or Storage?</h2>
-  <p class="muted">Game 2 asks you to sort devices. Use these three rules.</p>
+  <h2><?= h(t('Input, Output or Storage?')) ?></h2>
+  <p class="muted"><?= h(t('Game 2 asks you to sort devices. Use these three rules.')) ?></p>
   <div class="rules">
-    <div><b>Input</b><p class="muted">Sends information INTO the computer. Example: keyboard, mouse, microphone.</p></div>
-    <div><b>Output</b><p class="muted">Shows or plays information FROM the computer. Example: monitor, speakers, printer.</p></div>
-    <div><b>Storage</b><p class="muted">Keeps files saved, even when the power is off. Example: SSD, hard disk, flash drive.</p></div>
+    <div><b><?= h(t('Input')) ?></b><p class="muted"><?= h(t('Sends information INTO the computer. Example: keyboard, mouse, microphone.')) ?></p></div>
+    <div><b><?= h(t('Output')) ?></b><p class="muted"><?= h(t('Shows or plays information FROM the computer. Example: monitor, speakers, printer.')) ?></p></div>
+    <div><b><?= h(t('Storage')) ?></b><p class="muted"><?= h(t('Keeps files saved, even when the power is off. Example: SSD, hard disk, flash drive.')) ?></p></div>
   </div>
 </section>
 
 <?php foreach ($groups as $key => $heading): ?>
   <?php if (!$byCat[$key]) continue; ?>
-  <h2><?= h($heading[0]) ?></h2>
-  <p class="muted"><?= h($heading[1]) ?></p>
+  <h2><?= h(t($heading[0])) ?></h2>
+  <p class="muted"><?= h(t($heading[1])) ?></p>
   <div class="study-grid">
     <?php foreach ($byCat[$key] as $it): ?>
       <article class="card gloss">
         <div class="learn">
           <div class="learn-pic"><?= study_pic($it) ?></div>
           <div>
-            <b><?= h($it['name']) ?></b>
-            <p class="muted"><?= h($it['description']) ?></p>
+            <b><?= h(tr_field($it, 'name')) ?></b>
+            <p class="muted"><?= h(tr_field($it, 'description')) ?></p>
             <div class="gloss-tags">
               <?php if ($it['device_class'] !== 'none'): ?>
                 <span class="tag"><?= h(class_names()[$it['device_class']]) ?></span>
               <?php endif; ?>
               <?php if ($it['port_name']): ?>
-                <span class="tag">Plugs into: <?= h($it['port_name']) ?></span>
+                <span class="tag"><?= h(t('Plugs into:')) ?> <?= h(tr_field($it, 'port_name')) ?></span>
               <?php endif; ?>
             </div>
           </div>

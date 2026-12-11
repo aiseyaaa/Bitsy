@@ -7,16 +7,16 @@
  * learner reads what the part does.
  */
 (function () {
-  var cfg = window.BITSY, B = window.Bitsy, I = window.BitsyIcons, el = B.el;
+  var cfg = window.BITSY, B = window.Bitsy, I = window.BitsyIcons, el = B.el, T = B.T;
   var root = document.getElementById('game');
   var pool = cfg.items || [];
   var all = cfg.allItems || [];
 
   if (pool.length < 2) {
     root.appendChild(el('div', { class: 'card' }, [
-      el('h2', { text: 'This level has no content yet' }),
-      el('p', { text: 'The content manager needs to add at least two parts to this level.' }),
-      el('a', { class: 'btn', href: cfg.dashboardUrl, text: 'Back to my games' })
+      el('h2', { text: T('This level has no content yet') }),
+      el('p', { text: T('The content manager needs to add at least two parts to this level.') }),
+      el('a', { class: 'btn', href: cfg.dashboardUrl, text: T('Back to my games') })
     ]));
     return;
   }
@@ -54,9 +54,9 @@
     progressFill.style.width = Math.round(doneUnits / totalUnits * 100) + '%';
     var s = steps[stepIndex];
     progressText.textContent = s
-      ? (s.type === 'match' ? 'Final round: match cables to ports' : 'Question ' + (stepIndex + 1) + ' of ' + nQuestions)
-      : 'Finished';
-    scoreText.textContent = correctUnits + ' correct';
+      ? (s.type === 'match' ? T('Final round: match cables to ports') : T('Question :n of :total', { n: stepIndex + 1, total: nQuestions }))
+      : T('Finished');
+    scoreText.textContent = T(':n correct', { n: correctUnits });
   }
 
   function record(item, choice, firstTry) {
@@ -68,7 +68,7 @@
   }
 
   function kindWord(item) {
-    return item.category === 'cable' ? 'cable' : (item.category === 'system_unit' ? 'part' : 'device');
+    return T(item.category === 'cable' ? 'cable' : (item.category === 'system_unit' ? 'part' : 'device'));
   }
 
   /* Wrong choices: same level first, then same category, then anything. */
@@ -88,7 +88,7 @@
 
   function learnBox(item, ok, extra) {
     return el('div', { class: 'feedback ' + (ok ? 'is-good' : 'is-bad'), role: 'status' }, [
-      el('p', { class: 'feedback-title', html: ok ? 'Correct!' : 'Not quite. ' + (extra || '') }),
+      el('p', { class: 'feedback-title', html: ok ? T('Correct!') : T('Not quite.') + ' ' + (extra || '') }),
       el('div', { class: 'learn' }, [
         el('div', { class: 'learn-pic', html: I.forItem(item) }),
         el('div', {}, [el('b', { text: item.name }), el('p', { text: item.description })])
@@ -97,7 +97,7 @@
   }
 
   function nextButton() {
-    var btn = el('button', { class: 'btn btn-lg next-btn', type: 'button', text: stepIndex + 1 < steps.length ? 'Next' : 'See my score',
+    var btn = el('button', { class: 'btn btn-lg next-btn', type: 'button', text: stepIndex + 1 < steps.length ? T('Next') : T('See my score'),
       onclick: function () { stepIndex++; render(); } });
     setTimeout(function () { btn.focus(); }, 30);
     return btn;
@@ -123,12 +123,12 @@
           if (ok) { B.celebrate(e.currentTarget, ptsEach); B.streak.hit(); }
           else { B.nudge(e.currentTarget); B.streak.miss(); }
           record(item, c.id, true);
-          feedbackSlot.appendChild(learnBox(item, ok, 'This is the <b>' + B.esc(item.name) + '</b>.'));
+          feedbackSlot.appendChild(learnBox(item, ok, T('This is the :name.', { name: '<b>' + B.esc(item.name) + '</b>' })));
           feedbackSlot.appendChild(nextButton());
         }
       }));
     });
-    card.appendChild(el('p', { class: 'q-prompt', text: 'What is this ' + kindWord(item) + ' called?' }));
+    card.appendChild(el('p', { class: 'q-prompt', text: T('What is this :kind called?', { kind: kindWord(item) }) }));
     card.appendChild(el('div', { class: 'q-picture', html: I.forItem(item) }));
     card.appendChild(opts);
     card.appendChild(feedbackSlot);
@@ -145,7 +145,7 @@
     choices.forEach(function (c, i) {
       var cap = el('span', { class: 'pic-cap', text: c.name });
       var btn = el('button', {
-        class: 'pic-opt', type: 'button', 'aria-label': 'Picture ' + (i + 1),
+        class: 'pic-opt', type: 'button', 'aria-label': T('Picture :n', { n: i + 1 }),
         onclick: function (e) {
           var ok = c.id === item.id;
           Array.prototype.forEach.call(grid.children, function (b, j) {
@@ -157,13 +157,13 @@
           if (ok) { B.celebrate(e.currentTarget, ptsEach); B.streak.hit(); }
           else { B.nudge(e.currentTarget); B.streak.miss(); }
           record(item, c.id, true);
-          feedbackSlot.appendChild(learnBox(item, ok, 'You picked the <b>' + B.esc(c.name) + '</b>.'));
+          feedbackSlot.appendChild(learnBox(item, ok, T('You picked the :name.', { name: '<b>' + B.esc(c.name) + '</b>' })));
           feedbackSlot.appendChild(nextButton());
         }
       }, [el('span', { class: 'pic', html: I.forItem(c) }), cap]);
       grid.appendChild(btn);
     });
-    card.appendChild(el('p', { class: 'q-prompt', html: 'Which one is the <b>' + B.esc(item.name) + '</b>?' }));
+    card.appendChild(el('p', { class: 'q-prompt', html: T('Which one is the :name?', { name: '<b>' + B.esc(item.name) + '</b>' }) }));
     card.appendChild(grid);
     card.appendChild(feedbackSlot);
     stage.appendChild(card);
@@ -178,8 +178,8 @@
     var matched = 0;
     var card = el('section', { class: 'q-card card match' });
     var feedback = el('div', { class: 'feedback-line', role: 'status' });
-    var cableCol = el('div', { class: 'match-col' }, [el('h3', { text: 'Cables' })]);
-    var portCol = el('div', { class: 'match-col' }, [el('h3', { text: 'Ports' })]);
+    var cableCol = el('div', { class: 'match-col' }, [el('h3', { text: T('Cables') })]);
+    var portCol = el('div', { class: 'match-col' }, [el('h3', { text: T('Ports') })]);
     var cableBtns = {};
 
     function choose(item) {
@@ -187,7 +187,7 @@
       selected = item;
       cableBtns[item.id].classList.add('is-selected');
       feedback.className = 'feedback-line';
-      feedback.textContent = 'Now tap the port where the ' + item.name + ' plugs in.';
+      feedback.textContent = T('Now tap the port where the :name plugs in.', { name: item.name });
     }
 
     function tryPort(item, portItem, portBtn) {
@@ -205,7 +205,7 @@
         B.streak.hit();
         selected = null;
         feedback.className = 'feedback-line is-good';
-        feedback.textContent = 'Yes! The ' + item.name + ' goes into the ' + item.port_name + '.';
+        feedback.textContent = T('Yes! The :name goes into the :port.', { name: item.name, port: item.port_name });
         if (matched === items.length) {
           card.appendChild(nextButton());
         }
@@ -215,7 +215,7 @@
         setTimeout(function () { portBtn.classList.remove('shake'); }, 450);
         B.streak.miss();
         feedback.className = 'feedback-line is-bad';
-        feedback.textContent = 'That port does not fit the ' + item.name + '. Look at the shape of the plug and try another one.';
+        feedback.textContent = T('That port does not fit the :name. Look at the shape of the plug and try another one.', { name: item.name });
       }
     }
 
@@ -235,7 +235,7 @@
       pb.addEventListener('click', function () {
         if (!selected) {
           feedback.className = 'feedback-line';
-          feedback.textContent = 'First tap a cable on the left (or drag it onto a port).';
+          feedback.textContent = T('First tap a cable on the left (or drag it onto a port).');
           return;
         }
         tryPort(selected, portItem, pb);
@@ -243,8 +243,8 @@
       portCol.appendChild(pb);
     });
 
-    card.appendChild(el('p', { class: 'q-prompt', text: 'Match each cable to the port it plugs into.' }));
-    card.appendChild(el('p', { class: 'muted', text: 'Tap a cable, then tap its port. You can also drag a cable onto a port.' }));
+    card.appendChild(el('p', { class: 'q-prompt', text: T('Match each cable to the port it plugs into.') }));
+    card.appendChild(el('p', { class: 'muted', text: T('Tap a cable, then tap its port. You can also drag a cable onto a port.') }));
     card.appendChild(el('div', { class: 'match-cols' }, [cableCol, portCol]));
     card.appendChild(feedback);
     stage.appendChild(card);
@@ -255,7 +255,7 @@
     updateProgress();
     var s = steps[stepIndex];
     if (!s) {
-      stage.appendChild(el('div', { class: 'card center' }, [el('p', { text: 'Saving your score…' })]));
+      stage.appendChild(el('div', { class: 'card center' }, [el('p', { text: T('Saving your score…') })]));
       B.finishLevel({ answers: results });
       return;
     }

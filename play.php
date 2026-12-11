@@ -14,17 +14,17 @@ if (!isset($games[$game]) || $level < 1 || $level > 3) {
     redirect('dashboard.php');
 }
 if (!knowledge_check($me['id'], 'pre')) {
-    flash('Take the quick knowledge check first. It sets your starting level.', 'info');
+    flash(t('Take the quick knowledge check first. It sets your starting level.'), 'info');
     redirect('knowledge-check.php');
 }
 $gamesOpen = games_open($me['id']);
 if (empty($gamesOpen[$game])) {
     $blocker = game_blocker($game, best_scores($me['id']));
-    flash('Finish ' . $games[$blocker ?? 1]['name'] . ' first. Pass all three of its levels to unlock ' . $games[$game]['name'] . '.', 'info');
+    flash(t('Finish :game first. Pass all three of its levels to unlock :name.', ['game' => $games[$blocker ?? 1]['name'], 'name' => $games[$game]['name']]), 'info');
     redirect('dashboard.php');
 }
 if (!in_array($level, unlocked_levels($me['id'], $game), true)) {
-    flash('That level is still locked. Score ' . PASS_MARK . '% on the level before it to open it.', 'info');
+    flash(t('That level is still locked. Score :mark% on the level before it to open it.', ['mark' => PASS_MARK]), 'info');
     redirect('dashboard.php');
 }
 
@@ -41,6 +41,7 @@ $cfg = [
     'reportUrl' => url('report.php'),
     'playUrl' => url('play.php'),
     'passMark' => PASS_MARK,
+    'i18n' => js_i18n(),
 ];
 
 if ($game === 1) {
@@ -52,11 +53,16 @@ if ($game === 1) {
     $pool = q_all("SELECT * FROM items WHERE status = 'active' AND class_level = ? AND device_class <> 'none' ORDER BY id", [$level]);
     $cfg['items'] = array_map('item_for_game', $pool);
 } else {
-    $rows = q_all("SELECT id, title, symptom, fault_component, fault_type, hint, explanation FROM scenarios WHERE status = 'active' AND level = ?", [$level]);
+    $rows = q_all("SELECT * FROM scenarios WHERE status = 'active' AND level = ?", [$level]);
     shuffle($rows);
     $rows = array_slice($rows, 0, 2);
     foreach ($rows as &$r) {
         $r['id'] = (int) $r['id'];
+        // Show the scenario text in the learner's language (falls back to English).
+        $r['title'] = tr_field($r, 'title');
+        $r['symptom'] = tr_field($r, 'symptom');
+        $r['hint'] = tr_field($r, 'hint');
+        $r['explanation'] = tr_field($r, 'explanation');
     }
     unset($r);
     $cfg['scenarios'] = $rows;
@@ -77,9 +83,9 @@ $bodyClass = 'page-play game-' . $game;
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="play-head" style="--game: <?= h($info['color']) ?>">
-  <a class="back" href="dashboard.php">← My games</a>
+  <a class="back" href="dashboard.php"><?= h(t('← My games')) ?></a>
   <div>
-    <p class="eyebrow">Game <?= $game ?> · <?= h(level_names()[$level]) ?></p>
+    <p class="eyebrow"><?= h(t('Game :n', ['n' => $game])) ?> · <?= h(level_names()[$level]) ?></p>
     <h1><?= h($info['name']) ?>: <?= h($info['levels'][$level]) ?></h1>
   </div>
 </div>
@@ -88,20 +94,20 @@ require __DIR__ . '/includes/header.php';
   <div id="game" class="g3" style="--game: <?= h($info['color']) ?>">
     <div class="g3-main">
       <div class="g3-stage" id="g3-stage">
-        <div class="g3-loading" id="g3-loading"><?= mascot_svg(72) ?><p>Getting the 3D computer ready…</p></div>
-        <div class="g3-views" id="g3-views" role="toolbar" aria-label="Camera views"></div>
+        <div class="g3-loading" id="g3-loading"><?= mascot_svg(72) ?><p><?= h(t('Getting the 3D computer ready…')) ?></p></div>
+        <div class="g3-views" id="g3-views" role="toolbar" aria-label="<?= h(t('Camera views')) ?>"></div>
         <div class="g3-tooltip" id="g3-tooltip" hidden></div>
-        <div class="g3-help">Drag to look around · Scroll to zoom · Click to choose</div>
+        <div class="g3-help"><?= h(t('Drag to look around · Scroll to zoom · Click to choose')) ?></div>
       </div>
-      <section class="g3-dock" id="g3-dock" aria-label="Drag and drop parts"></section>
+      <section class="g3-dock" id="g3-dock" aria-label="<?= h(t('Drag and drop parts')) ?>"></section>
     </div>
     <aside class="g3-side"><div class="g3-panel" id="g3-panel" aria-live="polite"></div></aside>
   </div>
   <div id="g3-fallback" class="card fallback" hidden>
-    <h2>The 3D game cannot start on this device</h2>
-    <p id="g3-fallback-msg">This browser or computer cannot show 3D graphics (WebGL).</p>
-    <p>You can still play Game 1 and Game 2, which use simple drag-and-drop.</p>
-    <a class="btn" href="dashboard.php">Back to my games</a>
+    <h2><?= h(t('The 3D game cannot start on this device')) ?></h2>
+    <p id="g3-fallback-msg"><?= h(t('This browser or computer cannot show 3D graphics (WebGL).')) ?></p>
+    <p><?= h(t('You can still play Game 1 and Game 2, which use simple drag-and-drop.')) ?></p>
+    <a class="btn" href="dashboard.php"><?= h(t('Back to my games')) ?></a>
   </div>
   <script>window.BITSY = <?= js_json($cfg) ?>;</script>
   <script src="assets/js/icons.js"></script>
@@ -120,7 +126,7 @@ require __DIR__ . '/includes/header.php';
           document.getElementById('game').hidden = true;
           document.getElementById('g3-fallback').hidden = false;
           document.getElementById('g3-fallback-msg').textContent =
-            'The 3D library (Three.js) did not load. Check the internet connection, or copy three.module.min.js into assets/vendor/ (see README).';
+            <?= js_json(t('The 3D library (Three.js) did not load. Check the internet connection, or copy three.module.min.js into assets/vendor/ (see README).')) ?>;
         }
       }, 12000);
     })();

@@ -5,6 +5,11 @@
  */
 (function () {
   'use strict';
+  // Translate using the dictionary injected by the page (English stays as-is).
+  function T(s) {
+    var d = (window.BITSY && window.BITSY.i18n) || {};
+    return Object.prototype.hasOwnProperty.call(d, s) ? d[s] : s;
+  }
   var dlg = document.getElementById('gate-dialog');
   var cards = Array.prototype.slice.call(document.querySelectorAll('.gcard'));
   if (!cards.length) { return; }
@@ -17,9 +22,9 @@
 
   function openGate(card) {
     if (!dlg) { return; }
-    title.textContent = card.getAttribute('data-gate-title') || 'Finish the earlier game first';
+    title.textContent = card.getAttribute('data-gate-title') || T('Finish the earlier game first');
     text.textContent = card.getAttribute('data-gate-text') || '';
-    goLabel.textContent = card.getAttribute('data-gate-label') || 'Continue';
+    goLabel.textContent = card.getAttribute('data-gate-label') || T('Continue');
     go.setAttribute('href', card.getAttribute('data-gate-href') || 'dashboard.php');
     if (typeof dlg.showModal === 'function') {
       if (!dlg.open) { dlg.showModal(); }

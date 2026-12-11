@@ -7,32 +7,33 @@ $bodyClass = $bodyClass ?? '';
 $activeNav = $activeNav ?? '';
 $me = current_user();
 $nav = function ($key, $href, $label, $icon = '') use ($activeNav) {
+    $label = t($label);
     $cls = $key === $activeNav ? ' class="is-active" aria-current="page"' : '';
     return '<a href="' . h(url($href)) . '"' . $cls . ' title="' . h($label) . '">'
         . ($icon !== '' ? ui_icon($icon, 20) : '') . '<span class="nl">' . h($label) . '</span></a>';
 };
 ?><!doctype html>
-<html lang="en">
+<html lang="<?= h(current_lang()) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= h($pageTitle) ?> · <?= h(APP_NAME) ?></title>
+<title><?= h(t($pageTitle)) ?> · <?= h(APP_NAME) ?></title>
 <link rel="icon" href="<?= h(url('assets/img/favicon.svg')) ?>" type="image/svg+xml">
 <link rel="stylesheet" href="<?= h(url('assets/css/style.css')) ?>">
 <link rel="stylesheet" href="<?= h(url('assets/css/arcade.css')) ?>">
 <script src="<?= h(url('assets/js/arcade.js')) ?>" defer></script>
 </head>
 <body class="<?= h($bodyClass) ?>">
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main"><?= h(t('Skip to content')) ?></a>
 <header class="topbar">
   <div class="topbar-in">
     <a class="brand" href="<?= h(url($me ? ($me['role'] === 'admin' ? 'admin/index.php' : 'dashboard.php') : 'index.php')) ?>">
       <?= mascot_svg(38) ?><span>Bitsy</span>
     </a>
-    <nav class="mainnav" aria-label="Main">
+    <nav class="mainnav" aria-label="<?= h(t('Main')) ?>">
       <?php if (!$me): ?>
         <?= $nav('login', 'login.php', 'Log in', 'login') ?>
-        <a class="btn btn-sm" href="<?= h(url('register.php')) ?>">Sign up free</a>
+        <a class="btn btn-sm" href="<?= h(url('register.php')) ?>"><?= h(t('Sign up free')) ?></a>
       <?php elseif ($me['role'] === 'admin'): ?>
         <?= $nav('admin', 'admin/index.php', 'Statistics', 'chart') ?>
         <?= $nav('items', 'admin/items.php', 'Parts & devices', 'cpu') ?>
@@ -42,17 +43,27 @@ $nav = function ($key, $href, $label, $icon = '') use ($activeNav) {
         <?= $nav('database', 'admin/migrate.php', 'Database', 'dash') ?>
         <?= $nav('audit', 'admin/audit.php', 'Audit log', 'eye') ?>
         <?= $nav('account', 'admin/account.php', 'Account', 'lock') ?>
-        <a class="nav-out" href="<?= h(url('logout.php')) ?>" title="Log out"><?= ui_icon('logout', 20) ?><span class="nl">Log out</span></a>
+        <a class="nav-out" href="<?= h(url('logout.php')) ?>" title="<?= h(t('Log out')) ?>"><?= ui_icon('logout', 20) ?><span class="nl"><?= h(t('Log out')) ?></span></a>
       <?php else: ?>
         <?= $nav('dashboard', 'dashboard.php', 'My games', 'gamepad') ?>
         <?= $nav('study', 'study.php', 'Study', 'clipboard') ?>
         <?= $nav('report', 'report.php', 'My progress', 'chart') ?>
-        <a class="nav-out" href="<?= h(url('logout.php')) ?>" title="Log out"><?= ui_icon('logout', 20) ?><span class="nl">Log out</span></a>
+        <a class="nav-out" href="<?= h(url('logout.php')) ?>" title="<?= h(t('Log out')) ?>"><?= ui_icon('logout', 20) ?><span class="nl"><?= h(t('Log out')) ?></span></a>
       <?php endif; ?>
+      <form class="lang-switch" method="post" action="<?= h(url('language.php')) ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="next" value="<?= h($_SERVER['REQUEST_URI'] ?? '') ?>">
+        <select name="lang" onchange="this.form.submit()" aria-label="<?= h(t('Language')) ?>">
+          <?php foreach (supported_langs() as $code => $name): ?>
+            <option value="<?= h($code) ?>"<?= current_lang() === $code ? ' selected' : '' ?>><?= h($name) ?></option>
+          <?php endforeach; ?>
+        </select>
+        <noscript><button class="btn btn-sm" type="submit"><?= h(t('Language')) ?></button></noscript>
+      </form>
     </nav>
   </div>
 </header>
 <main id="main" class="wrap">
 <?php foreach (flash() as $f): ?>
-  <div class="flash flash-<?= h($f['type']) ?>" role="status"><?= h($f['msg']) ?></div>
+  <div class="flash flash-<?= h($f['type']) ?>" role="status"><?= h(t($f['msg'])) ?></div>
 <?php endforeach; ?>

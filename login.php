@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pass = (string) ($_POST['password'] ?? '');
     $wait = login_lock_seconds($username);
     if ($wait > 0) {
-        $error = 'Too many failed attempts. Please try again in ' . (int) ceil($wait / 60) . ' minute(s).';
+        $error = t('Too many failed attempts. Please try again in :min minute(s).', ['min' => (int) ceil($wait / 60)]);
     } else {
         $user = q_row('SELECT * FROM users WHERE username = ?', [$username]);
         if ($user && password_verify($pass, $user['password_hash'])) {
@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect(knowledge_check($user['id'], 'pre') ? 'dashboard.php' : 'knowledge-check.php');
         }
         login_record_failure($username);
-        $error = 'Wrong username or password. Please try again.';
+        $error = t('Wrong username or password. Please try again.');
     }
 }
 
@@ -35,20 +35,20 @@ $bodyClass = 'page-auth';
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="auth-card card">
-  <div class="auth-head"><?= mascot_svg(64) ?><h1>Welcome back</h1></div>
+  <div class="auth-head"><?= mascot_svg(64) ?><h1><?= h(t('Welcome back')) ?></h1></div>
   <?php if ($error): ?><div class="flash flash-error" role="alert"><?= h($error) ?></div><?php endif; ?>
   <form method="post">
     <?= csrf_field() ?>
     <label class="field">
-      <span>Username</span>
+      <span><?= h(t('Username')) ?></span>
       <input name="username" value="<?= h($username) ?>" autocomplete="username" autocapitalize="none" required autofocus>
     </label>
     <label class="field">
-      <span>Password</span>
+      <span><?= h(t('Password')) ?></span>
       <input type="password" name="password" autocomplete="current-password" required>
     </label>
-    <button class="btn btn-lg btn-block" type="submit">Log in</button>
+    <button class="btn btn-lg btn-block" type="submit"><?= h(t('Log in')) ?></button>
   </form>
-  <p class="auth-alt">New to Bitsy? <a href="register.php">Make a free account</a></p>
+  <p class="auth-alt"><?= h(t('New to Bitsy?')) ?> <a href="register.php"><?= h(t('Make a free account')) ?></a></p>
 </div>
 <?php require __DIR__ . '/includes/footer.php'; ?>
