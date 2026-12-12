@@ -79,8 +79,6 @@ if ($game === 1) {
     }
     $cfg['parts'] = $parts;
     $cfg['components'] = g3_components();
-    // realistic 3D model of the computer (the game falls back to simple shapes if this file is missing)
-    $cfg['pcModelUrl'] = is_file(__DIR__ . '/assets/models/pc.glb') ? url('assets/models/pc.glb') : null;
     $localThree = __DIR__ . '/assets/vendor/three.module.min.js';
     $threeUrl = is_file($localThree) ? url('assets/vendor/three.module.min.js') : THREE_CDN;
 }

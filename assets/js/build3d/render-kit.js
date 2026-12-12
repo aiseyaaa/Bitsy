@@ -49,3 +49,31 @@ export function createKit({ C }) {
 
   return { mat, box, cyl, rotor, rotors };
 }
+
+/*
+ * A soft studio "room" for reflections, made with PMREMGenerator. The kit's
+ * metal parts (steel, gold, heatsinks) need something to reflect, or they
+ * look black. Only the kit materials get it (see applyEnv in game-build3d.js).
+ */
+export function makeRoomEnv(renderer) {
+  const pm = new THREE.PMREMGenerator(renderer);
+  const room = new THREE.Scene();
+  const own = [];
+  const add = (geo, color, x, y, z, rx, ry, side) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: color, side: side || THREE.FrontSide }));
+    m.position.set(x, y, z);
+    m.rotation.set(rx || 0, ry || 0, 0);
+    room.add(m);
+    own.push(m);
+  };
+  add(new THREE.BoxGeometry(12, 7, 12), new THREE.Color(0.42, 0.44, 0.47), 0, 2.5, 0, 0, 0, THREE.BackSide);   // walls
+  add(new THREE.PlaneGeometry(12, 12), new THREE.Color(0.25, 0.22, 0.19), 0, -0.99, 0, -Math.PI / 2);         // floor
+  add(new THREE.PlaneGeometry(5, 3), new THREE.Color(5, 5, 5), 0, 5.9, 0, Math.PI / 2);                       // ceiling light
+  add(new THREE.PlaneGeometry(4, 2.5), new THREE.Color(2.4, 2.4, 2.6), 5.9, 2.5, 1, 0, -Math.PI / 2);         // window
+  add(new THREE.PlaneGeometry(3, 2), new THREE.Color(1.6, 1.6, 1.6), -5.9, 2.5, -1, 0, Math.PI / 2);
+  add(new THREE.PlaneGeometry(4, 2), new THREE.Color(1.8, 1.8, 1.8), 0, 2.8, 5.9, 0, Math.PI);
+  const tex = pm.fromScene(room, 0.04).texture;
+  own.forEach(m => { m.geometry.dispose(); m.material.dispose(); });
+  pm.dispose();
+  return tex;
+}

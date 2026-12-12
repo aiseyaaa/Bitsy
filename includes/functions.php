@@ -116,8 +116,7 @@ function send_security_headers()
         . "style-src 'self' 'unsafe-inline'; "
         . "img-src 'self' data: blob:; "
         . "font-src 'self' data:; "
-        // blob: lets the 3D model loader read the textures packed inside pc.glb.
-        . "connect-src 'self' blob: https://cdn.jsdelivr.net; "
+        . "connect-src 'self' https://cdn.jsdelivr.net; "
         . "media-src 'self' blob:; "
         . "worker-src 'self' blob:; "
         . "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

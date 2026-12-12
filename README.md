@@ -106,8 +106,11 @@ current schema for new installs; the migrations bring an **existing** database u
 
 * **Three.js is bundled** in `assets/vendor/three.module.min.js`, so the 3D game needs no internet.
   If that file is removed, Bitsy falls back to the jsDelivr CDN.
-* The realistic system unit uses `assets/models/pc.glb`; the parts inside the case are built in code.
-  If the model cannot load, the game falls back to simple shapes.
+* The 3D computer (tower, motherboard, parts, monitor, keyboard and mouse) comes from the PC Parts 3D Kit,
+  ported to `assets/js/build3d/pc-kit.js`. Every model is built in code, so there is nothing extra to download.
+  If that module cannot load, the game falls back to simple shapes.
+* `assets/models/pc.glb` (the previous system-unit model) and `assets/vendor/GLTFLoader.js` are no longer used
+  by the game. They are kept for reference and can be deleted.
 
 ---
 
@@ -167,7 +170,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs the same suite and lints every 
 ## 8. Credits
 
 * Three.js — MIT license (bundled in `assets/vendor/`).
-* 3D system-unit model `assets/models/pc.glb` — based on
+* 3D computer models in `assets/js/build3d/pc-kit.js` — the PC Parts 3D Kit supplied for this project,
+  ported to an ES module for Three.js r160 (see the notes at the top of that file).
+* Previous 3D system-unit model `assets/models/pc.glb` (kept in the repository, no longer used) — based on
   ["Personal Computer"](https://sketchfab.com/3d-models/personal-computer-aa398650fe6e4baa8771c71266d842f4)
   by [CommunicationNode](https://sketchfab.com/Starven38), licensed under
   [CC BY-SA 4.0](http://creativecommons.org/licenses/by-sa/4.0/) (as recorded in the model file itself).

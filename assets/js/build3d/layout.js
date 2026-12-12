@@ -5,20 +5,22 @@
  * x to the open side, y up, z to the front. Nothing here knows about the
  * scene, so the numbers can be read (and changed) on their own.
  *
- * makeLayout() is given the translate helper and whether the realistic PC
- * model loaded, because the real tower has its own rear panel and the slot
- * positions and titles depend on both.
+ * makeLayout() is given the translate helper and whether the PC Parts 3D Kit
+ * loaded (hasKit). The kit's tower, motherboard and power supply have their
+ * own sizes and places (the power supply sits at the top back), so the slot
+ * positions and some titles depend on it. Without the kit the simple shapes
+ * use the first set of numbers.
  */
 import * as THREE from 'three';
 
-export function makeLayout({ T, hasModel }) {
+export function makeLayout({ T, hasKit }) {
   const C = {
     ink: 0x1d2340, dark: 0x3b4263, mid: 0x6b7190, light: 0xd9dce8, metal: 0xc7ccd9, pale: 0xeef0f6,
     pcb: 0x2e9e6b, orange: 0xff7a45, yellow: 0xffc94a, teal: 0x2bb5a0, blue: 0x3a7bfd, red: 0xe5484d,
     shell: 0x2a2f45, front: 0x343a58, wood: 0xc99a6b, leg: 0x8a6a4a, copper: 0xc9824f
   };
   const CASE_POS = new THREE.Vector3(0.55, 0.754, -0.08);   // a few millimetres above the desk, like the case feet
-  const CW = hasModel ? 0.2504 : 0.22, CH = 0.48, CD = 0.46;   // the realistic tower is scaled to this size
+  const CW = hasKit ? 0.2 : 0.22, CH = hasKit ? 0.44 : 0.48, CD = hasKit ? 0.4 : 0.46;   // inside of the case
   const MB = { x: -0.09, y: 0.29, z: -0.095 };          // motherboard surface centre
   const mbp = (u, v, dx) => [MB.x + (dx || 0), MB.y + v, MB.z + u];
   const NX = [1, 0, 0], NZ = [0, 0, -1];
@@ -45,15 +47,39 @@ export function makeLayout({ T, hasModel }) {
     'hdd-sata': { label: T('SATA port (on the hard drive)'), view: 'inside', pos: [-0.06, 0.03, 0.0525], size: [0.024, 0.02, 0.012], n: NZ, accepts: ['sata-cable'], req: [['drive-bay', 'hdd']] }
   };
 
-  /* The realistic tower has its own rear panel. Put each slot on the matching real port (positions measured from the model). */
-  if (hasModel) {
-    const at = (id, x, y, w, h, z) => { SLOTS[id].pos = [x, y, z || -0.226]; SLOTS[id].size = [w, h, 0.016]; };
-    at('port-usb1', -0.1066, 0.3163, 0.014, 0.016);
-    at('port-usb2', -0.0943, 0.3163, 0.014, 0.016);
-    at('port-lan', -0.075, 0.3163, 0.016, 0.016);
-    at('port-hdmi', -0.0166, 0.4054, 0.03, 0.013);
-    at('port-audio', -0.0833, 0.3461, 0.013, 0.013);
-    at('port-power', -0.0737, 0.0304, 0.042, 0.028);
+  /*
+   * The PC Parts 3D Kit tower (kit units: 1 = 100 mm, origin in the middle of the case). kc() turns kit case
+   * units into these case coordinates and kb() turns kit motherboard units into them (the board stands on the
+   * left wall, facing +x). The numbers are read from build3d/pc-kit.js: Case(), Board(), Full(), PSU(), HDD().
+   * The rear ports are the I/O shield built in game-build3d.js (REAR_IO below).
+   */
+  const kc = (x, y, z) => [0.1 * x, 0.1 * y + 0.229, 0.1 * z];
+  const kb = (x, y, z) => kc(-0.73 + y, -0.225 - x, -0.73 + z);
+  const REAR_Z = -2.0;                  // kit z of the I/O shield and the ports on it
+  const REAR_IO = [                     // [port type, kit x, kit y, scale, slot id]
+    ['usb', -0.46, 1.08, 1, 'port-usb1'], ['usb', -0.02, 1.08, 1, 'port-usb2'],
+    ['eth', -0.46, 0.74, 1, 'port-lan'], ['usb', -0.02, 0.81, 0.9], ['usb', -0.02, 0.66, 0.9],
+    ['hdmi', -0.46, 0.42, 0.8, 'port-hdmi'], ['vga', -0.02, 0.42, 0.7],
+    ['jackb', -0.58, 0.06, 0.9], ['jackg', -0.34, 0.06, 0.9, 'port-audio'], ['jackp', -0.1, 0.06, 0.9]
+  ];
+  if (hasKit) {
+    const at = (id, pos, size, n) => { SLOTS[id].pos = pos; SLOTS[id].size = size; if (n) SLOTS[id].n = n; };
+    const portSize = { usb: [0.032, 0.016, 0.016], eth: [0.03, 0.028, 0.016], hdmi: [0.038, 0.016, 0.016], jackg: [0.022, 0.022, 0.016] };
+    REAR_IO.forEach(p => { if (p[4]) at(p[4], kc(p[1], p[2], -2.06), portSize[p[0]]); });
+    at('port-power', kc(-0.5, 1.92, -2.05), [0.044, 0.028, 0.016]);                   // AC inlet on the back of the PSU
+    at('mb-standoffs', kb(0, 0, 0), [0.012, 0.305, 0.244]);
+    at('psu-bay', kc(0, 1.74, -1.26), [0.152, 0.088, 0.142]);
+    at('drive-bay', kc(0.2, -2.0, 0.95), [0.104, 0.026, 0.15]);
+    at('cpu-socket', kb(-0.45, 0.085, -0.3), [0.012, 0.05, 0.05]);
+    at('cooler-mount', kb(-0.45, 0.13, -0.3), [0.02, 0.065, 0.065]);
+    at('ram-slot-1', kb(-0.45, 0.1, 0.62), [0.016, 0.137, 0.012]);
+    at('ram-slot-2', kb(-0.45, 0.1, 0.82), [0.016, 0.137, 0.012]);
+    at('m2-slot', kb(0.05, 0.06, -0.45), [0.01, 0.026, 0.086]);
+    at('pcie-slot', kb(0.3, 0.07, -0.55), [0.014, 0.014, 0.092]);
+    at('mb-24pin', kb(0.15, 0.15, 1.1), [0.018, 0.056, 0.016]);
+    at('mb-sata', kb(0.8, 0.065, 1.18), [0.014, 0.018, 0.012], [0, 0, 1]);           // the port opens to the front
+    at('hdd-sata', kc(-0.13, -2.07, 0.19), [0.018, 0.014, 0.012]);
+    SLOTS['psu-bay'].label = T('Power supply bay (top back)');
   }
 
   const LEVELS = {
@@ -100,7 +126,9 @@ export function makeLayout({ T, hasModel }) {
   const HOME = {
     monitor: [-0.1, 0.75, -0.18], keyboard: [-0.1, 0.75, 0.12], mouse: [0.22, 0.75, 0.14], speakers: [-0.52, 0.75, -0.16]
   };
-  const ATTACH = { monitor: [0, 0.24, -0.02], keyboard: [0, 0.012, -0.076], mouse: [0, 0.01, -0.056], speakers: [0.03, 0.05, -0.046] };
+  const ATTACH = hasKit   // where each device's cable leaves it
+    ? { monitor: [-0.045, 0.145, 0.007], keyboard: [0, 0.026, -0.085], mouse: [0, 0.007, -0.058], speakers: [0.03, 0.05, -0.046] }
+    : { monitor: [0, 0.24, -0.02], keyboard: [0, 0.012, -0.076], mouse: [0, 0.01, -0.056], speakers: [0.03, 0.05, -0.046] };
   const ROUTE = {
     monitor: [[-0.1, 0.82, -0.22], [-0.05, 0.756, -0.3], [0.3, 0.756, -0.37]],
     keyboard: [[0.05, 0.755, -0.05], [0.2, 0.755, -0.25], [0.34, 0.756, -0.37]],
@@ -113,9 +141,18 @@ export function makeLayout({ T, hasModel }) {
     'atx-24pin': { r: 0.007, color: 0x23263a }, 'sata-cable': { r: 0.0026, color: C.red }
   };
   const DEAD = ['power-cable', 'psu', 'atx-24pin', 'motherboard'];
+  /* The fixed part of the power cables: power-cable in room coordinates (from the wall socket),
+     atx-24pin in case coordinates (from the power supply). Both end at their slot. */
+  const POWER_PATH = hasKit ? {
+    'power-cable': [[0.78, 0.0, -0.62], [0.72, 0.55, -0.58], [0.6, 0.98, -0.45]],
+    'atx-24pin': [kc(-0.36, 1.94, -0.4), kc(-0.2, 1.75, 0.1), kc(0, 1.0, 0.6), kc(0.1, -0.2, 0.62)]
+  } : {
+    'power-cable': [[0.78, 0.0, -0.62], [0.72, 0.5, -0.56], [0.62, 0.79, -0.45]],
+    'atx-24pin': [[0.0, 0.094, -0.09], [0.03, 0.11, 0.0], [0.03, 0.18, 0.06], [-0.02, 0.28, 0.045]]
+  };
 
   return {
     C, CASE_POS, CW, CH, CD, MB, mbp, NX, NZ, MBREQ,
-    SLOTS, LEVELS, VIEWS, KIND, ENDS, HOME, ATTACH, ROUTE, CABLE_LOOK, DEAD
+    SLOTS, LEVELS, VIEWS, KIND, ENDS, HOME, ATTACH, ROUTE, CABLE_LOOK, DEAD, POWER_PATH, REAR_IO, REAR_Z
   };
 }

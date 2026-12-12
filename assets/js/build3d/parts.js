@@ -3,12 +3,14 @@
  *
  * Each builder returns a group whose origin is the slot's mount point, so the
  * part can simply be placed at the slot position. Motherboard parts face +x.
- * When the realistic PC model loaded, the monitor and keyboard come from it
- * instead (see the override at the bottom).
+ *
+ * When the PC Parts 3D Kit loaded (build3d/pc-kit.js, passed in as KIT), the
+ * detailed kit models are used (see KIT_BUILD below); the simple shapes in
+ * BUILD are the fallback, and the speakers always come from BUILD.
  */
 import * as THREE from 'three';
 
-export function createParts({ C, kit, screen, PCMODEL, PC, ATTACH }) {
+export function createParts({ C, kit, screen, KIT, applyEnv }) {
   const { mat, box, cyl, rotor } = kit;
   const { screenMat, monLedMat } = screen;
 
@@ -43,15 +45,6 @@ export function createParts({ C, kit, screen, PCMODEL, PC, ATTACH }) {
     },
     mouse() {
       const g = new THREE.Group();
-      if (PCMODEL) {
-        const body = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), mat(0x1b1d22, { roughness: 0.35 }));
-        body.scale.set(0.032, 0.019, 0.055);
-        body.position.y = 0.014;
-        g.add(body);
-        box(0.0015, 0.001, 0.026, mat(0x0b0c0f), 0, 0.0325, -0.016, g);          // button split line
-        cyl(0.0045, 0.006, mat(0x8c919e), 0, 0.031, -0.02, 'x', g);              // scroll wheel
-        return g;
-      }
       const body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat(C.light));
       body.scale.set(0.033, 0.02, 0.055);
       body.position.y = 0.016;
@@ -154,16 +147,73 @@ export function createParts({ C, kit, screen, PCMODEL, PC, ATTACH }) {
     }
   };
 
-  if (PCMODEL) {
-    BUILD.monitor = () => PC.monitor.clone(true);
-    BUILD.keyboard = () => PC.keyboard.clone(true);
-    ATTACH.monitor = [0, 0.17, -0.03];
+  /* ---------- the PC Parts 3D Kit models (1 kit unit = 100 mm) ---------- */
+  const S = 0.1;
+  const scaled = (obj) => { const w = new THREE.Group(); obj.scale.multiplyScalar(S); obj.position.multiplyScalar(S); w.add(obj); return w; };
+  // obj is in motherboard units with its origin at the slot's mount point; the board stands upright facing +x
+  const onBoard = (obj) => { const w = new THREE.Group(), b = new THREE.Group(); b.rotation.z = -Math.PI / 2; b.scale.setScalar(S); b.add(obj); w.add(b); return w; };
+  const KIT_BUILD = KIT ? {
+    motherboard: () => onBoard(KIT.Board(false, true)),
+    cpu: () => onBoard(KIT.CPU()),
+    'cpu-cooler': () => onBoard(KIT.Cooler(false)),
+    ram: () => onBoard(KIT.RAM()),
+    ssd: () => { const n = KIT.NVMe(); n.rotation.y = Math.PI / 2; return onBoard(n); },
+    gpu: () => {
+      // the card stands on its gold fingers in the PCIe slot, bracket to the back of the case
+      const g = KIT.GPU();
+      g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
+      g.position.set(0, 0.6, 0.83);
+      return onBoard(g);
+    },
+    psu: () => scaled(KIT.PSU(false)),
+    hdd: () => scaled(KIT.HDD()),
+    monitor: () => { const m = KIT.Slim(false); m.position.z = 0.6; return scaled(m); },    // base centred on the origin
+    keyboard: () => scaled(KIT.Keyboard(false)),
+    mouse: () => { const m = KIT.Mouse(false, 0); m.position.y = 0.031; return scaled(m); }   // feet on the desk
+  } : {};
+
+  /* Each kit model is built once; every part placed in the scene is a copy that shares its geometry. */
+  const templates = {};
+  function template(slug) {
+    if (templates[slug]) return templates[slug];
+    const g = KIT_BUILD[slug]();
+    g.traverse(o => {
+      // links to other objects would be copied as JSON by clone(), so drop them
+      Object.keys(o.userData).forEach(k => {
+        const v = o.userData[k];
+        if (v && typeof v === 'object' && (v.isObject3D || k === 'links' || k === 'dnd')) delete o.userData[k];
+      });
+      if (!o.isMesh) return;
+      o.userData.keepGeo = true;
+      if (o.material === screenMat || o.material === monLedMat) o.userData.keepMat = true;
+      else [].concat(o.material).forEach(applyEnv);
+    });
+    return (templates[slug] = g);
   }
 
   /* Each part gets its own copy of its materials so it can glow on its own. */
   function makePart(slug) {
-    const g = BUILD[slug]();
-    g.traverse(o => { if (o.isMesh && !o.userData.keepMat) o.material = o.material.clone(); });
+    let g;
+    if (KIT_BUILD[slug]) {
+      g = template(slug).clone(true);
+      const copies = new Map();
+      const own = (m) => { if (!copies.has(m)) copies.set(m, m.clone()); return copies.get(m); };
+      g.traverse(o => { if (o.isMesh && !o.userData.keepMat) o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material); });
+    } else {
+      g = BUILD[slug]();
+      g.traverse(o => { if (o.isMesh && !o.userData.keepMat) o.material = o.material.clone(); });
+    }
+    if (slug === 'psu') {
+      // the rocker switch on the back of the power supply (I = on, O = off)
+      const rocker = g.userData.rocker || g.getObjectsByProperty('isMesh', true).find(o => o.userData.label === 'PSU power switch');
+      const onColor = rocker ? rocker.material.color.getHex() : 0;
+      g.userData.setSwitch = (off) => {
+        if (!rocker) return;
+        if (g.userData.rocker) rocker.position.y = off ? -0.004 : 0.004;
+        else rocker.rotation.x = off ? -0.4 : 0.4;
+        rocker.material.color.setHex(off ? 0x6b7190 : onColor);
+      };
+    }
     g.userData.pick = { type: 'part', slug: slug };
     return g;
   }

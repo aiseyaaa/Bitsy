@@ -9,29 +9,26 @@
  *   2. Power On test: checks for missing parts, parts in the wrong slot, and loose cables.
  *   3. Troubleshooting: scenarios from the database break the same computer; the learner finds and fixes the fault.
  *
- * The system unit, monitor and keyboard come from a realistic 3D model (assets/models/pc.glb, loaded with GLTFLoader).
- * If that file cannot be loaded, every part falls back to simple shapes built in code, so the game still works.
+ * The system unit, the parts and the monitor, keyboard and mouse come from the PC Parts 3D Kit
+ * (build3d/pc-kit.js): detailed models built in code, no files to download.
+ * If that module cannot be loaded, every part falls back to simple shapes, so the game still works.
  */
 import * as THREE from 'three';
 import { makeLayout } from './build3d/layout.js';
-import { createKit } from './build3d/render-kit.js';
+import { createKit, makeRoomEnv } from './build3d/render-kit.js';
 import { createScreen } from './build3d/screen.js';
 import { createParts } from './build3d/parts.js';
 
 window.__bitsy3dStarted = true;
 const cfg = window.BITSY;
 
-/* Realistic PC model (optional). Any failure leaves PCMODEL = null and the simple built-in shapes are used. */
-let PCMODEL = null;
+/* PC Parts 3D Kit (optional). Any failure leaves KIT = null and the simple built-in shapes are used. */
+let KIT = null;
 if (!cfg.noWebGL) {
   try {
-    // found relative to this script, so no import map entry or config value is needed
-    const loaderUrl = new URL('../vendor/GLTFLoader.js', import.meta.url).href;
-    const modelUrl = cfg.pcModelUrl || new URL('../models/pc.glb', import.meta.url).href;
-    const mod = await import(loaderUrl);
-    PCMODEL = await new mod.GLTFLoader().loadAsync(modelUrl);
+    KIT = await import('./build3d/pc-kit.js');
   } catch (err) {
-    console.warn('The realistic PC model could not be loaded. Using simple shapes instead.', err);
+    console.warn('The detailed PC models could not be loaded. Using simple shapes instead.', err);
   }
 }
 
@@ -58,8 +55,8 @@ function main() {
    * =================================================================== */
   const {
     C, CASE_POS, CW, CH, CD,
-    SLOTS, LEVELS, VIEWS, KIND, ENDS, HOME, ATTACH, ROUTE, CABLE_LOOK, DEAD
-  } = makeLayout({ T, hasModel: !!PCMODEL });
+    SLOTS, LEVELS, VIEWS, KIND, ENDS, HOME, ATTACH, ROUTE, CABLE_LOOK, DEAD, POWER_PATH, REAR_IO, REAR_Z
+  } = makeLayout({ T, hasKit: !!KIT });
   const L = LEVELS[LV];
 
   const nameOf = (slug) => (cfg.parts && cfg.parts[slug] ? cfg.parts[slug].name : (cfg.components[slug] ? cfg.components[slug].name : slug));
@@ -92,7 +89,6 @@ function main() {
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-  renderer.localClippingEnabled = true;     // used to take the side panel off the realistic case
   const canvas = renderer.domElement;
   canvas.className = 'g3-canvas';
   stage.insertBefore(canvas, stage.firstChild);
@@ -120,54 +116,12 @@ function main() {
   const screen = createScreen({ T, st });
   const { setScreen, screenMat, screenMatGlb, ledMat, monLedMat } = screen;
 
-  /* =====================================================================
-   * Realistic model: cut the glTF into game-sized pieces
-   * (units are metres, y up, front of every piece faces +z)
-   * =================================================================== */
-  const PC = {};
-  let towerLight = null;
-  if (PCMODEL) {
-    PCMODEL.scene.updateMatrixWorld(true);
-    // takes the meshes of one node, bakes their position into the geometry and applies matrix M
-    const grab = (nodeName, M) => {
-      const out = new THREE.Group();
-      const node = PCMODEL.scene.getObjectByName(nodeName);
-      if (!node) throw new Error('model part missing: ' + nodeName);
-      node.traverse(o => {
-        if (!o.isMesh) return;
-        const geo = o.geometry.clone();
-        geo.applyMatrix4(o.matrixWorld);
-        geo.applyMatrix4(M);
-        geo.computeBoundingBox();
-        geo.computeBoundingSphere();
-        const mt = o.material.clone();
-        mt.metalness = Math.min(mt.metalness || 0, 0.15);   // there is no reflection map in the scene, so metal would look black
-        const m = new THREE.Mesh(geo, mt);
-        m.userData.srcName = o.material.name;
-        out.add(m);
-      });
-      return out;
-    };
-    const xf = (sx, sy, sz, tx, ty, tz) =>
-      new THREE.Matrix4().makeScale(sx, sy, sz).multiply(new THREE.Matrix4().makeTranslation(tx, ty, tz));
-    const hasName = (g, n) => g.children.find(m => m.userData.srcName === n);
-
-    // monitor: origin = middle of the base on the desk
-    PC.monitor = grab('pc_monitor', xf(0.6, 0.6, 0.6, 0, 0.0118, -0.008));
-    const scrMesh = hasName(PC.monitor, 'Screen');
-    if (scrMesh) { scrMesh.material = screenMatGlb; scrMesh.userData.keepMat = true; }
-    // keyboard: origin = middle of the keyboard on the desk
-    PC.keyboard = grab('pc_keyboard', xf(0.46, 0.46, 0.46, 0.0125, 0.0118, -0.442));
-    // system unit: origin = bottom middle of the case; width/height/depth match the slot layout
-    const TM = xf(CW / 0.3532, CH / 0.6773, CD / 0.906, 0.72196, 0.0118, -0.08695);   // depth runs from the recessed rear plate to the front
-    PC.towerFront = grab('pc_tower_front', TM);
-    PC.towerShell = grab('pc_tower_shell', TM);
-    [PC.towerFront, PC.towerShell].forEach(g => g.children.forEach(m => {
-      if (m.userData.srcName !== 'LightMat') m.material.color.multiplyScalar(1.5);   // the original black is hard to read in this bright room
-    }));
-    const lm = hasName(PC.towerFront, 'LightMat');
-    if (lm) towerLight = lm.material;
+  /* Reflections for the kit's metal parts (see build3d/render-kit.js). */
+  const envMap = KIT ? makeRoomEnv(renderer) : null;
+  function applyEnv(m) {
+    if (m && m.isMeshStandardMaterial && !m.envMap) { m.envMap = envMap; m.envMapIntensity = 0.85; }
   }
+  if (KIT) KIT.setKitOptions({ screenMat: screenMat, ledMat: monLedMat });
 
   /* =====================================================================
    * Static scene: floor, desk and the case shell
@@ -186,27 +140,36 @@ function main() {
   const caseShell = new THREE.Group();
   caseShell.position.copy(CASE_POS);
   caseShell.userData.pick = { type: 'case' };
-  if (PCMODEL) {
-    // ---- realistic case ----
-    caseShell.add(PC.towerFront);
-    const shell = PC.towerShell.children[0];
-    const outer = new THREE.Mesh(shell.geometry, shell.material);
-    if (L.open) {
-      // take the right side panel off: cut it away, and show the inside of the other walls in plain dark metal
-      outer.material.clippingPlanes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), CASE_POS.x + CW / 2 - 0.012)];
-      const inner = new THREE.Mesh(shell.geometry, new THREE.MeshStandardMaterial({ color: 0x2c3040, roughness: 0.85, metalness: 0.1, side: THREE.BackSide }));
-      caseShell.add(inner);
-    }
-    caseShell.add(outer);
-    // HDMI port (the real panel only has older video ports): a small black port on a free expansion slot
-    box(0.03, 0.011, 0.005, mat(0x0c0e12), SLOTS['port-hdmi'].pos[0], SLOTS['port-hdmi'].pos[1], -CD / 2 - 0.001, caseShell);
-    box(0.034, 0.015, 0.002, mat(0x9aa0ad), SLOTS['port-hdmi'].pos[0], SLOTS['port-hdmi'].pos[1], -CD / 2 - 0.0005, caseShell);
-    // rear exhaust fan inside the case (behind the round vent on the back panel)
-    const exhaust = new THREE.Group();
-    box(0.14, 0.14, 0.02, mat(C.dark), 0, 0, 0, exhaust);
-    rotor(exhaust, 0.058, 'z', 0, 0, 0.012, C.ink);
-    exhaust.position.set(0.049, 0.217, -CD / 2 + 0.013);
-    caseShell.add(exhaust);
+  const powerLeds = [];   // the green and amber lights on the kit case, lit only while the computer is on
+  if (KIT) {
+    // ---- PC Parts 3D Kit tower (kit units, origin in the middle of the case) ----
+    const tower = new THREE.Group();
+    tower.scale.setScalar(0.1);
+    tower.position.y = 0.229;
+    // open case: no side panel, and the two expansion covers behind the graphics card are out
+    tower.add(KIT.Case(L.open ? [1, 2] : [], L.open));
+    // rear I/O shield with the ports the devices plug into (positions in layout.js REAR_IO)
+    const io = new THREE.Group();
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.48, 0.02), KIT.M(0xaeb3bc, 0.8, 0.35));
+    plate.position.set(-0.24, 0.54, REAR_Z);
+    io.add(plate);
+    REAR_IO.forEach(([type, x, y, scale]) => {
+      const port = KIT.Port(type);
+      port.rotation.y = Math.PI;      // facing the back
+      port.scale.setScalar(scale);
+      port.position.set(x, y, REAR_Z - 0.005);
+      io.add(port);
+    });
+    tower.add(io);
+    tower.traverse(o => {
+      if (!o.isMesh) return;
+      [].concat(o.material).forEach(m => {
+        applyEnv(m);
+        const hex = m.emissive ? m.emissive.getHex() : 0;
+        if ((hex === 0x22ff44 || hex === 0xffa000) && powerLeds.indexOf(m) === -1) { m.userData.onIntensity = m.emissiveIntensity; powerLeds.push(m); }
+      });
+    });
+    caseShell.add(tower);
   } else {
   const shellM = mat(C.shell), frontM = mat(C.front);
   box(0.006, CH, CD, shellM, -CW / 2 + 0.003, CH / 2, 0, caseShell);            // left wall (behind the motherboard)
@@ -240,11 +203,8 @@ function main() {
   }
   scene.add(caseShell);
 
-  function showPowerLight(on) {          // the green stripe on the realistic case glows only when the computer is on
-    if (!towerLight) return;
-    towerLight.emissive.setHex(on ? 0x28ff0c : 0x0a1f08);
-    towerLight.emissiveIntensity = on ? 1 : 0.15;
-    towerLight.color.setHex(on ? 0x0dff40 : 0x0f2a14);
+  function showPowerLight(on) {          // the power, drive and network lights on the kit case glow only when the computer is on
+    powerLeds.forEach(m => { m.emissiveIntensity = on ? m.userData.onIntensity : 0.04; });
   }
   showPowerLight(false);
 
@@ -253,7 +213,7 @@ function main() {
   const staticRotors = rotors.length;
 
   /* ---------- Part models (see build3d/parts.js) ---------- */
-  const { BUILD, makePart } = createParts({ C, kit, screen, PCMODEL, PC, ATTACH });
+  const { BUILD, makePart } = createParts({ C, kit, screen, KIT, applyEnv });
 
   /* ---------- cables ---------- */
   function slotEnd(slotId, mode) {
@@ -319,10 +279,10 @@ function main() {
     const e = slotEnd(slotIds[0], mode === 'missing' ? 'unplugged' : mode);
     let pts;
     if (slug === 'power-cable') {
-      pts = [new THREE.Vector3(0.78, 0.0, -0.62), new THREE.Vector3(0.72, 0.5, -0.56), new THREE.Vector3(0.62, 0.79, -0.45), e.approach, e.end];
+      pts = POWER_PATH['power-cable'].map(V).concat([e.approach, e.end]);
       grp.add(plug(e.end, e.n, [0.03, 0.022, 0.03], 0x15182a, slug));
     } else {
-      pts = [W([0.0, 0.094, -0.09]), W([0.03, 0.11, 0.0]), W([0.03, 0.18, 0.06]), W([-0.02, 0.28, 0.045]), e.approach, e.end];
+      pts = POWER_PATH['atx-24pin'].map(W).concat([e.approach, e.end]);
       grp.add(plug(e.end, e.n, [0.016, 0.055, 0.02], C.pale, slug));
     }
     grp.add(tube(pts, look, slug));
@@ -337,8 +297,8 @@ function main() {
     while (g.children.length) {
       const c = g.children.pop();
       c.traverse(o => {
-        if (o.geometry) o.geometry.dispose();
-        if (o.material && !o.userData.keepMat && o.material !== screenMat) o.material.dispose();
+        if (o.geometry && !o.userData.keepGeo) o.geometry.dispose();      // kit parts share their geometry with a cached model
+        if (o.material && !o.userData.keepMat) [].concat(o.material).forEach(m => { if (m !== screenMat && m !== screenMatGlb) m.dispose(); });
       });
     }
   }
@@ -375,11 +335,8 @@ function main() {
           g.rotation.y = 0.12;
           g.rotation.z = 0.06;
         }
-        if (slug === 'psu' && g.userData.rocker) {
-          const off = st.fault && st.fault.slug === 'psu' && st.fault.type === 'switched_off';
-          g.userData.rocker.position.y = off ? -0.004 : 0.004;
-          g.userData.rocker.material.color.setHex(off ? 0x6b7190 : C.orange);
-        }
+        if (g.userData.setSwitch) g.userData.setSwitch(!!(st.fault && st.fault.slug === 'psu' && st.fault.type === 'switched_off'));
+        g.traverse(o => { if (o.userData.spin) rotors.push(o); });      // kit fans
         dyn.add(g); objs.push(g);
       }
       partObjs[slug] = objs;
@@ -503,12 +460,17 @@ function main() {
       tip.hidden = true;
     }
   }
+  // glow(slug, 0x000000, 0) puts every material back to its own glow (the kit has lit parts such as RGB strips)
   function glow(slug, color, intensity) {
     (partObjs[slug] || []).forEach(o => o.traverse(m => {
-      if (m.isMesh && m.material && m.material.emissive && !m.userData.keepMat) {
-        m.material.emissive.setHex(color);
-        m.material.emissiveIntensity = intensity;
-      }
+      if (!m.isMesh || !m.material || m.userData.keepMat) return;
+      [].concat(m.material).forEach(mt => {
+        if (!mt.emissive) return;
+        if (mt.userData.baseEmissive === undefined) { mt.userData.baseEmissive = mt.emissive.getHex(); mt.userData.baseIntensity = mt.emissiveIntensity; }
+        const reset = !intensity;
+        mt.emissive.setHex(reset ? mt.userData.baseEmissive : color);
+        mt.emissiveIntensity = reset ? mt.userData.baseIntensity : intensity;
+      });
     }));
   }
 
@@ -1058,7 +1020,10 @@ function main() {
     Object.values(markers).forEach(m => { m.material.opacity = m.userData.hot ? 0.75 : pulse; });
 
     if (st.pcOn) {
-      for (let i = 0; i < rotors.length; i++) rotors[i].rotation.x += dt * 18;
+      for (let i = 0; i < rotors.length; i++) {
+        const r = rotors[i];
+        if (r.userData.spin === 'z') r.rotation.z -= dt * 18; else r.rotation.x += dt * 18;
+      }
     }
     if (st.flash) {
       const on = performance.now() < st.flash.until;

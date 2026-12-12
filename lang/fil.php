@@ -450,6 +450,7 @@ return [
     'Power inlet (on the power supply)' => 'Power inlet (sa power supply)',
     'Motherboard mounting area' => 'Lugar ng pagkakabitan ng motherboard',
     'Power supply bay (bottom back)' => 'Himpilan ng power supply (ibaba sa likod)',
+    'Power supply bay (top back)' => 'Himpilan ng power supply (itaas sa likod)',
     'Drive bay (bottom front)' => 'Himpilan ng drive (ibaba sa harap)',
     'CPU socket' => 'CPU socket',
     'On top of the CPU' => 'Sa ibabaw ng CPU',
