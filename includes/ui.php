@@ -36,11 +36,12 @@ function ui_icon($name, $size = 20, $class = '')
 /**
  * A small coloured drawing of a peripheral device (monitor, headphones, keyboard
  * or mouse), the same drawings the games use (assets/js/icons.js). Used for the
- * floating tiles around the robot on the landing page. Decorative only.
+ * icons floating around the robot on the landing page. Decorative only.
+ * $outline: the colour of the outlines (light ones show up on a dark background).
  */
-function device_icon_svg($name, $size = 48)
+function device_icon_svg($name, $size = 48, $outline = '#1d2340')
 {
-    $ink = '#1d2340';
+    $ink = $outline;
     $dark = '#3b4263';
     $mid = '#6b7190';
     $light = '#d9dce8';

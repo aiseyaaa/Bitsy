@@ -363,7 +363,19 @@ body.is-dragging-part, body.is-dragging-part * { user-select: none; -webkit-user
 .g3-help { position: absolute; bottom: 10px; left: 12px; pointer-events: none; font-size: 13px; font-weight: 700; color: var(--ink-2); background: rgba(255, 255, 255, .85); border-radius: 8px; padding: 4px 10px; }
 .g3-side { position: relative; min-height: 330px; }
 .g3-panel { position: absolute; inset: 0; background: #fff; border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: var(--pop); padding: 20px; overflow: auto; }
-.g3-step { display: inline-block; background: var(--game); color: #fff; font-weight: 800; font-size: 14px; border: 2px solid var(--ink); border-radius: 999px; padding: 3px 12px; margin-bottom: 10px; }
+/* The step box at the top of the side panel: big and easy to spot. Orange while building, teal while
+   troubleshooting, green with a tick once the build works. It pops when the step changes. */
+.g3-step { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 10px 16px 10px 10px; border-radius: 16px; color: #fff;
+  background: linear-gradient(135deg, #ff9a5c, var(--accent)); box-shadow: 0 8px 20px rgba(255, 122, 69, .35), inset 0 1px 0 rgba(255, 255, 255, .4); }
+.g3-step.is-trouble { background: linear-gradient(135deg, #3fcbb4, #1f8f7e); box-shadow: 0 8px 20px rgba(43, 181, 160, .38), inset 0 1px 0 rgba(255, 255, 255, .4); }
+.g3-step.is-done { background: linear-gradient(135deg, #44c98d, var(--green)); box-shadow: 0 8px 20px rgba(46, 158, 107, .38), inset 0 1px 0 rgba(255, 255, 255, .4); }
+.g3-step-ico { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: rgba(255, 255, 255, .24); }
+.g3-step-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; line-height: 1.15; }
+.g3-step-txt small { font-size: 12.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .92; }
+.g3-step-txt b { font-size: 20px; font-weight: 900; }
+.g3-step-txt em { font-style: normal; font-size: 15.5px; font-weight: 800; opacity: .95; }
+.g3-step.is-new { animation: stepPop .55s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes stepPop { from { opacity: .2; transform: scale(.86); } 60% { transform: scale(1.04); } }
 .g3-instr { color: var(--ink-2); font-size: 16px; }
 .g3-tray { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
 .tray-btn { font: inherit; width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 2px solid var(--ink); border-radius: 12px; background: #fff; padding: 6px 10px; cursor: pointer; color: var(--ink); }
@@ -597,22 +609,17 @@ body.page-home { background-image: url("../img/bg-doodles-light.svg"), linear-gr
 .hero-art { position: relative; min-height: 400px; display: grid; place-items: center; }
 .hero-art .orb { position: absolute; width: min(380px, 80vw); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8ee, #ffd9bd 72%); box-shadow: 0 0 0 14px rgba(255, 255, 255, .05), 0 30px 80px rgba(255, 122, 69, .35); }
 .hero-art .mascot { position: relative; filter: drop-shadow(0 14px 18px rgba(18, 23, 46, .35)); animation: bob 3.6s ease-in-out infinite; }
-/* Peripheral devices floating round the robot: a white tile with a coloured drawing and the device's name. */
-.hero-art .chip { position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 9px 7px; border-radius: 20px;
-  background: #fff; color: var(--ink-deep); box-shadow: var(--sh2), 0 0 0 5px rgba(255, 255, 255, .07); transform: rotate(var(--r, 0deg)); animation: chipFloat 4.2s ease-in-out infinite; }
-.hero-art .chip b { font-size: 12px; font-weight: 800; letter-spacing: .02em; line-height: 1; }
-.dev-tile { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 14px; background: var(--tile, #eef0f6); }
-.dev-tile .dev-ico { width: 50px; height: 50px; }
-.chip-1 { top: 5%; left: 5%; --r: -8deg; --tile: #e1efff; }
-.chip-2 { top: 15%; right: 1%; --r: 7deg; --tile: #ffe8dc; animation-delay: -1.2s !important; }
-.chip-3 { bottom: 15%; left: -1%; --r: 6deg; --tile: #d9f4ed; animation-delay: -2.1s !important; }
-.chip-4 { bottom: 3%; right: 9%; --r: -6deg; --tile: #fff2cf; animation-delay: -3s !important; }
+/* Peripheral devices floating round the robot: just the drawings, no frame and no names. */
+.hero-art .chip { position: absolute; z-index: 1; display: block; line-height: 0; transform: rotate(var(--r, 0deg)); animation: chipFloat 4.2s ease-in-out infinite;
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .38)); }
+.hero-art .chip .dev-ico { width: 84px; height: 84px; }
+.chip-1 { top: 5%; left: 6%; --r: -10deg; }
+.chip-2 { top: 14%; right: 3%; --r: 9deg; animation-delay: -1.2s !important; }
+.chip-3 { bottom: 15%; left: 1%; --r: 7deg; animation-delay: -2.1s !important; }
+.chip-4 { bottom: 4%; right: 10%; --r: -8deg; animation-delay: -3s !important; }
 @keyframes chipFloat { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(calc(var(--r, 0deg) * -.3)); } }
 @media (max-width: 760px) {
-  .hero-art .chip { padding: 6px 7px 5px; border-radius: 16px; gap: 4px; }
-  .hero-art .chip b { font-size: 11px; }
-  .dev-tile { width: 48px; height: 48px; border-radius: 11px; }
-  .dev-tile .dev-ico { width: 38px; height: 38px; }
+  .hero-art .chip .dev-ico { width: 62px; height: 62px; }
 }
 @keyframes float { 50% { transform: translateY(-8px); } }
 .hero-bubble { display: none; }

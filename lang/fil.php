@@ -756,10 +756,6 @@ return [
     ':n in a row!' => ':n sunod-sunod!',
     'Badge unlocked!' => 'May bago kang badge!',
 
-    // Landing page: the peripheral devices floating round the robot (device names stay in English, as in the games)
-    'Monitor' => 'Monitor',
-    'Headphones' => 'Headphones',
-
     // End of a level: the short band before the progress report (assets/js/common.js)
     'Level complete!' => 'Tapos na ang level!',
     'Level finished' => 'Natapos mo ang level',

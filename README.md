@@ -140,10 +140,12 @@ current schema for new installs; the migrations bring an **existing** database u
   row that gets hotter at 5 and 10 and breaks apart on a miss. Points come only from answers that count for the
   score (first try) and add up to the level score: 100 points for a perfect level.
 * A green glow round the edge of the screen for a right answer and a red one for a wrong answer; new questions slide in.
-* In Build-a-PC, when the computer starts after a good build, a **"Build complete!"** stamp pops up over the 3D view
-  with a chime, sparkles and confetti, the "Step 1" tag gets a green tick, and a **NEXT: TROUBLESHOOTING** button
-  flashes at the bottom of the scene (and in the side panel) until the player clicks it. The "Next problem" button
-  flashes the same way after each fix.
+* In Build-a-PC, a big coloured **step box** at the top of the side panel says where the player is ("Step 1 of 2 ·
+  Build", then "Step 2 of 2 · Troubleshoot · Problem 1 of 2") and pops each time it changes. When the computer starts
+  after a good build, a **"Build complete!"** stamp pops up over the 3D view with a chime, sparkles and confetti, the
+  step box turns green with a tick, and then a **NEXT: TROUBLESHOOTING** button flashes at the bottom of the 3D view
+  until the player clicks it (it is the only way on, so nothing else competes with it). The "Next problem" button in
+  the side panel flashes the same way after each fix.
 * At the end of a level a band sweeps across the screen for about a second and a half: **"Level complete!"** in gold
   with Bitsy hopping beside it and a few sparkles, or a calmer teal "Level finished" below the pass mark. A click
   or any key skips it.

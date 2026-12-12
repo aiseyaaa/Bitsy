@@ -1040,6 +1040,8 @@ function main() {
       return;
     }
     st.phase = 'booting';
+    const sr = stage.getBoundingClientRect();
+    if (sr.top < 0 || sr.bottom > window.innerHeight) stage.scrollIntoView({ behavior: 'smooth', block: 'center' });   // watch it start
     B.sfx('powerUp');   // the fan spins up, then one short beep: the start-up check passed
     st.pcOn = true;
     ledMat.emissive.setHex(0x22dd66);
@@ -1102,6 +1104,7 @@ function main() {
       ]);
       stage.appendChild(nextCta);
       stage.classList.add('has-next');   // the controls hint steps aside for the button
+      nextCta.focus({ preventScroll: true });
     }, 1500);
   }
 
@@ -1188,7 +1191,28 @@ function main() {
       m.foot ? el('p', { class: 'small', text: m.foot }) : null
     ]);
   }
-  function stepPill(text, done) { return el('p', { class: 'g3-step' + (done ? ' is-done' : ''), text: text }); }
+  /*
+   * The step box at the top of the side panel: an icon, "Step 2 of 2" in small
+   * capitals, and the rest of the step's name in big letters. It pops when the
+   * step changes, and turns green with a tick once the build works.
+   */
+  let lastStep = '';
+  const STEP_ICO = {
+    build: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    trouble: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    done: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+  function stepPill(text, done, kind) {
+    const parts = String(text).split(' · ');
+    const head = parts.length > 1 ? parts.shift() : '';
+    const fresh = text !== lastStep;
+    lastStep = text;
+    return el('div', { class: 'g3-step is-' + (kind || 'build') + (done ? ' is-done' : '') + (fresh ? ' is-new' : '') }, [
+      el('span', { class: 'g3-step-ico', html: STEP_ICO[done ? 'done' : (kind || 'build')] }),
+      el('span', { class: 'g3-step-txt' }, [head ? el('small', { text: head }) : null, el('b', { text: parts.shift() }),
+        parts.length ? el('em', { text: parts.join(' · ') }) : null])
+    ]);
+  }
 
   function renderPanel() {
     renderPanelBody();
@@ -1199,7 +1223,7 @@ function main() {
     panel.innerHTML = '';
     const total = scenarios.length ? 2 : 1;
     if (st.phase === 'build' || st.phase === 'booting' || st.phase === 'booted') {
-      panel.appendChild(stepPill(T('Step 1 of :total · Build', { total: total }), st.phase === 'booted'));
+      panel.appendChild(stepPill(T('Step 1 of :total · Build', { total: total }), st.phase === 'booted', 'build'));
       panel.appendChild(el('h2', { text: L.title }));
       if (st.phase === 'build') {
         const mb0 = msgBox();
@@ -1262,18 +1286,14 @@ function main() {
       }
       if (st.phase === 'booted') {
         panel.appendChild(el('p', { class: 'small muted', text: T('Build mistakes found by the Power On test:') + ' ' + st.buildMistakes }));
-        panel.appendChild(el('button', {
-          type: 'button', class: 'btn btn-lg btn-block g3-next-flash',
-          text: scenarios.length ? T('Next: troubleshooting') : T('Finish level'),
-          onclick: goNext
-        }));
+        // The way on is the flashing button on the 3D view, shown after the "Build complete!" stamp.
       }
       return;
     }
 
     if (st.phase === 'trouble' || st.phase === 'fixed') {
       const sc = scenarios[st.si];
-      panel.appendChild(stepPill(T('Step 2 of 2 · Troubleshoot · Problem :n of :total', { n: st.si + 1, total: scenarios.length })));
+      panel.appendChild(stepPill(T('Step 2 of 2 · Troubleshoot · Problem :n of :total', { n: st.si + 1, total: scenarios.length }), false, 'trouble'));
       panel.appendChild(el('h2', { text: sc.title }));
       const sym = el('div', { class: 'symptom' }, [el('b', { text: T('What happens:') }), document.createTextNode(' ' + sc.symptom)]);
       if (sc.fault_component === 'ram' && st.phase === 'trouble') sym.appendChild(el('p', { class: 'beep', text: T('You hear: beep… beep… beep…') }));

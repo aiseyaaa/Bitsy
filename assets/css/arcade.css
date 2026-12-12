@@ -541,13 +541,11 @@ body.arcade main.wrap { overflow-x: clip; }
 @keyframes arrNudge { 50% { transform: translateX(4px); } }
 
 .g3-stage.has-next .g3-help { opacity: 0; }
-/* The same next step flashes in the side panel, and the finished step gets a tick. */
+/* "Next problem" / "Finish level" flashes in the side panel after each fix. */
 .g3-panel .btn.g3-next-flash { position: relative; overflow: hidden; animation: panelFlash 1.2s ease-in-out infinite; }
 .g3-panel .btn.g3-next-flash::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; pointer-events: none;
   background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .6), transparent); transform: skewX(-20deg); animation: ctaShine 2.4s ease-in-out .9s infinite; }
 @keyframes panelFlash { 50% { box-shadow: 0 0 0 6px rgba(255, 122, 69, .25), 0 0 26px 4px rgba(255, 122, 69, .5); } }
-.g3-step.is-done { background: var(--green); }
-.g3-step.is-done::before { content: "✓ "; }
 
 @media (prefers-reduced-motion: reduce) {
   .g3-stamp, .g3-stamp-ico, .g3-nextcta, .g3-nextcta::after, .g3-nextcta .arr svg, .g3-panel .btn.g3-next-flash, .g3-panel .btn.g3-next-flash::after { animation: none !important; }
