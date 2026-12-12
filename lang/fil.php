@@ -729,4 +729,11 @@ return [
     'C13 power plug' => 'C13 na plug ng power',
     'Wall plug (AC)' => 'Plug sa saksakan (AC)',
     'Rear I/O panel' => 'Rear I/O panel (likod)',
+
+    // Game 3: picking up plugs and parts in the 3D view
+    ' · drag to unplug it' => ' · i-drag para mabunot ito',
+    ' · drag it to a port' => ' · i-drag ito sa isang port',
+    ' · drag to move it' => ' · i-drag para ilipat ito',
+    'You unplugged the :name.' => 'Binunot mo ang :name.',
+    '<b>In the 3D view:</b> grab a loose plug (or the device) and drag it to a port. Drag a plug that is in to pull it out, or a part inside the case to move it.' => '<b>Sa 3D view:</b> hawakan ang nakalawit na plug (o ang device) at i-drag ito sa isang port. I-drag ang nakasaksak na plug para bunutin ito, o ang piyesa sa loob ng kaha para ilipat ito.',
 ];

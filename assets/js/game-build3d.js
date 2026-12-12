@@ -55,7 +55,7 @@ function main() {
    * =================================================================== */
   const {
     C, CASE_POS, CW, CH, CD,
-    SLOTS, LEVELS, VIEWS, KIND, ENDS, HOME, ATTACH, ROUTE, CABLE_LOOK, DEAD, POWER_PATH, REAR_IO, REAR_Z, SCENE
+    SLOTS, LEVELS, VIEWS, KIND, ENDS, HOME, ATTACH, ROUTE, CABLE_LOOK, DEAD, POWER_PATH, REAR_IO, REAR_Z, SCENE, kc
   } = makeLayout({ T, hasKit: !!KIT });
   const L = LEVELS[LV];
 
@@ -75,7 +75,7 @@ function main() {
     buildMistakes: 0, penalized: new Set(), partWrong: {},
     si: 0, fault: null, wrong: 0, hintUsed: false, results: [],
     flash: null,
-    dragging: null, dragFrom: null, dockTab: 'drag'
+    dragging: null, dragFrom: null, dragPulled: false, dockTab: 'drag'
   };
 
   /* =====================================================================
@@ -270,103 +270,199 @@ function main() {
   const staticRotors = rotors.length;
 
 
-  /* ---------- cables ---------- */
-  // reach = how far the plug sticks out of the port (the wire leaves there)
-  function slotEnd(slotId, mode, reach) {
-    const s = SLOTS[slotId];
-    const p = W(s.pos), n = V(s.n), r = reach || 0;
-    const end = p.clone().addScaledVector(n, 0.006);
-    let approach = p.clone().addScaledVector(n, 0.06 + r);
-    if (mode === 'loose') end.addScaledVector(n, 0.022);
-    if (mode === 'unplugged') {
-      end.addScaledVector(n, 0.075).add(new THREE.Vector3(0.01, -0.05, 0));
-      approach = p.clone().addScaledVector(n, 0.11 + r).add(new THREE.Vector3(0, -0.01, 0));
+  /* ---------- cables ----------
+   * Every plug model points its wire end along its own +y (the kit's plugs are built that way, and so are
+   * the simple box plugs used without the kit), and userData.reach says how far the wire end is from the
+   * plug's face. A cable is a tube through fixed points and the wire ends of its plugs; whenever a plug
+   * moves (while it is held, while it slides into a port) the tube is drawn again, so the wire stays on it.
+   */
+  const BOX_PLUG = {   // without the kit: [width, length (along the wire), thickness, colour]
+    monitor: [0.014, 0.02, 0.009, C.ink], keyboard: [0.014, 0.02, 0.009, C.ink], mouse: [0.014, 0.02, 0.009, C.ink],
+    speakers: [0.012, 0.02, 0.009, C.pcb], 'power-cable': [0.03, 0.03, 0.022, 0x15182a],
+    'atx-24pin': [0.016, 0.02, 0.055, C.pale], 'sata-cable': [0.012, 0.016, 0.008, C.red]
+  };
+  function plugModel(slug, type) {
+    if (KIT) {
+      const t = type || PLUG_OF[slug];
+      const p = makePlug(t);
+      p.userData.reach = plugEy(t);
+      return p;
     }
-    return { end, approach, n, exit: end.clone().addScaledVector(n, r), xh: s.plugX };
+    const s = BOX_PLUG[slug] || BOX_PLUG.monitor;
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.BoxGeometry(s[0], s[1], s[2]), mat(s[3]).clone());
+    m.position.y = s[1] / 2;
+    g.add(m);
+    g.userData.reach = s[1];
+    return g;
   }
-  function tube(points, look, slug) {
-    const curve = new THREE.CatmullRomCurve3(points);
-    const geo = new THREE.TubeGeometry(curve, Math.max(30, points.length * 14), look.r, 8, false);
-    const m = new THREE.Mesh(geo, mat(look.color).clone());
-    m.userData.pick = { type: 'part', slug: slug };
-    return m;
-  }
-  function plug(end, n, size, color, slug) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), mat(color).clone());
-    m.position.copy(end).addScaledVector(n, size[2] / 2);
-    m.lookAt(m.position.clone().sub(n));
-    m.userData.pick = { type: 'part', slug: slug };
-    return m;
-  }
-  // the plug at a slot: a kit plug model, or a simple box without the kit
-  function endPlug(slug, slotId, e, size, color) {
-    const p = KIT ? kitPlug(PLUG_OF[slug], e.end, e.n, slug, slotId, e.xh) : plug(e.end, e.n, size, color, slug);
-    p.userData.plugSlot = slotId;
+  // a plug with its face at `at` and its wire end pointing along n (xh: which way its wide side goes)
+  function newPlug(slug, at, n, xh, type, pick) {
+    const p = plugModel(slug, type);
+    p.position.copy(at);
+    p.quaternion.copy(plugQuat(n, xh));
+    p.userData.pick = Object.assign({ type: 'part', slug: slug }, pick || {});
     return p;
   }
-  const reachOf = (slug) => (KIT ? plugEy(PLUG_OF[slug]) : 0);
+  const wireDir = (p) => UP.clone().applyQuaternion(p.quaternion);
+  const wireExit = (p) => p.position.clone().addScaledVector(wireDir(p), p.userData.reach || 0);
+  const reachOf = (slug) => (KIT ? plugEy(PLUG_OF[slug]) : (BOX_PLUG[slug] || BOX_PLUG.monitor)[1]);
+
+  // the points a cable passes as it leaves a plug: straight out of it, then (drop) down towards the desk
+  function leadPoints(q) {
+    const d = wireDir(q.plug), e = wireExit(q.plug);
+    const lead = q.lead === undefined ? 0.045 : q.lead;
+    const pts = [e, e.clone().addScaledVector(d, lead)];
+    if (q.drop) pts.push(e.clone().addScaledVector(d, lead + 0.04).add(new THREE.Vector3(0, -q.drop, 0)));
+    return pts;
+  }
+  // parts: fixed points (Vector3) and plug ends { plug, lead, drop }, in order along the cable
+  function cablePoints(parts) {
+    const pts = [];
+    parts.forEach((q, i) => {
+      if (q.isVector3) { pts.push(q); return; }
+      const lp = leadPoints(q);
+      pts.push.apply(pts, i === 0 ? lp : lp.reverse());
+    });
+    const out = [];
+    pts.forEach(p => { if (!out.length || out[out.length - 1].distanceToSquared(p) > 1e-6) out.push(p); });
+    if (out.length < 2) out.push(out[0].clone().add(new THREE.Vector3(0, 0.001, 0)));
+    return out;
+  }
+  function tubeGeo(pts, r) {
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(30, pts.length * 12), r, 8, false);
+  }
+  // pick: extra pick data (a loose cable can be grabbed by its wire as well as its plug)
+  function cable(slug, parts, look, pick) {
+    look = look || CABLE_LOOK[slug];
+    const m = new THREE.Mesh(tubeGeo(cablePoints(parts), look.r), mat(look.color).clone());
+    m.userData.pick = Object.assign({ type: 'part', slug: slug }, pick);
+    m.userData.wire = true;
+    m.userData.refresh = () => { m.geometry.dispose(); m.geometry = tubeGeo(cablePoints(parts), look.r); };
+    parts.forEach(q => { if (q.plug) q.plug.userData.cable = m; });
+    return m;
+  }
   function faultMode(slug) {
     if (!st.fault || st.fault.slug !== slug) return null;
     return st.fault.type === 'switched_off' ? null : st.fault.type;
   }
 
+  // the plug in a slot. loose: half out; unplugged: hanging just below the port
+  function slotPlug(slug, slotId, mode) {
+    const s = SLOTS[slotId], n = V(s.n);
+    const at = W(s.pos).addScaledVector(n, 0.006);
+    let dir = n;
+    if (mode === 'loose') at.addScaledVector(n, 0.022);
+    if (mode === 'unplugged') {
+      at.addScaledVector(n, 0.07).add(new THREE.Vector3(0.01, -0.06, 0));
+      dir = n.clone().add(new THREE.Vector3(0, 0.7, 0)).normalize();
+    }
+    const p = newPlug(slug, at, dir, s.plugX, null, { plugSlot: slotId });
+    p.userData.plugSlot = slotId;
+    return p;
+  }
+  // cables plugged in at the back fall towards the desk soon after leaving the port, so they do not hide the other ports
+  const slotEndPart = (plug, slotId) => ({ plug: plug, drop: SLOTS[slotId].view === 'back' ? 0.07 : 0 });
+
+  /* Where the far (fixed) end of each cable is: the device, the plug in the power strip, or the plug in the PSU.
+     grp gets any plug that end needs. */
+  function cableHead(slug, grp) {
+    if (KIND[slug] === 'device') {
+      const start = V(HOME[slug]).add(V(ATTACH[slug]));
+      if (KIT && slug === 'monitor') {          // the monitor's cable starts from the HDMI plug in its back
+        const p = newPlug(slug, start, new THREE.Vector3(0, 0, -1), null, 'hdmi1');
+        grp.add(p);
+        return [{ plug: p }];
+      }
+      return [start];
+    }
+    if (slug === 'power-cable' || slug === 'atx-24pin') {
+      if (KIT && SCENE.from[slug]) {
+        const [type, pos, n, space] = SCENE.from[slug];
+        const p = newPlug(slug, space === 'case' ? W(pos) : V(pos), V(n), null, type);
+        grp.add(p);
+        return [{ plug: p, lead: 0.012 }];
+      }
+      return [slug === 'power-cable' ? V(POWER_PATH[slug][0]) : W(POWER_PATH[slug][0])];
+    }
+    return [];
+  }
+
+  /* Where a cable lies before it is plugged in (build phase): its plug rests on the desk (or hangs from the PSU). */
+  const REST = {
+    monitor: [0.19, 0.761, -0.25], keyboard: [0.2, 0.759, -0.12], mouse: [0.35, 0.759, -0.03],
+    speakers: [-0.36, 0.759, -0.3], 'power-cable': [0.36, 0.763, -0.36]
+  };
+  function restObjects(slug) {
+    const grp = new THREE.Group();
+    const head = cableHead(slug, grp);
+    let rest;
+    if (REST[slug]) {
+      const at = V(REST[slug]);
+      const to = (head[0].isVector3 ? head[0] : head[0].plug.position).clone().sub(at);
+      to.y = 0;
+      to.normalize();
+      rest = newPlug(slug, at, to, new THREE.Vector3().crossVectors(to, UP), null, { loose: true });   // lying flat
+      const h = head[head.length - 1], hp = h.isVector3 ? h : wireExit(h.plug);
+      const mid = hp.clone().lerp(at, 0.5);
+      mid.y = 0.755 + CABLE_LOOK[slug].r;
+      grp.add(rest);
+      grp.add(cable(slug, head.concat([mid, { plug: rest, lead: 0.03 }]), null, { loose: true }));
+    } else if (slug === 'atx-24pin' && KIT && placements['psu-bay'] === 'psu') {
+      rest = newPlug(slug, W(kc(0.35, 0.55, -1.6)), UP, null, null, { loose: true });                    // hanging from the PSU
+      grp.add(rest);
+      grp.add(cable(slug, head.concat([W(kc(0.25, 1.3, -1.2)), { plug: rest, lead: 0.03 }]), null, { loose: true }));
+    } else {
+      return null;
+    }
+    return grp;
+  }
+
   function deviceCable(slug, slotId) {
     const mode = faultMode(slug);
-    const e = slotEnd(slotId, mode === 'missing' ? 'unplugged' : mode, reachOf(slug));
-    let start = V(HOME[slug]).add(V(ATTACH[slug]));
     const grp = new THREE.Group();
-    if (KIT && slug === 'monitor') {          // the HDMI plug in the back of the monitor
-      const back = new THREE.Vector3(0, 0, -1);
-      grp.add(kitPlug('hdmi1', start, back, slug));
-      start = plugExit('hdmi1', start, back);
-    }
-    const pts = [start].concat(ROUTE[slug].map(V), [e.approach, e.exit]);
-    grp.add(tube(pts, CABLE_LOOK[slug], slug));
-    grp.add(endPlug(slug, slotId, e, [0.014, 0.009, 0.02], slug === 'speakers' ? C.pcb : C.ink));
+    const head = cableHead(slug, grp);
+    const end = slotPlug(slug, slotId, mode === 'missing' ? 'unplugged' : mode);
+    grp.add(end);
+    grp.add(cable(slug, head.concat(ROUTE[slug].map(V), [slotEndPart(end, slotId)])));
     return grp;
   }
 
   /* The monitor's own power cord, from its AC inlet to the power strip (kit scene only). */
   function monitorCord() {
     const grp = new THREE.Group();
-    const back = new THREE.Vector3(0, 0, -1);
     const inlet = V(HOME.monitor).add(new THREE.Vector3(0.09, 0.145, 0.0058));
     const at = new THREE.Vector3(SCENE.monitorOutlet, SCENE.stripTop, SCENE.strip[2]);
-    grp.add(kitPlug('ac', inlet, back, 'monitor'));
-    grp.add(kitPlug('wall', at, UP, 'monitor'));
-    const a = plugExit('ac', inlet, back), b = plugExit('wall', at, UP);
-    const pts = [a, a.clone().add(new THREE.Vector3(0.003, -0.04, -0.03)), new THREE.Vector3(at.x - 0.01, 0.8, at.z + 0.03), b.clone().add(new THREE.Vector3(0, 0.02, 0.004)), b];
-    grp.add(tube(pts, CABLE_LOOK['power-cable'], 'monitor'));
+    const a = newPlug('monitor', inlet, new THREE.Vector3(0, 0, -1), null, 'ac');
+    const b = newPlug('monitor', at, UP, null, 'wall');
+    grp.add(a, b);
+    grp.add(cable('monitor', [{ plug: a, lead: 0.03 }, new THREE.Vector3(at.x - 0.005, 0.8, at.z + 0.035), { plug: b, lead: 0.02 }], CABLE_LOOK['power-cable']));
     return grp;
   }
 
   function cableObject(slug, slotIds) {
     const mode = faultMode(slug);
-    const look = CABLE_LOOK[slug];
     const grp = new THREE.Group();
-    const reach = reachOf(slug);
     if (slug === 'sata-cable') {
-      const ends = slotIds.map((id, i) => slotEnd(id, mode === 'unplugged' && i === 0 ? 'unplugged' : (mode === 'loose' && i === 0 ? 'loose' : null), reach));
-      let pts;
-      if (ends.length >= 2) {
-        const mid = ends[0].approach.clone().add(ends[1].approach).multiplyScalar(0.5).add(new THREE.Vector3(0.04, 0, 0));
-        pts = [ends[0].exit, ends[0].approach, mid, ends[1].approach, ends[1].exit];
-      } else {
-        const a = ends[0];
-        pts = [a.exit, a.approach, a.approach.clone().add(new THREE.Vector3(0.03, -0.05, 0.03)), a.approach.clone().add(new THREE.Vector3(0.05, -0.08, 0.06))];
+      const plugs = slotIds.map((id, i) => slotPlug(slug, id, i === 0 && (mode === 'unplugged' || mode === 'loose') ? mode : null));
+      plugs.forEach(p => grp.add(p));
+      if (plugs.length >= 2) {
+        const mid = wireExit(plugs[0]).lerp(wireExit(plugs[1]), 0.5).add(new THREE.Vector3(0.05, 0, 0));
+        grp.add(cable(slug, [slotEndPart(plugs[0], slotIds[0]), mid, slotEndPart(plugs[1], slotIds[1])]));
+      } else if (st.dragging !== slug) {
+        // only one end is in: the other end hangs loose below it and can be picked up
+        const e = wireExit(plugs[0]);
+        const loose = newPlug(slug, e.clone().add(new THREE.Vector3(0.03, -0.1, 0.04)), UP, null, null, { loose: true });
+        grp.add(loose);
+        grp.add(cable(slug, [slotEndPart(plugs[0], slotIds[0]), e.clone().add(new THREE.Vector3(0.06, -0.03, 0.03)), { plug: loose, lead: 0.03 }]));
       }
-      grp.add(tube(pts, look, slug));
-      ends.forEach((e, i) => grp.add(endPlug(slug, slotIds[i], e, [0.012, 0.008, 0.016], C.red)));
       return grp;
     }
-    const e = slotEnd(slotIds[0], mode === 'missing' ? 'unplugged' : mode, reach);
-    const path = slug === 'power-cable' ? POWER_PATH[slug].map(V) : POWER_PATH[slug].map(W);
-    grp.add(tube(path.concat([e.approach, e.exit]), look, slug));
-    grp.add(slug === 'power-cable' ? endPlug(slug, slotIds[0], e, [0.03, 0.022, 0.03], 0x15182a) : endPlug(slug, slotIds[0], e, [0.016, 0.055, 0.02], C.pale));
-    if (KIT && SCENE.from[slug]) {            // the other end: in the power strip, or in the PSU's 24-pin socket
-      const [type, pos, n, space] = SCENE.from[slug];
-      grp.add(kitPlug(type, space === 'case' ? W(pos) : V(pos), V(n), slug));
-    }
+    const head = cableHead(slug, grp);
+    const end = slotPlug(slug, slotIds[0], mode === 'missing' ? 'unplugged' : mode);
+    grp.add(end);
+    const path = POWER_PATH[slug].slice(1).map(slug === 'power-cable' ? V : W);
+    grp.add(cable(slug, head.concat(path, [slotEndPart(end, slotIds[0])])));
     return grp;
   }
 
@@ -403,7 +499,8 @@ function main() {
   }
   const isPlugged = (slug) => KIND[slug] === 'device' || KIND[slug] === 'cable';
   // slide the new part (or the cable's plug) from `from` to a point just over the slot, then into it, then a small pop
-  function seatAnim(slug, slotId, from) {
+  // from / fromQ: where the held ghost was and how it was turned, so the part carries on from there
+  function seatAnim(slug, slotId, from, fromQ) {
     if (REDUCE) { clickSound(); return; }
     const n = V(SLOTS[slotId].n), plugged = isPlugged(slug), pull = plugged ? 0.04 : 0.07;
     const objs = [];
@@ -416,8 +513,23 @@ function main() {
       const b = c.clone().addScaledVector(n, pull);
       const a = from ? from.clone() : c.clone().addScaledVector(n, pull * 1.8);
       o.position.copy(a);
-      tweens.push({ kind: 'seat', o: o, a: a, b: b, c: c, s0: o.scale.clone(), t0: performance.now(), clicked: false });
+      const q1 = o.quaternion.clone(), q0 = from && fromQ ? fromQ.clone() : null;
+      if (q0) o.quaternion.copy(q0);
+      tweens.push({ kind: 'seat', o: o, a: a, b: b, c: c, q0: q0, q1: q1, s0: o.scale.clone(), t0: performance.now(), clicked: false });
     });
+  }
+  // a dropped cable that did not go into a port falls back to where it was lying
+  function returnAnim(slug, from, fromQ) {
+    if (REDUCE || !from) return;
+    (partObjs[slug] || []).forEach(o => o.traverse(c => {
+      if (!c.userData.pick || !c.userData.pick.loose || c.userData.wire) return;
+      const to = c.position.clone();
+      const b = from.clone().lerp(to, 0.5).add(new THREE.Vector3(0, 0.04, 0));
+      const q1 = c.quaternion.clone(), q0 = fromQ ? fromQ.clone() : null;
+      c.position.copy(from);
+      if (q0) c.quaternion.copy(q0);
+      tweens.push({ kind: 'seat', o: c, a: from.clone(), b: b, c: to, q0: q0, q1: q1, s0: c.scale.clone(), t0: performance.now(), clicked: true, noPop: true });
+    }));
   }
   // take the objects out of the scene's part group and float them away while they fade
   function liftOut(objs, dir) {
@@ -437,15 +549,23 @@ function main() {
     for (let i = tweens.length - 1; i >= 0; i--) {
       const w = tweens[i], o = w.o, t = (now - w.t0) / 1000;
       if (w.kind === 'seat') {
-        if (t < 0.2) { const k = t / 0.2; o.position.lerpVectors(w.a, w.b, 1 - (1 - k) * (1 - k)); }
-        else if (t < 0.42) { const k = (t - 0.2) / 0.22; o.position.lerpVectors(w.b, w.c, k * k); }
-        else {
+        if (t < 0.2) {                       // to just in front of the port, turning to line up with it
+          const k = t / 0.2, e = 1 - (1 - k) * (1 - k);
+          o.position.lerpVectors(w.a, w.b, e);
+          if (w.q0) o.quaternion.slerpQuaternions(w.q0, w.q1, e);
+        } else if (t < 0.42) {               // then straight in along the port
+          const k = (t - 0.2) / 0.22;
+          o.position.lerpVectors(w.b, w.c, k * k);
+          if (w.q0) o.quaternion.copy(w.q1);
+        } else {
           o.position.copy(w.c);
+          if (w.q0) o.quaternion.copy(w.q1);
           if (!w.clicked) { w.clicked = true; clickSound(); }
-          const k = Math.min(1, (t - 0.42) / 0.18);
+          const k = w.noPop ? 1 : Math.min(1, (t - 0.42) / 0.18);
           o.scale.copy(w.s0).multiplyScalar(1 + 0.05 * Math.sin(k * Math.PI));
           if (k >= 1) { o.scale.copy(w.s0); tweens.splice(i, 1); }
         }
+        if (o.userData.cable) o.userData.cable.userData.refresh();     // the wire stays on the moving plug
       } else {
         const k = Math.min(1, t / 0.35);
         o.position.lerpVectors(w.a, w.b, 1 - (1 - k) * (1 - k));
@@ -468,6 +588,15 @@ function main() {
   function slotsOf(slug) { return Object.keys(placements).filter(id => placements[id] === slug); }
   function placedSlugs() { return Array.from(new Set(Object.values(placements))); }
 
+  function deviceBody(slug, objs, pick) {
+    const g = makePart(slug);
+    g.position.copy(V(HOME[slug]));
+    if (pick) g.userData.pick = Object.assign({ type: 'part', slug: slug }, pick);
+    dyn.add(g); objs.push(g);
+    if (KIT && slug === 'monitor') { const cord = monitorCord(); dyn.add(cord); objs.push(cord); }
+    return g;
+  }
+
   function sync() {
     for (let i = tweens.length - 1; i >= 0; i--) if (tweens[i].kind === 'seat') tweens.splice(i, 1);
     clearGroup(dyn);
@@ -477,17 +606,12 @@ function main() {
       const ids = slotsOf(slug);
       const mode = faultMode(slug);
       const objs = [];
+      const held = st.dragging === slug;          // while a cable is held, the drag ghost draws it
       if (KIND[slug] === 'device') {
-        if (mode !== 'missing') {
-          const g = makePart(slug);
-          g.position.copy(V(HOME[slug]));
-          dyn.add(g); objs.push(g);
-          if (KIT && slug === 'monitor') { const cord = monitorCord(); dyn.add(cord); objs.push(cord); }
-        }
-        const cab = deviceCable(slug, ids[0]);
-        dyn.add(cab); objs.push(cab);
+        if (mode !== 'missing') deviceBody(slug, objs);
+        if (!held) { const cab = deviceCable(slug, ids[0]); dyn.add(cab); objs.push(cab); }
       } else if (KIND[slug] === 'cable') {
-        if (mode !== 'missing') {
+        if (mode !== 'missing' && !held) {
           const cab = cableObject(slug, ids);
           dyn.add(cab); objs.push(cab);
         }
@@ -504,6 +628,14 @@ function main() {
         g.traverse(o => { if (o.userData.spin) rotors.push(o); });      // kit fans
         dyn.add(g); objs.push(g);
       }
+      partObjs[slug] = objs;
+    });
+    // not plugged in yet: the devices stand on the desk and their cables lie loose, ready to be picked up
+    if (st.phase === 'build') L.tray.forEach(slug => {
+      if (!isPlugged(slug) || endsPlaced(slug) > 0) return;
+      const objs = [];
+      if (KIND[slug] === 'device') deviceBody(slug, objs, { unplaced: true });
+      if (st.dragging !== slug) { const r = restObjects(slug); if (r) { dyn.add(r); objs.push(r); } }
       partObjs[slug] = objs;
     });
     rgbMats.length = 0;
@@ -615,7 +747,16 @@ function main() {
       ? T(' · drop the :name here', { name: nameOf(holding) })
       : T(' · put the :name here', { name: nameOf(holding) })) : '');
     if (p.type === 'case') return st.view === 'desk' ? (L.main === 'back' ? T('System unit · click to look at the back') : T('System unit · click to look inside')) : (p.sub ? T(p.sub) : '');
-    if (p.type === 'part') return nameOf(p.slug) + (p.sub ? ' · ' + T(p.sub) : '') + (st.phase === 'trouble' ? T(' · click if this is the problem') : '');
+    if (p.type === 'part') {
+      let hint = '';
+      if (st.phase === 'trouble') hint = T(' · click if this is the problem');
+      else if (st.phase === 'build' && !holding && liftable(p)) {       // the same rule the pointer uses to pick it up
+        if (p.plugSlot) hint = T(' · drag to unplug it');
+        else if (p.loose || p.unplaced) hint = T(' · drag it to a port');
+        else hint = T(' · drag to move it');
+      }
+      return nameOf(p.slug) + (p.sub ? ' · ' + T(p.sub) : '') + hint;
+    }
     return '';
   }
   function setHover(p, x, y) {
@@ -629,7 +770,7 @@ function main() {
       if (p && p.type === 'part' && (st.phase === 'trouble' || st.phase === 'build')) glow(p.slug, C.teal, 0.35);
     }
     const text = labelFor(p);
-    canvas.style.cursor = text ? 'pointer' : 'grab';
+    canvas.style.cursor = liftable(p) ? 'grab' : (text ? 'pointer' : 'grab');
     if (text) {
       tip.hidden = false;
       tip.textContent = text;
@@ -658,26 +799,40 @@ function main() {
   let down = null;
   canvas.style.touchAction = 'none';
   // a part inside the case that the player may pick up and drag to another slot
+  // What the player may pick up and drag in the 3D view (build phase):
+  //   a plug that is in a port (pulls it out), a cable or device that is not plugged in yet, or a part inside the case
   function liftable(p) {
-    return p && p.type === 'part' && st.phase === 'build' && !st.selected && !locked.has(p.slug) && !isPlugged(p.slug) && endsPlaced(p.slug) > 0;
+    if (!p || p.type !== 'part' || st.phase !== 'build' || st.selected || locked.has(p.slug)) return false;
+    if (p.plugSlot) return placements[p.plugSlot] === p.slug;
+    if (p.loose || p.unplaced) return endsPlaced(p.slug) < need(p.slug);
+    return !isPlugged(p.slug) && endsPlaced(p.slug) > 0;
+  }
+  // where the picked thing is now, so the drag starts from there
+  function grabPoint(p) {
+    if (p.plugSlot) return W(SLOTS[p.plugSlot].pos).addScaledVector(V(SLOTS[p.plugSlot].n), 0.006);
+    let at = null;
+    (partObjs[p.slug] || []).forEach(o => o.traverse(c => { if (!at && c.userData.pick && c.userData.pick.loose && !c.userData.wire) at = c.position.clone(); }));
+    if (at) return at;
+    const objs = partObjs[p.slug] || [];
+    return objs[0] ? objs[0].getWorldPosition(new THREE.Vector3()) : null;
   }
   canvas.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const p = pickAt(e.clientX, e.clientY);
-    down = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, moved: false, id: e.pointerId, part: liftable(p) ? p.slug : null, drag: false };
+    down = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, moved: false, id: e.pointerId, part: liftable(p) ? p : null, drag: false };
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
   });
   canvas.addEventListener('pointermove', e => {
     if (down && down.id === e.pointerId) {
       const dx = e.clientX - down.x, dy = e.clientY - down.y;
       if (Math.abs(dx) + Math.abs(dy) > 6) down.moved = true;
-      if (down.moved && down.part && !down.drag) {          // pick the part up out of its slot
-        const slug = down.part, objs = partObjs[slug] || [];
-        const at = objs[0] ? objs[0].getWorldPosition(new THREE.Vector3()) : null;
-        const from = slotsOf(slug)[0];
+      if (down.moved && down.part && !down.drag) {          // pick it up
+        const p = down.part, slug = p.slug, at = grabPoint(p);
+        let from = null;
         down.drag = true;
-        removePart(slug, { quiet: true, keep: slug });
-        dragStart(slug, at, from);
+        if (p.plugSlot) removeEnd(slug, p.plugSlot);                                      // pull the plug out of its port
+        else if (!p.loose && !p.unplaced) { from = slotsOf(slug)[0]; removePart(slug, { quiet: true, keep: slug }); }
+        dragStart(slug, at, from, !!p.plugSlot);
       }
       if (down.drag) { dragMove(e.clientX, e.clientY); return; }
       if (down.moved) {
@@ -721,6 +876,8 @@ function main() {
           say('info', T('Click one of the glowing boxes to put the :name there.', { name: nameOf(st.selected) }));
         } else if (locked.has(p.slug)) {
           say('info', T('The :name is already installed for you in this level.', { name: nameOf(p.slug) }));
+        } else if (!p.plugSlot && endsPlaced(p.slug) < need(p.slug)) {
+          selectPart(p.slug);                     // a device or cable that is not plugged in yet: choose it
         } else {
           st.removeAsk = p.slug;
           renderPanel();
@@ -756,13 +913,13 @@ function main() {
     renderPanel();
   }
 
-  function place(slug, slotId, from) {
+  function place(slug, slotId, from, fromQ) {
     if (!slotOpen(slotId)) return;
     placements[slotId] = slug;
     const left = need(slug) - endsPlaced(slug);
     if (left <= 0) st.selected = null;
     sync();
-    seatAnim(slug, slotId, from);
+    seatAnim(slug, slotId, from, fromQ);
     B.sparkle(canvas);   // a little spark when a part goes in
     say('info', T('You put the :name in the :place.', { name: nameOf(slug), place: SLOTS[slotId].label }) +
       (left > 0 ? ' ' + T('Now connect the other end.') : ''));
@@ -785,9 +942,23 @@ function main() {
     }
     st.removeAsk = null;
     const now = placedSlugs();
-    before.forEach(s => { if (now.indexOf(s) === -1 && s !== opts.keep) liftOut(partObjs[s] || [], dirs[s]); });
+    before.forEach(s => { if (now.indexOf(s) === -1 && s !== opts.keep && !isPlugged(s)) liftOut(partObjs[s] || [], dirs[s]); });
     sync();
     if (!opts.quiet) say('info', T('You took out the :name.', { name: nameOf(slug) }));
+  }
+
+  // pull one end of a cable out of its slot (it is about to be dragged somewhere else)
+  function removeEnd(slug, slotId) {
+    if (locked.has(slug) || placements[slotId] !== slug) return;
+    delete placements[slotId];
+    let changed = true;
+    while (changed) {
+      changed = false;
+      Object.keys(placements).forEach(id => {
+        if (!locked.has(placements[id]) && !reqOk(id)) { delete placements[id]; changed = true; }
+      });
+    }
+    st.removeAsk = null;
   }
 
   function powerTest() {
@@ -1079,6 +1250,7 @@ function main() {
         el('li', { html: T('<b>Look around:</b> use the :views buttons. Drag on the 3D view to turn it, scroll to zoom.', { views: viewList }) }),
         el('li', { html: T('<b>Drag and drop:</b> drag a part card from the <b>Drag &amp; drop parts</b> tab onto a glowing box in the 3D view. Drag over :views to change the view while you hold the part.', { views: viewOr }) }),
         el('li', { html: T('<b>Or click:</b> pick the part in the list on the right, then click a glowing box (or choose the place from the list).') }),
+        el('li', { html: T('<b>In the 3D view:</b> grab a loose plug (or the device) and drag it to a port. Drag a plug that is in to pull it out, or a part inside the case to move it.') }),
         el('li', { html: T('<b>Take a part out:</b> click it in the 3D view or in the list, then choose <b>Take it out</b>.') }),
         el('li', { html: T('<b>Power On:</b> the test tells you what is missing, in the wrong place, or loose.') }),
         el('li', { html: T('<b>Troubleshoot:</b> read what goes wrong, then click the part that causes it.') })
@@ -1156,9 +1328,32 @@ function main() {
   const dragPlane = new THREE.Plane(), planeHit = new THREE.Vector3(), camDir = new THREE.Vector3();
   const NO_TURN = new THREE.Quaternion();
   function ghostModel(slug) {
-    if (!isPlugged(slug)) return makePart(slug);
-    if (KIT) return makePlug(PLUG_OF[slug]);
-    return new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.014, 0.03), mat(C.ink).clone());
+    return isPlugged(slug) ? plugModel(slug) : makePart(slug);
+  }
+  // the wire of the held plug: from its device (or the plug in the strip / PSU / the other SATA end) to the hand
+  function ghostCable(slug, gp) {
+    const grp = new THREE.Group();
+    let head = cableHead(slug, grp);
+    const other = slug === 'sata-cable' ? slotsOf(slug)[0] : null;
+    if (other) { const p = slotPlug(slug, other, null); grp.add(p); head = [slotEndPart(p, other)]; }
+    const slack = new THREE.Vector3();
+    const hand = { plug: gp, lead: 0.035 };
+    const parts = head.length ? head.concat([slack, hand]) : [hand, slack];
+    const tube = cable(slug, parts);
+    grp.add(tube);
+    const update = () => {
+      const e = wireExit(gp);
+      if (head.length) {
+        const h = head[head.length - 1];
+        const hp = h.isVector3 ? h : wireExit(h.plug).addScaledVector(wireDir(h.plug), 0.08);
+        slack.copy(hp).lerp(e, 0.5);
+        slack.y = Math.max(0.757, slack.y - 0.03 - 0.12 * hp.distanceTo(e));   // the wire sags, but not through the desk
+      } else {
+        slack.copy(e).add(new THREE.Vector3(0, 0.12, 0));
+      }
+      tube.userData.refresh();
+    };
+    return { grp: grp, tube: tube, update: update };
   }
   function ghostShow(slug, at) {
     ghostHide();
@@ -1167,10 +1362,29 @@ function main() {
     obj.visible = !!at;
     if (at) { obj.position.copy(at); ghost.target.copy(at); }
     fx.add(obj);
+    if (isPlugged(slug)) {
+      if (at) obj.quaternion.copy(heldPlugQuat());
+      ghost.wire = ghostCable(slug, obj);
+      ghost.wire.tube.visible = obj.visible;
+      fx.add(ghost.wire.grp);
+      if (obj.visible) ghost.wire.update();
+    }
   }
   function ghostHide() {
-    if (ghost) { fx.remove(ghost.obj); disposeTree(ghost.obj); ghost = null; }
+    if (ghost) {
+      fx.remove(ghost.obj); disposeTree(ghost.obj);
+      if (ghost.wire) { fx.remove(ghost.wire.grp); disposeTree(ghost.wire.grp); }
+      ghost = null;
+    }
     document.body.classList.remove('g3-ghost');
+  }
+  // a held plug points its face into the scene (the way it will go into a port), tipped down a little,
+  // so it only turns a bit when it reaches a port
+  const heldDir = new THREE.Vector3();
+  function heldPlugQuat() {
+    camera.getWorldDirection(camDir);
+    heldDir.copy(camDir).negate().multiplyScalar(0.75).addScaledVector(UP, 0.65).normalize();
+    return plugQuat(heldDir);
   }
   // over a slot the ghost waits just in front of it; elsewhere it floats under the pointer
   function ghostAim(x, y, slotId) {
@@ -1179,7 +1393,7 @@ function main() {
     if (slotId) {
       const s = SLOTS[slotId], n = V(s.n);
       ghost.target.copy(W(s.pos)).addScaledVector(n, plugged ? 0.04 : 0.07);
-      ghost.quat.copy(plugged && KIT ? plugQuat(n, s.plugX) : NO_TURN);
+      ghost.quat.copy(plugged ? plugQuat(n, s.plugX) : NO_TURN);
     } else {
       const r = canvas.getBoundingClientRect();
       ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
@@ -1188,21 +1402,27 @@ function main() {
       dragPlane.setFromNormalAndCoplanarPoint(camDir, cam.target.clone().lerp(camera.position, 0.3));
       if (!raycaster.ray.intersectPlane(dragPlane, planeHit)) return;
       ghost.target.copy(planeHit);
-      ghost.quat.copy(plugged && KIT ? plugQuat(UP) : NO_TURN);    // a plug hangs from its wire
+      ghost.quat.copy(plugged ? heldPlugQuat() : NO_TURN);
     }
     if (!ghost.obj.visible) { ghost.obj.visible = true; ghost.obj.position.copy(ghost.target); ghost.obj.quaternion.copy(ghost.quat); }
+    if (ghost.wire) ghost.wire.tube.visible = true;
   }
 
-  function dragStart(slug, at, fromSlot) {
+  // fromSlot: a part lifted out of the case goes back there if it is dropped on nothing.
+  // pulled: a plug pulled out of its port stays out (it falls onto the desk) if it is dropped on nothing.
+  function dragStart(slug, at, fromSlot, pulled) {
     if (window.getSelection) window.getSelection().removeAllRanges();
     ghostShow(slug, at);
     st.dragFrom = fromSlot || null;
+    st.dragPulled = !!pulled;
     st.dragging = slug;
+    sync();
     st.selected = null;
     st.removeAsk = null;
     if (st.view === 'desk') setView(L.main);
     stage.classList.add('is-drop-target');
     renderPanelBody();
+    if (at) renderDock();          // picked up in 3D: the dock card shows it is out again (a dock drag keeps its card)
   }
 
   function dragMove(x, y) {
@@ -1211,7 +1431,7 @@ function main() {
     if (vb && vb.dataset.view && vb.dataset.view !== st.view) setView(vb.dataset.view);
     const over = overCanvas(x, y);
     document.body.classList.toggle('g3-ghost', over && !!ghost);   // the 3D ghost takes over from the card
-    if (ghost && !over) ghost.obj.visible = false;
+    if (ghost && !over) { ghost.obj.visible = false; if (ghost.wire) ghost.wire.tube.visible = false; }
     if (over) {
       const p = dropTarget(x, y);
       ghostAim(x, y, p && p.id);
@@ -1230,17 +1450,22 @@ function main() {
   }
 
   function dragEnd(pt) {
-    const slug = st.dragging, back = st.dragFrom;
+    const slug = st.dragging, back = st.dragFrom, pulled = st.dragPulled;
     const from = ghost && ghost.obj.visible ? ghost.obj.position.clone() : null;
+    const fromQ = from ? ghost.obj.quaternion.clone() : null;
     st.dragging = null;
     st.dragFrom = null;
+    st.dragPulled = false;
     ghostHide();
     stage.classList.remove('is-drop-target');
     setHover(null, 0, 0);
     if (!slug) return;
     const p = pt && overCanvas(pt[0], pt[1]) ? dropTarget(pt[0], pt[1]) : null;
-    if (p) { place(slug, p.id, from); return; }
-    if (back && slotOpen(back)) { place(slug, back, from); return; }   // a part picked up in 3D goes back where it was
+    if (p) { place(slug, p.id, from, fromQ); return; }
+    if (back && slotOpen(back)) { place(slug, back, from, fromQ); return; }   // a part picked up in 3D goes back where it was
+    sync();
+    returnAnim(slug, from, fromQ);                                            // an unplugged cable falls back onto the desk
+    if (pulled) { say('info', T('You unplugged the :name.', { name: nameOf(slug) })); return; }
     if (!pt || !overCanvas(pt[0], pt[1])) { renderPanel(); return; }
     say('info', T('Drop the :name on one of the glowing boxes in the 3D view.', { name: nameOf(slug) }));
   }
@@ -1288,6 +1513,7 @@ function main() {
       const k = REDUCE ? 1 : 1 - Math.exp(-dt * 18);
       ghost.obj.position.lerp(ghost.target, k);
       ghost.obj.quaternion.slerp(ghost.quat, k);
+      if (ghost.wire) ghost.wire.update();
     }
     if (tweens.length) runTweens(performance.now());
 

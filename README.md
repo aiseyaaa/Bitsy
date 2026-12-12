@@ -98,6 +98,10 @@ current schema for new installs; the migrations bring an **existing** database u
   While a part is held, its 3D model follows the pointer, the open slots get a yellow outline (green under the
   pointer), and on drop the part slides in and clicks into place. Parts already inside the case can be picked up
   in the 3D view and dragged to another slot (dropped anywhere else, they go back where they were).
+* Cables behave like cables: devices that are not connected yet sit on the desk with their plug lying next to them.
+  Grab the plug (or its wire, or the device) in the 3D view and its cable stretches from the device to your hand.
+  Over a port the plug turns to line up with it, and on drop it pushes straight in along the port with the
+  cable following. Drag a plug that is in to pull it out; drop it on nothing and it falls back onto the desk.
 * Every cable ends in a real plug (HDMI, USB, audio, AC, 24-pin, SATA), the monitor has its own power cord to the
   power strip, the fans spin and the RGB lights cycle while the computer is on, and the lab's network rack blinks.
   Pointing at a part names the bit under the pointer (for example "Motherboard · SATA port").
