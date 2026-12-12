@@ -235,6 +235,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs the same suite and lints every 
 * Bitsy icon and mascot (`assets/img/bitsy-icon.png`, the tab icons, and the robot cut out of it in
   `assets/img/bitsy-robot.png`) — supplied by the project team. The old drawn mascot `assets/img/favicon.svg` is kept
   but no longer used.
+* Background doodles on the landing page and dashboard (`assets/img/bg-doodles-light.svg` and
+  `bg-doodles-dark.svg`, faint outlines of computer parts in one tile that repeats) — drawn for Bitsy.
 * 3D computer models in `assets/js/build3d/pc-kit.js` — the PC Parts 3D Kit supplied for this project,
   ported to an ES module for Three.js r160 (see the notes at the top of that file).
 * 3D models of the other devices and cables in Games 1 and 2 (`assets/js/build3d/item-models.js`) — made for Bitsy

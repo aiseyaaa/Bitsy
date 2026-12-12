@@ -577,6 +577,14 @@ h1, h2, h3 { letter-spacing: -.02em; }
   background: radial-gradient(820px 420px at 82% 18%, rgba(255, 122, 69, .30), transparent 62%),
               radial-gradient(640px 360px at 8% 95%, rgba(43, 181, 160, .22), transparent 60%), var(--ink-deep); }
 .hero-in { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; padding: 76px 20px 92px; max-width: 1240px; margin: 0 auto; }
+/* Background doodles: faint outlines of computer parts (assets/img/bg-doodles-*.svg, one tile that
+   repeats). On the cream part of the landing page they sit behind the cards; on the dark hero they
+   fade out toward the heading so the text stays easy to read. The dashboard uses them too (arcade.css). */
+body.page-home { background-image: url("../img/bg-doodles-light.svg"), linear-gradient(180deg, #fff4e6 0, var(--paper) 360px);
+  background-size: 340px 340px, auto; background-repeat: repeat, no-repeat; }
+.hero > * { position: relative; z-index: 1; }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: url("../img/bg-doodles-dark.svg") 0 0 / 340px 340px;
+  -webkit-mask-image: radial-gradient(120% 90% at 85% 40%, #000 30%, rgba(0, 0, 0, .25) 75%); mask-image: radial-gradient(120% 90% at 85% 40%, #000 30%, rgba(0, 0, 0, .25) 75%); }
 .hero .eyebrow { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); color: #ffd9c7; padding: 6px 14px; border-radius: 999px; letter-spacing: .06em; }
 .hero h1 { font-size: clamp(40px, 5.6vw, 70px); font-weight: 900; line-height: 1.05; margin: 18px 0 18px; }
 .hl { background: linear-gradient(90deg, var(--accent), var(--yellow)); -webkit-background-clip: text; background-clip: text; color: transparent; }
