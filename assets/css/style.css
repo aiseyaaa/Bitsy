@@ -501,7 +501,7 @@ h1, h2, h3 { letter-spacing: -.02em; }
 .topbar { background: var(--ink-deep); border-bottom: 0; box-shadow: 0 1px 0 rgba(255, 255, 255, .06); }
 .topbar-in { padding: 12px 20px; }
 .brand { color: #fff; }
-.brand .mascot { background: #fff3e6; border-radius: 12px; padding: 3px; }
+.brand-logo { display: block; flex: none; width: 40px; height: 40px; }   /* the Bitsy app icon (it has its own rounded tile) */
 .mainnav a:not(.btn) { color: #d8dcf0; }
 .mainnav a:not(.btn):hover { background: rgba(255, 255, 255, .09); color: #fff; }
 .mainnav a.is-active { background: var(--accent); color: var(--ink-deep); }

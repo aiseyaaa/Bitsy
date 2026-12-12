@@ -18,7 +18,9 @@ $nav = function ($key, $href, $label, $icon = '') use ($activeNav) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= h(t($pageTitle)) ?> · <?= h(APP_NAME) ?></title>
-<link rel="icon" href="<?= h(url('assets/img/favicon.svg')) ?>" type="image/svg+xml">
+<link rel="icon" href="<?= h(asset_v('assets/img/favicon-32.png')) ?>" sizes="32x32" type="image/png">
+<link rel="icon" href="<?= h(asset_v('assets/img/bitsy-icon-192.png')) ?>" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="<?= h(asset_v('assets/img/apple-touch-icon.png')) ?>">
 <link rel="stylesheet" href="<?= h(url('assets/css/style.css')) ?>">
 <link rel="stylesheet" href="<?= h(url('assets/css/arcade.css')) ?>">
 <script src="<?= h(url('assets/js/arcade.js')) ?>" defer></script>
@@ -28,7 +30,7 @@ $nav = function ($key, $href, $label, $icon = '') use ($activeNav) {
 <header class="topbar">
   <div class="topbar-in">
     <a class="brand" href="<?= h(url($me ? ($me['role'] === 'admin' ? 'admin/index.php' : 'dashboard.php') : 'index.php')) ?>">
-      <?= mascot_svg(38) ?><span>Bitsy</span>
+      <img class="brand-logo" src="<?= h(asset_v('assets/img/bitsy-icon-192.png')) ?>" width="40" height="40" alt=""><span>Bitsy</span>
     </a>
     <nav class="mainnav" aria-label="<?= h(t('Main')) ?>">
       <?php if (!$me): ?>

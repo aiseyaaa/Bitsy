@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/img/bitsy-icon.png" width="120" alt="Bitsy icon"></p>
+
 # Bitsy: An Interactive 3D Web-Based Learning Game on Computer Hardware Basics
 
 A web app with **three connected games** that teach the parts of a computer:
@@ -208,6 +210,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs the same suite and lints every 
 ## 8. Credits
 
 * Three.js — MIT license (bundled in `assets/vendor/`).
+* Bitsy icon and mascot (`assets/img/bitsy-icon.png`, the tab icons, and the robot cut out of it in
+  `assets/img/bitsy-robot.png`) — supplied by the project team. The old drawn mascot `assets/img/favicon.svg` is kept
+  but no longer used.
 * 3D computer models in `assets/js/build3d/pc-kit.js` — the PC Parts 3D Kit supplied for this project,
   ported to an ES module for Three.js r160 (see the notes at the top of that file).
 * Previous 3D system-unit model `assets/models/pc.glb` (kept in the repository, no longer used) — based on

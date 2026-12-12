@@ -431,23 +431,16 @@ function badge_svg($key, $size = 64, $earned = true)
         . $g . '</svg>';
 }
 
-/** Bitsy the mascot: a friendly little computer chip. */
+/**
+ * Bitsy the mascot: the winking robot from the Bitsy icon (assets/img/bitsy-robot.png).
+ * Kept under its old name because every page calls it. $mood is accepted for the
+ * pages that pass one; the picture is the same.
+ */
 function mascot_svg($size = 48, $mood = 'happy')
 {
-    $mouth = $mood === 'wow'
-        ? '<ellipse cx="50" cy="62" rx="6" ry="7" fill="#1d2340"/>'
-        : '<path d="M40 59 Q50 69 60 59" fill="none" stroke="#1d2340" stroke-width="4" stroke-linecap="round"/>';
-    return '<svg class="mascot" xmlns="http://www.w3.org/2000/svg" width="' . (int) $size . '" height="' . (int) $size . '" viewBox="0 0 100 100" aria-hidden="true">'
-        . '<g stroke="#1d2340" stroke-width="4" stroke-linecap="round">'
-        . '<path d="M50 18 V8"/><path d="M14 38 H6 M14 52 H6 M14 66 H6 M86 38 H94 M86 52 H94 M86 66 H94 M34 86 V94 M50 86 V94 M66 86 V94"/>'
-        . '</g>'
-        . '<circle cx="50" cy="8" r="6" fill="#ff7a45" stroke="#1d2340" stroke-width="3"/>'
-        . '<rect x="14" y="18" width="72" height="68" rx="16" fill="#2bb5a0" stroke="#1d2340" stroke-width="4"/>'
-        . '<rect x="24" y="28" width="52" height="46" rx="10" fill="#eafff9" stroke="#1d2340" stroke-width="3"/>'
-        . '<circle cx="40" cy="46" r="5" fill="#1d2340"/><circle cx="60" cy="46" r="5" fill="#1d2340"/>'
-        . '<circle cx="41.5" cy="44.5" r="1.6" fill="#fff"/><circle cx="61.5" cy="44.5" r="1.6" fill="#fff"/>'
-        . '<circle cx="32" cy="57" r="4" fill="#ff9d7a" opacity=".8"/><circle cx="68" cy="57" r="4" fill="#ff9d7a" opacity=".8"/>'
-        . $mouth . '</svg>';
+    $size = (int) $size;
+    return '<img class="mascot" src="' . h(asset_v('assets/img/bitsy-robot.png')) . '" width="' . $size . '" height="' . $size
+        . '" alt="" decoding="async">';
 }
 
 function lock_svg()

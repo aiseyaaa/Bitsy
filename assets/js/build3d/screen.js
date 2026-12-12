@@ -30,14 +30,34 @@ export function createScreen({ T, st }) {
     sx.lineTo(x + r, y + h); sx.quadraticCurveTo(x, y + h, x, y + h - r);
     sx.lineTo(x, y + r); sx.quadraticCurveTo(x, y, x + r, y); sx.closePath();
   }
+  // Bitsy as in the app icon: a teal robot with a dark visor, glowing eyes (one winking) and an orange antenna
   function drawBitsy(cx, cy, s) {
-    sx.fillStyle = '#2bb5a0'; rr(cx - 36 * s, cy - 34 * s, 72 * s, 68 * s, 14 * s); sx.fill();
-    sx.fillStyle = '#eafff9'; rr(cx - 26 * s, cy - 24 * s, 52 * s, 46 * s, 9 * s); sx.fill();
-    sx.fillStyle = '#1d2340';
-    sx.beginPath(); sx.arc(cx - 10 * s, cy - 6 * s, 5 * s, 0, 7); sx.fill();
-    sx.beginPath(); sx.arc(cx + 10 * s, cy - 6 * s, 5 * s, 0, 7); sx.fill();
-    sx.strokeStyle = '#1d2340'; sx.lineWidth = 4 * s; sx.lineCap = 'round';
-    sx.beginPath(); sx.moveTo(cx - 10 * s, cy + 8 * s); sx.quadraticCurveTo(cx, cy + 18 * s, cx + 10 * s, cy + 8 * s); sx.stroke();
+    sx.save();
+    sx.lineCap = 'round';
+    sx.strokeStyle = '#1f6f5c'; sx.lineWidth = 4 * s;                                       // antenna
+    sx.beginPath(); sx.moveTo(cx, cy - 33 * s); sx.lineTo(cx, cy - 45 * s); sx.stroke();
+    sx.fillStyle = '#ff8a3d'; sx.beginPath(); sx.arc(cx, cy - 49 * s, 6 * s, 0, 7); sx.fill();
+    sx.fillStyle = '#f6a53b';                                                               // ear pins
+    for (let i = 0; i < 3; i++) {
+      rr(cx - 50 * s, cy - 10 * s + i * 9 * s, 8 * s, 4 * s, 2 * s); sx.fill();
+      rr(cx + 42 * s, cy - 10 * s + i * 9 * s, 8 * s, 4 * s, 2 * s); sx.fill();
+    }
+    sx.fillStyle = '#1f7a66';                                                               // ears
+    rr(cx - 44 * s, cy - 16 * s, 10 * s, 32 * s, 3 * s); sx.fill();
+    rr(cx + 34 * s, cy - 16 * s, 10 * s, 32 * s, 3 * s); sx.fill();
+    const g = sx.createLinearGradient(cx, cy - 34 * s, cx, cy + 34 * s);                    // head
+    g.addColorStop(0, '#55dcc1'); g.addColorStop(1, '#1e9a82');
+    sx.fillStyle = g; rr(cx - 37 * s, cy - 34 * s, 74 * s, 68 * s, 20 * s); sx.fill();
+    sx.fillStyle = 'rgba(255,255,255,.28)'; rr(cx - 28 * s, cy - 31 * s, 40 * s, 5 * s, 2.5 * s); sx.fill();
+    sx.fillStyle = '#16233a'; rr(cx - 28 * s, cy - 22 * s, 56 * s, 42 * s, 13 * s); sx.fill();   // visor
+    sx.strokeStyle = '#0f5a4c'; sx.lineWidth = 2.5 * s; sx.stroke();
+    sx.shadowColor = '#7ff7e4'; sx.shadowBlur = 8 * s;                                       // glowing face
+    sx.fillStyle = '#8ffbe8'; sx.strokeStyle = '#8ffbe8';
+    rr(cx - 16 * s, cy - 12 * s, 9 * s, 13 * s, 4.5 * s); sx.fill();
+    sx.lineWidth = 3.5 * s;
+    sx.beginPath(); sx.moveTo(cx + 4 * s, cy - 4 * s); sx.quadraticCurveTo(cx + 10 * s, cy - 13 * s, cx + 16 * s, cy - 5 * s); sx.stroke();
+    sx.beginPath(); sx.moveTo(cx - 9 * s, cy + 8 * s); sx.quadraticCurveTo(cx, cy + 14 * s, cx + 9 * s, cy + 7 * s); sx.stroke();
+    sx.restore();
   }
   function desktopBase() {
     const g = sx.createLinearGradient(0, 0, 512, 300);
