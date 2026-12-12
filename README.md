@@ -199,6 +199,9 @@ current schema for new installs; the migrations bring an **existing** database u
   USB-C, DisplayPort, Ethernet and audio cables) were made for Bitsy in the same style. One hidden WebGL canvas
   draws them all, so a page full of cards stays light. A part the content manager adds without a model, a part
   with an uploaded photo, and any browser without WebGL keep the flat pictures from `assets/js/icons.js`.
+* **The knowledge checks** (the first check and the final check, `knowledge-check.php`) show each question's
+  device, part or cable as its 3D model too, to drag and turn (a finger can still scroll the page up and down over
+  it). Screen readers hear "3D picture", never the part's name, so the picture does not give the answer away.
 * **The Study corner** (`study.php`) shows every part as the same 3D model, which turns while the mouse is over
   its card. Clicking a card (or pressing Enter on its name) opens the part in the middle of the screen
   (`assets/js/study.js`): the viewer grows out of the card, and the part can be dragged to turn, zoomed with

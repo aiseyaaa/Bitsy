@@ -2,6 +2,11 @@
 /*
  * Knowledge check. kind=pre is the starting check (sets the starting level and
  * the baseline for each game). kind=post is the same questions at the end.
+ *
+ * A question's picture of a device, part or cable is shown as its 3D model
+ * (assets/js/items3d.js, the same models as the games), which the learner can
+ * drag to turn. Its name is never given to screen readers, so it does not give
+ * the answer away. Without WebGL the flat picture stays.
  */
 require __DIR__ . '/includes/bootstrap.php';
 require_learner();
@@ -54,6 +59,10 @@ if (isset($_GET['done'])) {
         redirect('dashboard.php');
     }
 }
+
+// Three.js for the 3D pictures: the copy in assets/vendor/, or the CDN
+$localThree = __DIR__ . '/assets/vendor/three.module.min.js';
+$threeUrl = is_file($localThree) ? url('assets/vendor/three.module.min.js') : THREE_CDN;
 
 $pageTitle = $kind === 'pre' ? 'Knowledge check' : 'Final check (post-test)';
 $bodyClass = 'page-kc';
@@ -110,7 +119,7 @@ require __DIR__ . '/includes/header.php';
         : h(t('The same :n questions as your first check. Let\'s see how much you learned!', ['n' => count($questions)])) ?></p>
   </section>
 
-  <form method="post" class="kc-form" id="kc-form">
+  <form method="post" class="kc-form" id="kc-form" data-item3d-root>
     <?= csrf_field() ?>
     <input type="hidden" name="kind" value="<?= h($kind) ?>">
     <?php
@@ -129,7 +138,7 @@ require __DIR__ . '/includes/header.php';
           <span class="kc-num"><?= $n ?></span>
           <p class="kc-prompt"><?= h(tr_field($qn, 'prompt')) ?></p>
         </div>
-        <?php if ($qn['icon']): ?><div class="kc-icon" data-icon="<?= h($qn['icon']) ?>"></div><?php endif; ?>
+        <?php if ($qn['icon']): ?><div class="kc-icon" data-icon="<?= h($qn['icon']) ?>" data-item3d="" data-item3d-icon="<?= h($qn['icon']) ?>" data-3d-mode="live"></div><?php endif; ?>
         <div class="kc-choices">
           <?php foreach (['a', 'b', 'c', 'd'] as $letter): ?>
             <label class="choice">
@@ -146,9 +155,11 @@ require __DIR__ . '/includes/header.php';
     </div>
   </form>
   <script nonce="<?= csp_nonce() ?>">window.BITSY = { i18n: <?= js_json(js_i18n()) ?> };</script>
-  <script src="assets/js/icons.js"></script>
+  <script src="<?= h(asset_v('assets/js/icons.js')) ?>"></script>
+  <script src="<?= h(asset_v('assets/js/common.js')) ?>"></script>
   <script nonce="<?= csp_nonce() ?>">
-    document.querySelectorAll('[data-icon]').forEach(function (el) { el.innerHTML = BitsyIcons.svg(el.dataset.icon); });
+    // the flat picture (it stays when there is no 3D model or no WebGL)
+    document.querySelectorAll('[data-icon]').forEach(function (el) { el.innerHTML = '<span class="ico">' + BitsyIcons.svg(el.dataset.icon) + '</span>'; });
     (function () {
       function T(s, v) {
         var d = (window.BITSY && window.BITSY.i18n) || {};
@@ -167,5 +178,8 @@ require __DIR__ . '/includes/header.php';
       update();
     })();
   </script>
+  <?php /* Turns the pictures into 3D models to turn. If it cannot load, the flat pictures stay. */ ?>
+  <script type="importmap" nonce="<?= csp_nonce() ?>"><?= js_json(['imports' => ['three' => import_map_url($threeUrl)] + g3_module_map()]) ?></script>
+  <script type="module" src="<?= h(asset_v('assets/js/items3d.js')) ?>"></script>
 <?php endif; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>
