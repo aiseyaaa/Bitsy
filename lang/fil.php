@@ -330,6 +330,24 @@ return [
     'What each cable looks like and where it plugs in.' =>
         'Ang hitsura ng bawat cable at kung saan ito ikinakabit.',
     'Plugs into:' => 'Isinasaksak sa:',
+    // Study corner: every part in 3D, and the viewer that opens when a part is clicked
+    ':n parts in 3D' => ':n piyesa sa 3D',
+    'Click any part to see it up close in 3D. Turn it, zoom in and look at every side.' =>
+        'I-click ang kahit anong piyesa upang makita ito nang malapitan sa 3D. Paikutin ito, i-zoom at tingnan ang bawat panig.',
+    'View in 3D' => 'Tingnan sa 3D',
+    '3D view controls' => 'Mga kontrol ng 3D view',
+    'Zoom in' => 'Ilapit',
+    'Zoom out' => 'Ilayo',
+    'Spin' => 'Paikutin',
+    'Reset view' => 'Ibalik ang view',
+    'Drag' => 'I-drag',
+    'to turn it' => 'upang paikutin ito',
+    'Scroll or pinch' => 'Mag-scroll o mag-pinch',
+    'to zoom' => 'upang mag-zoom',
+    'Double-click' => 'I-double-click',
+    'to start again' => 'upang magsimula muli',
+    'Previous' => 'Nakaraan',
+    ':n of :total' => ':n sa :total',
 
     /* ---- Report ---- */
     'Final report' => 'Huling ulat',

@@ -26,11 +26,30 @@ function ui_icon($name, $size = 20, $class = '')
         'chip' => '<rect width="14" height="14" x="5" y="5" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/>',
         'user' => '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
         'print' => '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/>',
+        'cube' => '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.3 7 12 12 20.7 7"/><line x1="12" x2="12" y1="22" y2="12"/>',
+        'close' => '<line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/>',
+        'zoom-in' => '<circle cx="11" cy="11" r="7"/><line x1="21" x2="16" y1="21" y2="16"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/>',
+        'zoom-out' => '<circle cx="11" cy="11" r="7"/><line x1="21" x2="16" y1="21" y2="16"/><line x1="8" x2="14" y1="11" y2="11"/>',
+        'spin' => '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>',
+        'reset' => '<path d="M3 12a9 9 0 1 0 2.64-6.36"/><polyline points="3 3 3 9 9 9"/>',
+        'prev' => '<polyline points="15 18 9 12 15 6"/>',
+        'next' => '<polyline points="9 18 15 12 9 6"/>',
     ];
     $p = $paths[$name] ?? '';
     return '<svg class="uic' . ($class !== '' ? ' ' . h($class) : '') . '" width="' . (int) $size . '" height="' . (int) $size
         . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
         . $p . '</svg>';
+}
+
+/**
+ * The dashboard's background: glowing colours that drift, faint drawings of
+ * computer parts and a grid floor (styled in assets/css/arcade.css). Used on the
+ * pages with the dashboard look (body class "arcade"): My games, Study corner and
+ * My progress.
+ */
+function arcade_bg()
+{
+    return '<div class="arc-bg" aria-hidden="true"><i class="arc-orb o1"></i><i class="arc-orb o2"></i><i class="arc-orb o3"></i><i class="arc-grid"></i></div>';
 }
 
 /**

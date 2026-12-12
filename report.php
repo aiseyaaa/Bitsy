@@ -10,10 +10,11 @@ $sus = q_row('SELECT sus_score FROM sus_responses WHERE user_id = ? ORDER BY id 
 
 $pageTitle = $p['all_played'] ? 'Final report' : 'My progress';
 $activeNav = 'report';
-$bodyClass = 'page-report';
+$bodyClass = 'arcade arc-page page-report';   // the dashboard look (assets/css/arcade.css); printing stays plain
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="report-head">
+<?= arcade_bg() ?>
+<section class="report-head rise" style="--i:0">
   <div>
     <p class="eyebrow"><?= h($p['all_played'] ? t('Final report · all games played') : t('Progress report so far')) ?></p>
     <h1><?= h($me['full_name']) ?></h1>
@@ -26,7 +27,7 @@ require __DIR__ . '/includes/header.php';
   <div class="card"><p><?= t('Take the :link first, then play a level to see your progress here.', ['link' => '<a href="knowledge-check.php">' . h(t('knowledge check')) . '</a>']) ?></p></div>
 <?php else: ?>
 
-<section class="card overall">
+<section class="card overall rise" style="--i:1">
   <div class="overall-big">
     <span class="overall-label"><?= h(t('Overall improvement')) ?></span>
     <span class="overall-num"><?= h(gain_text($p['overall_gain'], $p['overall_baseline'])) ?></span>
@@ -34,7 +35,7 @@ require __DIR__ . '/includes/header.php';
   <p class="formula"><?= h(t('Improvement = (current score − starting score) ÷ (100 − starting score). It shows how much of the room to grow you have covered.')) ?> <?= $p['overall_baseline'] !== null ? h(t('Starting score :start%, current score :current%.', ['start' => $p['overall_baseline'], 'current' => $p['overall_current']])) : '' ?></p>
 </section>
 
-<section class="report-games">
+<section class="report-games rise" style="--i:2">
   <?php foreach (games() as $g => $info): $gp = $p['games'][$g]; ?>
     <article class="card report-game" style="--game: <?= h($info['color']) ?>">
       <h2><?= $g ?>. <?= h($info['name']) ?></h2>

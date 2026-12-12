@@ -92,7 +92,7 @@ if (!$p['pre']) {
 
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="arc-bg" aria-hidden="true"><i class="arc-orb o1"></i><i class="arc-orb o2"></i><i class="arc-orb o3"></i><i class="arc-grid"></i></div>
+<?= arcade_bg() ?>
 
 <div class="arena">
 

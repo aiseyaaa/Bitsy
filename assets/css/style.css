@@ -376,7 +376,9 @@ body.is-dragging-part, body.is-dragging-part * { user-select: none; -webkit-user
 .g3-step-txt em { font-style: normal; font-size: 15.5px; font-weight: 800; opacity: .95; }
 .g3-step.is-new { animation: stepPop .55s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes stepPop { from { opacity: .2; transform: scale(.86); } 60% { transform: scale(1.04); } }
-.g3-instr { color: var(--ink-2); font-size: 16px; }
+/* What to do now: bold blue on a light blue band, so it stands out from the rest of the panel */
+.g3-instr { margin: 0 0 14px; padding: 10px 12px 10px 14px; border-left: 5px solid var(--blue); border-radius: 10px;
+  background: #e8efff; color: #1d47c4; font-size: 16px; font-weight: 700; line-height: 1.45; }
 .g3-tray { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
 .tray-btn { font: inherit; width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 2px solid var(--ink); border-radius: 12px; background: #fff; padding: 6px 10px; cursor: pointer; color: var(--ink); }
 .tray-btn:hover { background: var(--tint); }
@@ -732,7 +734,7 @@ a.lvl:hover { border-color: var(--game); transform: translateY(-2px); box-shadow
   .g3-panel { position: relative; inset: auto; flex: 0 1 auto; min-height: 0; overflow: auto; padding: 16px 18px; border-radius: 20px;
     background: var(--g3-glass); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid rgba(255, 255, 255, .7); box-shadow: var(--g3-float); }
   .g3-panel h2 { font-size: 21px; margin-bottom: 6px; }
-  .g3-instr { font-size: 15px; margin-bottom: 12px; }
+  .g3-instr { font-size: 15px; margin-bottom: 12px; background: rgba(232, 239, 255, .92); }
   .g3-tray { gap: 6px; }
   .tray-btn { padding: 5px 10px; gap: 10px; background: rgba(255, 255, 255, .78); }
   .tray-btn:hover { background: #fff; }

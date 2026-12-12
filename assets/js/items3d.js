@@ -12,6 +12,15 @@
  *   data-3d-mode="card"   on a card that is dragged into a box: turns while the mouse is over it
  *   data-3d-mode="still"  a small picture that does not move
  *
+ * A "live" picture that also carries data-3d-zoom (the Study corner's viewer) can be
+ * zoomed with the mouse wheel or a two-finger pinch, and listens on its element for
+ * these events: item3d:zoom (detail: a factor, below 1 comes closer), item3d:reset
+ * (back to the first angle and size) and item3d:spin (detail: true or false, turn
+ * round and round by itself).
+ *
+ * The pictures are looked for inside #game (the games) or [data-item3d-root] (the
+ * Study corner), including any added later.
+ *
  * One WebGL renderer, off screen, draws every model in turn and each picture
  * gets a copy on its own 2D canvas, so a page full of cards needs only one
  * WebGL context. When WebGL, Three.js or the kit is missing, nothing happens
@@ -21,7 +30,7 @@ import * as THREE from 'three';
 import { makeRoomEnv } from './build3d/render-kit.js';
 import { createItemModels } from './build3d/item-models.js';
 
-const root = document.getElementById('game');
+const root = document.getElementById('game') || document.querySelector('[data-item3d-root]');
 const B = window.Bitsy || {};
 const T = (s, r) => (B.T ? B.T(s, r) : s);
 const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -30,6 +39,7 @@ const PITCH_MIN = -1.2, PITCH_MAX = 1.45;
 // how close the camera comes: 1 keeps the whole reach of a model in view however it is turned;
 // a little less fills the picture better (a model rarely reaches that far in every direction)
 const ZOOM = { live: 0.92, turn: 0.86, card: 0.84, still: 0.82 };
+const ZOOM_MIN = 0.4, ZOOM_MAX = 1.6;     // how far the viewer's zoom goes (times the normal distance)
 const ROTATE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 async function start() {
@@ -113,7 +123,8 @@ async function start() {
       host, canvas, ctx: canvas.getContext('2d'), mode, key, pivot: null,
       yaw: 0, pitch: 0, yaw0: 0, pitch0: 0, vy: 0, vp: 0,
       w: 0, h: 0, cssW: 0, visible: true, dirty: true, hover: false, easing: false,
-      pid: null, moved: false, lastX: 0, lastY: 0, lastT: 0, idleSince: performance.now(), shown: false
+      pid: null, moved: false, lastX: 0, lastY: 0, lastT: 0, idleSince: performance.now(), shown: false,
+      zoomable: mode === 'live' && host.hasAttribute('data-3d-zoom'), zoom: 1, zoomTo: 1, spin: false, pts: new Map(), pinch: null
     };
     if (mode === 'live') {
       const name = host.getAttribute('data-item3d-name');
@@ -137,6 +148,7 @@ async function start() {
     }
     views.add(v);
     if (mode === 'live' || mode === 'turn') bindTurning(v);
+    if (v.zoomable) bindViewer(v);
     if (mode !== 'still') bindHover(v);
     resizeObs.observe(host);
     seeObs.observe(host);
@@ -189,7 +201,7 @@ async function start() {
     const half = THREE.MathUtils.degToRad(15);
     const fit = Math.min(Math.sin(half), Math.sin(Math.atan(Math.tan(half) * aspect)));
     const R = v.pivot.userData.radius;
-    camera.position.set(0, 0, R / fit * (ZOOM[v.mode] || 0.9));
+    camera.position.set(0, 0, R / fit * (ZOOM[v.mode] || 0.9) * v.zoom);
     camera.near = R * 0.05;
     camera.far = R * 20;
     camera.updateProjectionMatrix();
@@ -208,6 +220,16 @@ async function start() {
     const c = v.canvas;
     c.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (v.zoomable) {
+        v.pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (v.pts.size === 2) {                         // a second finger: pinch to zoom instead of turning
+          v.pinch = { d: ptsDist(v), z: v.zoomTo };
+          v.pid = null; v.vy = v.vp = 0;
+          try { c.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+          e.preventDefault();
+          return;
+        }
+      }
       v.pid = e.pointerId; v.moved = false; v.easing = false;
       v.sx = v.lastX = e.clientX; v.sy = v.lastY = e.clientY; v.lastT = performance.now();
       v.vy = v.vp = 0;
@@ -217,6 +239,11 @@ async function start() {
       }
     });
     c.addEventListener('pointermove', e => {
+      if (v.pinch && v.pts.has(e.pointerId)) {
+        v.pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (v.pts.size === 2) setZoom(v, v.pinch.z * v.pinch.d / Math.max(10, ptsDist(v)));
+        return;
+      }
       if (v.pid !== e.pointerId) return;
       const dx = e.clientX - v.lastX, dy = e.clientY - v.lastY;
       if (!v.moved) {
@@ -237,6 +264,7 @@ async function start() {
       wake();
     });
     const up = e => {
+      if (v.pts.delete(e.pointerId) && v.pinch) { if (v.pts.size < 2) v.pinch = null; return; }
       if (v.pid !== e.pointerId) return;
       v.pid = null;
       v.idleSince = performance.now();
@@ -245,7 +273,10 @@ async function start() {
       if (v.moved) wake();
     };
     c.addEventListener('pointerup', up);
-    c.addEventListener('pointercancel', e => { if (v.pid === e.pointerId) { v.pid = null; v.vy = v.vp = 0; } });
+    c.addEventListener('pointercancel', e => {
+      if (v.pts.delete(e.pointerId) && v.pts.size < 2) v.pinch = null;
+      if (v.pid === e.pointerId) { v.pid = null; v.vy = v.vp = 0; }
+    });
     // a drag is not a click: do not answer the question when the learner only turned the picture
     c.addEventListener('click', e => {
       if (v.moved) { v.moved = false; e.stopPropagation(); e.preventDefault(); }
@@ -259,6 +290,8 @@ async function start() {
         else if (e.key === 'ArrowUp') v.pitch = clampPitch(v.pitch - step);
         else if (e.key === 'ArrowDown') v.pitch = clampPitch(v.pitch + step);
         else if (e.key === 'Home') { reset(v); e.preventDefault(); return; }
+        else if (v.zoomable && (e.key === '+' || e.key === '=')) { setZoom(v, v.zoomTo / 1.25); e.preventDefault(); return; }
+        else if (v.zoomable && (e.key === '-' || e.key === '_')) { setZoom(v, v.zoomTo * 1.25); e.preventDefault(); return; }
         else return;
         e.preventDefault();
         v.easing = false;
@@ -272,7 +305,7 @@ async function start() {
   }
   function bindHover(v) {
     // a card's picture may let the pointer through to the card (Game 2): watch the whole card
-    const target = v.mode === 'live' ? v.canvas : (v.host.closest('button') || v.host);
+    const target = v.mode === 'live' ? v.canvas : (v.host.closest('button, [data-item3d-card]') || v.host);
     target.addEventListener('pointerenter', e => {
       if (e.pointerType !== 'mouse') return;
       v.hover = true;
@@ -290,15 +323,42 @@ async function start() {
   function reset(v) {
     v.vy = v.vp = 0;
     v.easing = true;
+    v.zoomTo = 1;
     v.idleSince = performance.now();
     wake();
+  }
+  // the Study corner's viewer: wheel and pinch zoom, and the buttons beside it (as events on its element)
+  function bindViewer(v) {
+    v.canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      setZoom(v, v.zoomTo * Math.exp(Math.max(-1, Math.min(1, e.deltaY / 240)) * 0.35));
+    }, { passive: false });
+    v.host.addEventListener('item3d:zoom', e => setZoom(v, v.zoomTo * (+e.detail || 1)));
+    v.host.addEventListener('item3d:reset', () => { v.spin = false; reset(v); });
+    v.host.addEventListener('item3d:spin', e => { v.spin = !!e.detail; v.easing = false; v.idleSince = performance.now(); wake(); });
+  }
+  function setZoom(v, z) {
+    v.zoomTo = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+    if (v.hint) v.hint.classList.add('is-gone');
+    v.host.dispatchEvent(new CustomEvent('item3d:zoomed', { detail: { zoom: v.zoomTo, min: ZOOM_MIN, max: ZOOM_MAX } }));
+    wake();
+  }
+  function ptsDist(v) {
+    const [a, b] = [...v.pts.values()];
+    return Math.hypot(a[0] - b[0], a[1] - b[1]);
   }
   function clampPitch(p) { return Math.max(PITCH_MIN, Math.min(PITCH_MAX, p)); }
 
   // moves one picture on by dt seconds; true while it is still moving
   function step(v, dt, now) {
     let moving = false;
-    if (v.pid !== null) return true;
+    if (Math.abs(v.zoomTo - v.zoom) > 0.0005) {          // glide to the new zoom
+      v.zoom += (v.zoomTo - v.zoom) * (REDUCED ? 1 : 1 - Math.exp(-dt * 12));
+      if (Math.abs(v.zoomTo - v.zoom) <= 0.0005) v.zoom = v.zoomTo;
+      v.dirty = true;
+      moving = true;
+    }
+    if (v.pid !== null || v.pinch) return true;
     if (Math.abs(v.vy) > 0.02 || Math.abs(v.vp) > 0.02) {
       v.yaw += v.vy * dt;
       v.pitch = clampPitch(v.pitch + v.vp * dt);
@@ -316,6 +376,10 @@ async function start() {
       if (Math.abs(target - v.yaw) < 0.002 && Math.abs(v.pitch0 - v.pitch) < 0.002) { v.yaw = target; v.pitch = v.pitch0; v.easing = false; }
       else moving = true;
       v.dirty = true;
+    } else if (v.spin) {
+      v.yaw += dt * 0.9;                                // the viewer's Spin button: round and round
+      v.dirty = true;
+      moving = true;
     } else if (!REDUCED && v.hover && v.mode !== 'live') {
       v.yaw += dt * 1.1;                                // cards and answer pictures turn while pointed at
       v.dirty = true;
@@ -379,7 +443,7 @@ async function start() {
   new MutationObserver(() => {
     if (pending) return;
     pending = true;
-    Promise.resolve().then(() => { pending = false; scan(); });
+    Promise.resolve().then(() => { pending = false; scan(); wake(); });   // wake: let go of pictures that were taken away
   }).observe(root, { childList: true, subtree: true });
   scan();
 
@@ -395,7 +459,11 @@ async function start() {
     views.clear();
     queue.length = 0;
   });
-  window.__bitsyItems3d = { count: () => views.size, shown: () => [...views].filter(v => v.shown).length };
+  window.__bitsyItems3d = {
+    count: () => views.size, shown: () => [...views].filter(v => v.shown).length,
+    viewer: () => { const v = [...views].find(x => x.zoomable && x.shown); return v ? { zoom: v.zoomTo, spin: v.spin, yaw: v.yaw, key: v.key } : null; }
+  };
+  document.documentElement.classList.add('has-items3d');
 }
 
 start().catch(() => { /* keep the flat pictures */ });

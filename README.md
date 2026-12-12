@@ -141,7 +141,8 @@ current schema for new installs; the migrations bring an **existing** database u
   score (first try) and add up to the level score: 100 points for a perfect level.
 * A green glow round the edge of the screen for a right answer and a red one for a wrong answer; new questions slide in.
 * In Build-a-PC, a big coloured **step box** at the top of the side panel says where the player is ("Step 1 of 2 ·
-  Build", then "Step 2 of 2 · Troubleshoot · Problem 1 of 2") and pops each time it changes. When the computer starts
+  Build", then "Step 2 of 2 · Troubleshoot · Problem 1 of 2") and pops each time it changes. Under it, what to do
+  now stands out in bold blue on a light blue band. When the computer starts
   after a good build, a **"Build complete!"** stamp pops up over the 3D view with a chime, sparkles and confetti, the
   step box turns green with a tick, and then a **NEXT: TROUBLESHOOTING** button flashes at the bottom of the 3D view
   until the player clicks it (it is the only way on, so nothing else competes with it). The "Next problem" button in
@@ -198,6 +199,13 @@ current schema for new installs; the migrations bring an **existing** database u
   USB-C, DisplayPort, Ethernet and audio cables) were made for Bitsy in the same style. One hidden WebGL canvas
   draws them all, so a page full of cards stays light. A part the content manager adds without a model, a part
   with an uploaded photo, and any browser without WebGL keep the flat pictures from `assets/js/icons.js`.
+* **The Study corner** (`study.php`) shows every part as the same 3D model, which turns while the mouse is over
+  its card. Clicking a card (or pressing Enter on its name) opens the part in the middle of the screen
+  (`assets/js/study.js`): the viewer grows out of the card, and the part can be dragged to turn, zoomed with
+  the mouse wheel, a two-finger pinch or the + and − buttons, set spinning, and put back with **Reset view**
+  (or a double-click). Its notes sit beside it, and **Previous** / **Next** (or the arrow keys) go through every
+  part without closing. The X, **Close**, Esc or a click outside closes it, and it shrinks back into the card of
+  the part shown last.
 * `assets/models/pc.glb` (the previous system-unit model) and `assets/vendor/GLTFLoader.js` are no longer used
   by the game. They are kept for reference and can be deleted.
 
@@ -224,9 +232,10 @@ current schema for new installs; the migrations bring an **existing** database u
 
 ```
 index.php, register.php, login.php, logout.php   Landing page, sign-up and login (PHP sessions)
-dashboard.php, report.php                        Learner home and progress / final report
+dashboard.php, report.php                        Learner home and progress / final report (same dark look as the home;
+                                                 printing the report gives the plain light page)
 knowledge-check.php, survey.php                  Pre-test / post-test, and the SUS survey
-study.php                                        "Study corner" reference page for learners
+study.php                                        "Study corner": every part in 3D, with a viewer to turn and zoom it
 play.php                                         Loads a game level and its content from MySQL
 api/submit.php                                   Verifies and saves a level result, gives badges, returns the report
 admin/                                           Content manager: statistics, parts & devices,
@@ -262,7 +271,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs the same suite and lints every 
 * Bitsy icon and mascot (`assets/img/bitsy-icon.png`, the tab icons, and the robot cut out of it in
   `assets/img/bitsy-robot.png`) — supplied by the project team. The old drawn mascot `assets/img/favicon.svg` is kept
   but no longer used.
-* Background doodles on the landing page and dashboard (`assets/img/bg-doodles-light.svg` and
+* Background doodles on the landing page and the learner pages (`assets/img/bg-doodles-light.svg` and
   `bg-doodles-dark.svg`, faint outlines of computer parts in one tile that repeats) — drawn for Bitsy.
 * 3D computer models in `assets/js/build3d/pc-kit.js` — the PC Parts 3D Kit supplied for this project,
   ported to an ES module for Three.js r160 (see the notes at the top of that file).
