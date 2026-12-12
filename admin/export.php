@@ -58,6 +58,14 @@ function export_summary_rows()
             'levels_passed' => $s['levels_passed'],
             'badges' => implode('; ', $badges),
             'created_at' => $u['created_at'],
+            // Same 12 questions before and after, so this is the gain to report
+            // as learning (Hake). overall_gain compares game scores with the
+            // pre-test and is better read as in-game progress.
+            'g1_post' => $s['post'] ? (int) $s['post']['g1_score'] : '',
+            'g2_post' => $s['post'] ? (int) $s['post']['g2_score'] : '',
+            'g3_post' => $s['post'] ? (int) $s['post']['g3_score'] : '',
+            'test_gain' => ($s['pre'] && $s['post'])
+                ? normalized_gain((int) $s['post']['total_score'], (int) $s['pre']['total_score']) : null,
         ];
     }
     return $rows;
@@ -92,7 +100,8 @@ switch ($type) {
             ['user_id', 'username', 'full_name', 'age_band', 'grade_level', 'prior_experience', 'guardian_consent', 'pre_total', 'post_total',
                 'g1_baseline', 'g1_current', 'g2_baseline', 'g2_current', 'g3_baseline', 'g3_current',
                 'overall_baseline', 'overall_current', 'overall_gain',
-                'levels_played', 'levels_passed', 'badges', 'created_at'],
+                'levels_played', 'levels_passed', 'badges', 'created_at',
+                'g1_post', 'g2_post', 'g3_post', 'test_gain'],
             export_summary_rows());
         break;
 
@@ -141,7 +150,7 @@ $counts = [
     'sus' => (int) q_val('SELECT COUNT(*) FROM sus_responses'),
 ];
 $datasets = [
-    'summary' => ['Learner summary', 'One row per learner: pre/post totals, scores before and after, overall gain, levels passed and badges. Best starting point for analysis.'],
+    'summary' => ['Learner summary', 'One row per learner: pre/post totals, scores before and after, in-game gain (overall_gain), pre/post-test gain (test_gain), levels passed and badges. Best starting point for analysis.'],
     'learners' => ['Learners', 'Account list: id, name, username, age group, school level, prior experience, guardian consent and when they signed up.'],
     'scores' => ['Level scores', 'One row per finished level (game, level, score, correct, total, mistakes).'],
     'knowledge_checks' => ['Knowledge checks', 'Every pre-test and post-test with the three game sub-scores and the total.'],

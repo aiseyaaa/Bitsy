@@ -215,6 +215,13 @@ ok('comments are gone from that statement', strpos($firstSql[0], '--') === false
 $auditSql = split_sql((string) file_get_contents(migrations_dir() . '/002_audit_log.sql'));
 same('the audit-log migration is one statement', count($auditSql), 1);
 ok('the audit-log migration creates the table', stripos($auditSql[0], 'CREATE TABLE') !== false);
+$loginSql = split_sql((string) file_get_contents(migrations_dir() . '/004_login_attempts.sql'));
+same('the login-throttle migration is one statement', count($loginSql), 1);
+ok('it only creates the table when missing', stripos($loginSql[0], 'CREATE TABLE IF NOT EXISTS login_attempts') !== false);
+$schema = (string) file_get_contents(dirname(__DIR__) . '/database/bitsy.sql');
+foreach (array_keys(all_migrations()) as $file) {
+    ok("bitsy.sql marks $file as applied", strpos($schema, "('$file',") !== false);
+}
 
 /* ------------------------------------------------------------------- */
 group('Game 3 build check');
@@ -251,6 +258,50 @@ same('a keyboard in the LAN port is wrong', g3_check_build(1, [
     'port-hdmi' => 'monitor', 'port-lan' => 'keyboard', 'port-usb2' => 'mouse',
     'port-audio' => 'speakers', 'port-power' => 'power-cable',
 ])['correct'], 4);
+
+/* ------------------------------------------------------------------- */
+group('Game 3 rules match the 3D game (assets/js/build3d/layout.js)');
+// The server checks builds with its own copy of the slot rules. Read the
+// browser's copy and compare, so a change to one side cannot go unnoticed.
+$layout = (string) @file_get_contents(dirname(__DIR__) . '/assets/js/build3d/layout.js');
+ok('layout.js is readable', $layout !== '');
+$jsList = function ($text) {
+    preg_match_all("/'([a-z0-9-]+)'/", $text, $m);
+    return $m[1];
+};
+$jsAccepts = [];
+if (preg_match('/const SLOTS = \{(.*?)\n  \};/s', $layout, $m)) {
+    preg_match_all("/^\s*'([a-z0-9-]+)':\s*\{.*?accepts:\s*\[([^\]]*)\]/m", $m[1], $rows, PREG_SET_ORDER);
+    foreach ($rows as $r) {
+        $jsAccepts[$r[1]] = $jsList($r[2]);
+    }
+}
+ok('found the slots in layout.js', count($jsAccepts) >= 15);
+foreach ([1, 2, 3] as $lv) {
+    $jsTray = $jsSlots = null;
+    if (preg_match('/\n    ' . $lv . ': \{(.*?)\n    \}/s', $layout, $lm)) {
+        if (preg_match('/tray:\s*\[([^\]]*)\]/', $lm[1], $t)) {
+            $jsTray = $jsList($t[1]);
+        }
+        if (preg_match('/slots:\s*\[([^\]]*)\]/', $lm[1], $t)) {
+            $jsSlots = $jsList($t[1]);
+        }
+    }
+    same("level $lv: same parts tray", $jsTray, g3_tray($lv));
+    $want = [];
+    foreach ((array) $jsSlots as $id) {
+        $want[$id] = $jsAccepts[$id] ?? ['(missing in SLOTS)'];
+    }
+    same("level $lv: same slots and accepted parts", g3_slots($lv), $want);
+}
+if (preg_match('/const ENDS = \{([^}]*)\}/', $layout, $em)) {
+    preg_match_all("/'([a-z0-9-]+)':\s*(\d+)/", $em[1], $ends, PREG_SET_ORDER);
+    foreach ($ends as $e) {
+        same("{$e[1]} needs {$e[2]} ends on both sides", g3_ends($e[1]), (int) $e[2]);
+    }
+} else {
+    ok('found ENDS in layout.js', false);
+}
 
 /* ------------------------------------------------------------------- */
 group('Game 1 and 2 answer scoring');
@@ -316,6 +367,28 @@ same('one fixed, one left out = 75', g3_level_score(0, [11 => 0, 12 => null]), 7
 same('retries: 60% and 30%', g3_level_score(0, [11 => 1, 12 => 2]), 73);
 same('no problem to solve: build only', g3_level_score(1, []), 80);
 same('score never below 0', g3_level_score(9, [11 => null]), 0);
+$tabA = [11 => 'ram', 12 => 'gpu'];
+$tabB = [13 => 'cpu', 14 => 'hdd'];
+$offers = g3_remember_offer(g3_remember_offer([], $tabA), $tabB);
+same('two tabs: both sets are remembered', count($offers), 2);
+same('two tabs: the first tab\'s report finds its own set', g3_pick_offer($offers, [['id' => 11, 'wrong' => 0]]), $tabA);
+same('two tabs: the second tab\'s report finds its set', g3_pick_offer($offers, [['id' => 14, 'wrong' => 0]]), $tabB);
+same('an empty report is checked against the newest set', g3_pick_offer($offers, []), $tabB);
+same('nothing remembered -> null', g3_pick_offer([], [['id' => 11]]), null);
+$many = [];
+for ($i = 0; $i < 8; $i++) {
+    $many = g3_remember_offer($many, [$i => 'ram']);
+}
+same('only the last 5 sets are kept', count($many), 5);
+same('the oldest kept set is the 4th one added', $many[0], [3 => 'ram']);
+same('the newest set is last', $many[4], [7 => 'ram']);
+
+group('Import map addresses (3D game)');
+same('a bare path gets ./', import_map_url('assets/vendor/three.module.min.js'), './assets/vendor/three.module.min.js');
+same('a ../ path is kept', import_map_url('../assets/x.js'), '../assets/x.js');
+same('a ./ path is kept', import_map_url('./x.js'), './x.js');
+same('an absolute path is kept', import_map_url('/bitsy/x.js'), '/bitsy/x.js');
+same('a CDN url is kept', import_map_url(THREE_CDN), THREE_CDN);
 
 group('CSV export cells');
 same('formula gets an apostrophe', csv_safe_cell('=HYPERLINK("x")'), "'=HYPERLINK(\"x\")");

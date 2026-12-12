@@ -121,7 +121,11 @@ if ($game === 1 || $game === 2) {
     // play.php gave the learner (kept in the session), so leaving them out of
     // the report scores nothing instead of skipping the troubleshooting half.
     $placed = array_values(array_filter($buildPlacements, 'is_string'));
-    $offered = $_SESSION['g3_scenarios'][$level] ?? null;
+    $offers = $_SESSION['g3_offers'][$level] ?? [];
+    if (!$offers && isset($_SESSION['g3_scenarios'][$level])) {
+        $offers = [$_SESSION['g3_scenarios'][$level]];   // session from before this update
+    }
+    $offered = g3_pick_offer($offers, $scen);
     if (is_array($offered)) {
         $scenResults = g3_scenario_results($offered, $placed, $scen);
     } else {

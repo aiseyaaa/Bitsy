@@ -67,8 +67,8 @@ function logout_user()
 }
 
 /* ---------------------------------------------------------------------
- * Login throttling: slow down password guessing. Best-effort, backed by a
- * small table that is created on demand so no manual migration is needed.
+ * Login throttling: slow down password guessing. Best-effort, backed by the
+ * login_attempts table (database/bitsy.sql, or migration 004 on older installs).
  *
  * The counter is keyed by username + IP on purpose, so a whole class behind
  * one school IP is never locked out (see README). The trade-off is that a
@@ -124,15 +124,11 @@ function login_throttle_key($username)
 function login_throttle_row($k)
 {
     try {
-        $pdo = db();
-        $pdo->exec('CREATE TABLE IF NOT EXISTS login_attempts ('
-            . 'k VARCHAR(64) NOT NULL PRIMARY KEY, '
-            . 'fails INT NOT NULL DEFAULT 0, '
-            . 'locked_until DATETIME NULL, '
-            . 'updated_at DATETIME NOT NULL)');
         return q_row('SELECT fails, locked_until FROM login_attempts WHERE k = ?', [$k]);
     } catch (Throwable $e) {
-        return null;   // cannot throttle; do not block logins
+        // Table missing (migration 004 not applied yet): cannot throttle, but
+        // never block logins because of it.
+        return null;
     }
 }
 

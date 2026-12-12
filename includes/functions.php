@@ -40,6 +40,17 @@ function flash($msg = null, $type = 'ok')
     $_SESSION['flash'][] = ['msg' => $msg, 'type' => $type];
 }
 
+/**
+ * An address the browser accepts in an import map. Import-map addresses must be
+ * full URLs or start with "/", "./" or "../"; a bare "assets/..." path is
+ * ignored, which stops the 3D game from loading Three.js.
+ */
+function import_map_url($u)
+{
+    $u = (string) $u;
+    return preg_match('#^([a-z][a-z0-9+.-]*:|/|\./|\.\./)#i', $u) ? $u : './' . $u;
+}
+
 /** JSON for embedding inside a <script> tag. */
 function js_json($data)
 {
@@ -105,7 +116,8 @@ function send_security_headers()
         . "style-src 'self' 'unsafe-inline'; "
         . "img-src 'self' data: blob:; "
         . "font-src 'self' data:; "
-        . "connect-src 'self' https://cdn.jsdelivr.net; "
+        // blob: lets the 3D model loader read the textures packed inside pc.glb.
+        . "connect-src 'self' blob: https://cdn.jsdelivr.net; "
         . "media-src 'self' blob:; "
         . "worker-src 'self' blob:; "
         . "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

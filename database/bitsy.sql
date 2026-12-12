@@ -72,7 +72,8 @@ CREATE TABLE schema_migrations (
 INSERT INTO schema_migrations (filename, applied_at) VALUES
 ('001_consent_demographics.sql', '2026-12-11 00:00:00'),
 ('002_audit_log.sql', '2026-12-11 00:00:00'),
-('003_language_support.sql', '2026-12-11 00:00:00');
+('003_language_support.sql', '2026-12-11 00:00:00'),
+('004_login_attempts.sql', '2026-12-12 00:00:00');
 
 -- ---------------------------------------------------------------------
 -- Admin audit log: a record of who changed what in the admin area.

@@ -67,8 +67,12 @@ if ($game === 1) {
     unset($r);
     $cfg['scenarios'] = $rows;
     // Remember which problems this level gave, so api/submit.php can expect
-    // a result for each one instead of trusting the browser's list.
-    $_SESSION['g3_scenarios'][$level] = array_column($rows, 'fault_component', 'id');
+    // a result for each one instead of trusting the browser's list. The last
+    // few sets are kept, so a level open in two tabs still scores correctly.
+    $_SESSION['g3_offers'][$level] = g3_remember_offer(
+        $_SESSION['g3_offers'][$level] ?? [],
+        array_column($rows, 'fault_component', 'id')
+    );
     $parts = [];
     foreach (q_all('SELECT * FROM items') as $r) {
         $parts[$r['slug']] = item_for_game($r);
@@ -134,7 +138,7 @@ require __DIR__ . '/includes/header.php';
       }, 12000);
     })();
   </script>
-  <script type="importmap" nonce="<?= csp_nonce() ?>"><?= js_json(['imports' => ['three' => $threeUrl, 'gltf-loader' => url('assets/vendor/GLTFLoader.js')]]) ?></script>
+  <script type="importmap" nonce="<?= csp_nonce() ?>"><?= js_json(['imports' => ['three' => import_map_url($threeUrl), 'gltf-loader' => import_map_url(url('assets/vendor/GLTFLoader.js'))]]) ?></script>
   <script type="module" src="assets/js/game-build3d.js"></script>
 <?php else: ?>
   <div id="game" class="g<?= $game ?>" style="--game: <?= h($info['color']) ?>"></div>

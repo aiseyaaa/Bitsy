@@ -301,6 +301,46 @@ function g3_scenario_results(array $offered, array $placed, array $sent)
 }
 
 /*
+ * Add one set of troubleshooting problems (scenario_id => fault_component) to
+ * the list a level keeps in the session, newest last, keeping at most $keep.
+ */
+function g3_remember_offer(array $offers, array $offer, $keep = 5)
+{
+    $offers = array_values(array_filter($offers, 'is_array'));
+    $offers[] = $offer;
+    return array_slice($offers, -$keep);
+}
+
+/*
+ * Pick which remembered set of problems a Game 3 report belongs to: the set
+ * that contains the most of the reported scenario ids, the newest on a tie.
+ * Every set still has to be fully reported, so the choice cannot help a
+ * learner skip problems. Returns null when nothing is remembered.
+ */
+function g3_pick_offer(array $offers, array $sent)
+{
+    $ids = [];
+    foreach ($sent as $s) {
+        if (is_array($s) && isset($s['id'])) {
+            $ids[(int) $s['id']] = true;
+        }
+    }
+    $best = null;
+    $bestHits = -1;
+    foreach ($offers as $offer) {
+        if (!is_array($offer)) {
+            continue;
+        }
+        $hits = count(array_intersect_key($offer, $ids));
+        if ($hits >= $bestHits) {          // >= so the newest wins a tie
+            $best = $offer;
+            $bestHits = $hits;
+        }
+    }
+    return $best;
+}
+
+/*
  * Game 3 level score from the build mistakes and the troubleshooting results
  * of g3_scenario_results(). Building is worth 50 points (minus 10 per mistake)
  * and troubleshooting 50 (full points first try, then 60% / 30% / 10%; an

@@ -90,6 +90,9 @@ current schema for new installs; the migrations bring an **existing** database u
 * **Improvement** — normalized gain (Hake, 1998): `(current − baseline) ÷ (100 − baseline)`, computed by the server.
 * **Badges** — First Steps, Part Spotter, Sorting Star, PC Builder, Perfect Score, Fixer, Big Improver, Bitsy Graduate.
 * **Post-test** — the same 12 questions, unlocked once every game has been played, to compare with the pre-test.
+  Because the pre-test and post-test are the same instrument, their normalized gain (`test_gain` in the learner
+  summary export, and the Improvement row on the report page) is the figure to report as learning. The in-game
+  "Improvement" compares game scores with the pre-test and is better read as progress inside Bitsy.
 * **SUS** — the 10-item System Usability Scale: `( Σ (odd answers − 1) + Σ (5 − even answers) ) × 2.5`.
 * **Consent & demographics** — at sign-up every learner agrees to take part and picks an age group,
   school level and prior experience; anyone under 18 also confirms a parent or guardian agreed. The
@@ -164,7 +167,11 @@ GitHub Actions (`.github/workflows/ci.yml`) runs the same suite and lints every 
 ## 8. Credits
 
 * Three.js — MIT license (bundled in `assets/vendor/`).
-* 3D system-unit model `assets/models/pc.glb` — add the original author and license here if it came from an external source.
+* 3D system-unit model `assets/models/pc.glb` — based on
+  ["Personal Computer"](https://sketchfab.com/3d-models/personal-computer-aa398650fe6e4baa8771c71266d842f4)
+  by [CommunicationNode](https://sketchfab.com/Starven38), licensed under
+  [CC BY-SA 4.0](http://creativecommons.org/licenses/by-sa/4.0/) (as recorded in the model file itself).
+  The copy in Bitsy has extra named parts added, so this adapted model is shared under the same CC BY-SA 4.0 license.
 
 ---
 
