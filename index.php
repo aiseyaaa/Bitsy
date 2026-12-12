@@ -28,10 +28,10 @@ require __DIR__ . '/includes/header.php';
     <div class="hero-art" aria-hidden="true">
       <div class="orb"></div>
       <?= mascot_svg(240) ?>
-      <span class="chip chip-1">CPU</span>
-      <span class="chip chip-2">RAM</span>
-      <span class="chip chip-3">SSD</span>
-      <span class="chip chip-4">GPU</span>
+      <?php /* peripheral devices floating round the robot */ ?>
+      <?php foreach ([['monitor', 'Monitor'], ['headphones', 'Headphones'], ['keyboard', 'Keyboard'], ['mouse', 'Mouse']] as $i => [$icon, $name]): ?>
+        <span class="chip dev-chip chip-<?= $i + 1 ?>"><span class="dev-tile"><?= device_icon_svg($icon, 52) ?></span><b><?= h(t($name)) ?></b></span>
+      <?php endforeach; ?>
     </div>
   </div>
 </section>

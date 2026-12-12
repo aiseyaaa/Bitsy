@@ -33,7 +33,8 @@
     }
   }
   var totalUnits = steps.reduce(function (n, s) { return n + (s.type === 'match' ? s.items.length : 1); }, 0);
-  var ptsEach = Math.max(1, Math.round(100 / totalUnits));   // points each right answer adds to the level score
+  /* Points for the n-th right answer: they add up to the level score (100 for a perfect level). */
+  function ptsFor(n) { return Math.round(100 * n / totalUnits) - Math.round(100 * (n - 1) / totalUnits); }
 
   var results = [];      // { item_id, correct } sent to the server
   var doneUnits = 0;
@@ -121,7 +122,7 @@
             if (choices[i].id === item.id) b.classList.add('is-right');
           });
           if (!ok) e.currentTarget.classList.add('is-wrong');
-          if (ok) { B.celebrate(e.currentTarget, ptsEach); B.streak.hit(); }
+          if (ok) { B.celebrate(e.currentTarget, ptsFor(correctUnits + 1)); B.streak.hit(); }
           else { B.nudge(e.currentTarget); B.streak.miss(); }
           record(item, c.id, true);
           feedbackSlot.appendChild(learnBox(item, ok, T('This is the :name.', { name: '<b>' + B.esc(item.name) + '</b>' })));
@@ -155,7 +156,7 @@
             if (choices[j].id === item.id) b.classList.add('is-right');
           });
           if (!ok) e.currentTarget.classList.add('is-wrong');
-          if (ok) { B.celebrate(e.currentTarget, ptsEach); B.streak.hit(); }
+          if (ok) { B.celebrate(e.currentTarget, ptsFor(correctUnits + 1)); B.streak.hit(); }
           else { B.nudge(e.currentTarget); B.streak.miss(); }
           record(item, c.id, true);
           feedbackSlot.appendChild(learnBox(item, ok, T('You picked the :name.', { name: '<b>' + B.esc(c.name) + '</b>' })));
@@ -203,7 +204,7 @@
         portBtn.querySelector('.port-name').textContent = item.port_name;
         record(item, portItem.id, !tried[item.id]);
         matched++;
-        B.celebrate(portBtn, tried[item.id] ? 0 : ptsEach);   // points only for a first-try match, like the score
+        B.celebrate(portBtn, tried[item.id] ? 0 : ptsFor(correctUnits));   // points only for a first-try match, like the score (already counted above)
         /* A cable matched only after a wrong try does not extend the streak. */
         if (!tried[item.id]) B.streak.hit(); else B.streak.miss();
         selected = null;

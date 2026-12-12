@@ -78,8 +78,42 @@
 
   function fmt(n) { return (Math.round(n * 10) / 10).toString(); }
 
-  /* Progress report after a level. */
+  /* Progress report after a level: first the short "Level complete!" banner, then the report. */
   function showReport(rep, extraHtml) {
+    levelDone(rep, function () { openReport(rep, extraHtml); });
+  }
+
+  /*
+   * "Level complete!" (or "Level finished" below the pass mark): a band across the
+   * middle of the screen with Bitsy hopping beside the words and a few sparkles.
+   * It lasts about a second and a half; a click or a key skips it.
+   */
+  function levelDone(rep, then) {
+    var cfg = window.BITSY || {};
+    if (reduce) { then(); return; }
+    var bot = cfg.mascotUrl ? el('img', { class: 'lvl-done-bot', src: cfg.mascotUrl, alt: '' }) : null;
+    var txt = el('b', { class: 'lvl-done-txt', text: rep.passed ? T('Level complete!') : T('Level finished') });
+    var band = el('div', { class: 'lvl-done-band' }, [bot, txt]);
+    var box = el('div', { class: 'lvl-done' + (rep.passed ? ' is-pass' : ''), 'aria-hidden': 'true' }, [band]);
+    var timers = [], over = false;
+    function finish() {
+      if (over) return;
+      over = true;
+      timers.forEach(clearTimeout);
+      window.removeEventListener('keydown', finish, true);
+      if (box.parentNode) box.remove();
+      then();
+    }
+    box.addEventListener('pointerdown', finish);
+    window.addEventListener('keydown', finish, true);
+    document.body.appendChild(box);
+    sfx('complete', rep.passed);
+    timers.push(setTimeout(function () { for (var i = 0; i < (rep.passed ? 12 : 6); i++) sparkleAt(txt, 140); }, 260));
+    timers.push(setTimeout(function () { box.classList.add('is-out'); }, 1250));
+    timers.push(setTimeout(finish, 1550));
+  }
+
+  function openReport(rep, extraHtml) {
     var cfg = window.BITSY;
     var msg = rep.passed
       ? (rep.score === 100 ? T('Perfect! You got everything right.') : T('Great job! You passed this level.'))
@@ -94,7 +128,7 @@
     }
     var nextBtn = '';
     if (rep.nextLevel && rep.nextUnlocked) {
-      nextBtn = '<a class="btn btn-lg" href="' + cfg.playUrl + '?game=' + cfg.game + '&level=' + rep.nextLevel + '">' + T('Next level →') + '</a>';
+      nextBtn = '<a class="btn btn-lg' + (rep.justUnlocked ? ' is-new' : '') + '" href="' + cfg.playUrl + '?game=' + cfg.game + '&level=' + rep.nextLevel + '">' + T('Next level →') + '</a>';
     }
     var badges = '';
     if (rep.newBadges && rep.newBadges.length) {
@@ -106,7 +140,7 @@
     var html =
       '<div class="modal-card report-card" role="dialog" aria-modal="true" aria-labelledby="rep-title">' +
         '<p class="eyebrow">' + esc(cfg.gameName) + ' · ' + esc(cfg.levelName) + ' · ' + T('Progress report') + '</p>' +
-        '<h2 id="rep-title" class="rep-score-pop">' + rep.score + '%</h2>' +
+        '<h2 id="rep-title" class="rep-score-pop' + (rep.passed ? ' has-rays' : '') + '">' + rep.score + '%</h2>' +
         starsFor(rep.score) +
         '<p class="rep-msg">' + msg + '</p>' +
         (rep.justUnlocked ? '<p class="rep-unlock">' + T('New level open: :level!', { level: T(['', 'Easy', 'Medium', 'Hard'][rep.nextLevel]) }) + '</p>' : '') +
@@ -138,7 +172,12 @@
     var nOn = overlay.querySelectorAll('.drop-stars svg.on').length;
     Array.prototype.forEach.call(stars, function (s, i) {
       if (!reduce) s.style.animationDelay = (count + i * 230) + 'ms';
-      if (s.classList.contains('on')) setTimeout(function () { sfx('star', i); }, count + i * 230 + 120);
+      if (s.classList.contains('on')) {
+        setTimeout(function () {
+          sfx('star', i);
+          for (var k = 0; k < 5; k++) sparkleAt(s, 140);   // a little burst as the star lands
+        }, count + i * 230 + 120);
+      }
     });
     if (count) {
       var t0 = performance.now(), lastTick = 0;
@@ -433,6 +472,17 @@
       tone({ type: 'triangle', f: hz(64), d: 0.22, at: 0.18, v: 0.25 });
       tone({ type: 'triangle', f: hz(65), d: 0.5, at: 0.36, v: 0.22 });
     },
+    /* "Level complete!": a whoosh and a quick climb of sparkly notes (just a soft chime below the pass mark) */
+    complete: function (passed) {
+      noise({ f: 400, to: 2600, d: 0.32, v: 0.1, q: 0.8, a: 0.08 });
+      if (passed) {
+        [76, 79, 84, 88, 91].forEach(function (n, i) { tone({ type: 'triangle', f: hz(n), d: 0.2, at: 0.12 + i * 0.055, v: 0.16 }); });
+        tone({ f: hz(96), d: 0.5, at: 0.4, v: 0.1 });
+      } else {
+        tone({ type: 'triangle', f: hz(72), d: 0.35, at: 0.12, v: 0.18 });
+        tone({ type: 'triangle', f: hz(76), d: 0.4, at: 0.24, v: 0.14 });
+      }
+    },
     badge: function () {
       [84, 88, 91, 96, 91, 96, 100].forEach(function (n, i) { tone({ type: 'triangle', f: hz(n), d: 0.18, at: i * 0.05, v: 0.13 }); });
     },
@@ -638,10 +688,11 @@
   }
 
   /* ---------- Small visual helpers ---------- */
-  function sparkleAt(around) {
+  function sparkleAt(around, z) {
     if (reduce) return;
     var r = around.getBoundingClientRect();
     var s = el('span', { class: 'sparkle' });
+    if (z) s.style.zIndex = z;   // above a dialog or the "Level complete!" band
     s.style.left = (r.left + Math.random() * r.width) + 'px';
     s.style.top = (r.top + r.height / 2) + 'px';
     s.style.setProperty('--dx', Math.round(Math.random() * 70 - 35) + 'px');

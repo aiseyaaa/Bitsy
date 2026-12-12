@@ -32,3 +32,44 @@ function ui_icon($name, $size = 20, $class = '')
         . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
         . $p . '</svg>';
 }
+
+/**
+ * A small coloured drawing of a peripheral device (monitor, headphones, keyboard
+ * or mouse), the same drawings the games use (assets/js/icons.js). Used for the
+ * floating tiles around the robot on the landing page. Decorative only.
+ */
+function device_icon_svg($name, $size = 48)
+{
+    $ink = '#1d2340';
+    $dark = '#3b4263';
+    $mid = '#6b7190';
+    $light = '#d9dce8';
+    $metal = '#c7ccd9';
+    $keys = '';
+    foreach ([44, 56] as $y) {
+        for ($i = 0; $i < 9; $i++) {
+            $keys .= '<rect x="' . round(13 + $i * 10.6, 1) . '" y="' . $y . '" width="8" height="8" rx="1.5" fill="' . $light . '" stroke="none"/>';
+        }
+    }
+    $d = [
+        'monitor' => '<rect x="12" y="16" width="96" height="66" rx="6" fill="' . $dark . '"/>'
+            . '<rect x="19" y="23" width="82" height="51" rx="2" fill="#8fd3ff"/>'
+            . '<path d="M26 64 L46 44 L58 56 L72 38 L94 64 Z" fill="#c9ecff" stroke="none"/>'
+            . '<circle cx="34" cy="36" r="5" fill="#ffc94a" stroke="none"/>'
+            . '<path d="M52 82 L48 98 H72 L68 82" fill="' . $metal . '"/>'
+            . '<rect x="36" y="98" width="48" height="7" rx="3.5" fill="' . $dark . '"/>',
+        'headphones' => '<path d="M22 72 V56 C22 30 40 14 60 14 C80 14 98 30 98 56 V72" fill="none" stroke-width="10"/>'
+            . '<path d="M22 72 V56 C22 30 40 14 60 14 C80 14 98 30 98 56 V72" fill="none" stroke="' . $mid . '" stroke-width="4"/>'
+            . '<rect x="10" y="60" width="26" height="44" rx="10" fill="#ff7a45"/>'
+            . '<rect x="84" y="60" width="26" height="44" rx="10" fill="#ff7a45"/>',
+        'keyboard' => '<rect x="6" y="36" width="108" height="50" rx="7" fill="' . $dark . '"/>' . $keys
+            . '<rect x="13" y="68" width="18" height="9" rx="1.5" fill="' . $light . '" stroke="none"/>'
+            . '<rect x="35" y="68" width="50" height="9" rx="1.5" fill="' . $light . '" stroke="none"/>'
+            . '<rect x="89" y="68" width="18" height="9" rx="1.5" fill="' . $light . '" stroke="none"/>',
+        'mouse' => '<path d="M60 14 C38 14 30 36 30 58 C30 88 44 106 60 106 C76 106 90 88 90 58 C90 36 82 14 60 14 Z" fill="' . $light . '"/>'
+            . '<path d="M60 14 V52 M31 52 H89" fill="none"/>'
+            . '<rect x="55" y="26" width="10" height="16" rx="5" fill="#ff7a45"/>',
+    ];
+    return '<svg class="dev-ico" width="' . (int) $size . '" height="' . (int) $size . '" viewBox="0 0 120 120" aria-hidden="true" focusable="false">'
+        . '<g stroke="' . $ink . '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' . ($d[$name] ?? $d['monitor']) . '</g></svg>';
+}

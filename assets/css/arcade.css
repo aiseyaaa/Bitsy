@@ -483,6 +483,38 @@ body.arcade main.wrap { overflow-x: clip; }
 .page-play .q-card { animation: cardIn .4s cubic-bezier(.2, 1.2, .4, 1) both; }
 @keyframes cardIn { from { opacity: 0; transform: translateX(46px) scale(.98); } }
 
+/* "Level complete!": a band across the middle of the screen with Bitsy hopping beside the words. */
+.lvl-done { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; cursor: pointer; background: rgba(18, 23, 46, .38); animation: fadein .2s ease both; }
+.lvl-done.is-out { animation: lvlOut .3s ease forwards; }
+.lvl-done-band { width: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(10px, 2vw, 20px); padding: 16px 20px;
+  background: linear-gradient(90deg, transparent, var(--accent) 22%, var(--yellow) 50%, var(--accent) 78%, transparent) top / 100% 3px no-repeat,
+    linear-gradient(90deg, transparent, var(--accent) 22%, var(--yellow) 50%, var(--accent) 78%, transparent) bottom / 100% 3px no-repeat,
+    linear-gradient(90deg, transparent, rgba(18, 23, 46, .94) 16%, rgba(18, 23, 46, .94) 84%, transparent);
+  animation: bandIn .42s cubic-bezier(.2, 1, .3, 1) both; }
+.lvl-done:not(.is-pass) .lvl-done-band { background-image: linear-gradient(90deg, transparent, var(--teal) 25%, var(--teal) 75%, transparent),
+    linear-gradient(90deg, transparent, var(--teal) 25%, var(--teal) 75%, transparent),
+    linear-gradient(90deg, transparent, rgba(18, 23, 46, .94) 16%, rgba(18, 23, 46, .94) 84%, transparent); }
+.lvl-done-bot { width: clamp(54px, 7vw, 80px); height: auto; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35));
+  animation: botHop .55s .12s cubic-bezier(.3, 1.6, .5, 1) both, botCheer .9s .7s ease-in-out infinite; }
+.lvl-done-txt { font-size: clamp(30px, 5.4vw, 60px); font-weight: 900; line-height: 1.05; letter-spacing: -.02em; color: #fff;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, .3); animation: wordIn .5s .08s cubic-bezier(.2, 1.6, .4, 1) both; }
+.lvl-done.is-pass .lvl-done-txt { color: var(--yellow); text-shadow: 0 4px 0 var(--accent-dark), 0 0 40px rgba(255, 201, 74, .45); }
+@keyframes bandIn { from { clip-path: inset(0 50% 0 50%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes botHop { from { opacity: 0; transform: translateY(36px) scale(.5) rotate(-20deg); } }
+@keyframes botCheer { 50% { transform: translateY(-6px) rotate(8deg); } }
+
+/* Level report: soft light rays turn slowly behind the score of a passed level. */
+#rep-title.has-rays { position: relative; z-index: 0; }
+#rep-title.has-rays::before { content: ""; position: absolute; left: 50%; top: 50%; width: 250px; height: 250px; margin: -125px 0 0 -125px; z-index: -1; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 201, 74, .34) 0 9deg, transparent 9deg 30deg);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 68%); mask-image: radial-gradient(circle, #000 18%, transparent 68%);
+  animation: raysIn .8s ease both, raysSpin 16s linear infinite; }
+@keyframes raysIn { from { opacity: 0; } }
+@keyframes raysSpin { to { transform: rotate(360deg); } }
+/* "Next level" glows gently when the level has just been opened. */
+.report-card .btn.is-new { animation: nextGlow 1.8s ease-in-out 2.4s infinite; }
+@keyframes nextGlow { 50% { box-shadow: 0 0 0 6px rgba(255, 122, 69, .25), 0 10px 26px rgba(255, 122, 69, .45); transform: translateY(-1px); } }
+
 /* Level report: the percentage counts up, then gives a little bounce. */
 #rep-title { font-variant-numeric: tabular-nums; }
 #rep-title.is-done { animation: scoreDone .4s cubic-bezier(.2, 1.6, .4, 1); }
@@ -491,5 +523,5 @@ body.arcade main.wrap { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .streak-pop, .sparkle, .pts-float, .confetti, .badge-pop, .is-celebrate, .is-nudge, .is-shake,
   .rep-score-pop, .drop-stars svg, .pop-in, .streak-flame svg, .sh-combo, .sh-pts, .sh-flame svg,
-  .page-play .q-card, #rep-title { animation: none !important; }
+  .page-play .q-card, #rep-title, #rep-title::before, .report-card .btn.is-new { animation: none !important; }
 }

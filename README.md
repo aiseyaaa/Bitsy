@@ -138,9 +138,14 @@ current schema for new installs; the migrations bring an **existing** database u
 * **"Ready? Go!"** shows the game, level and topic when a level starts (a click or any key skips it).
 * **Score bar:** points that count up as each "+N pts" floats in, and a combo flame (×2, ×3 …) for right answers in a
   row that gets hotter at 5 and 10 and breaks apart on a miss. Points come only from answers that count for the
-  score (first try), so they go up and down with the level score.
+  score (first try) and add up to the level score: 100 points for a perfect level.
 * A green glow round the edge of the screen for a right answer and a red one for a wrong answer; new questions slide in.
-* The level report counts the score up from 0, drops the stars in one at a time, then plays the fanfare and the confetti.
+* At the end of a level a band sweeps across the screen for about a second and a half: **"Level complete!"** in gold
+  with Bitsy hopping beside it and a few sparkles, or a calmer teal "Level finished" below the pass mark. A click
+  or any key skips it.
+* The level report then counts the score up from 0 and drops the stars in one at a time, each with a ding and a
+  little burst of sparkles, then plays the fanfare and the confetti. A passed level gets soft light rays turning
+  behind the score, and **Next level** glows gently when that level has just been opened.
 * For people who ask for reduced motion, the motion is left out (no splash, glow or bouncing); sounds still play
   unless they are turned off.
 

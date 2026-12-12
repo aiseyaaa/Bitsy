@@ -41,6 +41,7 @@ $cfg = [
     'reportUrl' => url('report.php'),
     'playUrl' => url('play.php'),
     'passMark' => PASS_MARK,
+    'mascotUrl' => asset_v('assets/img/bitsy-robot.png'),   // Bitsy hops beside "Level complete!"
     'i18n' => js_i18n(),
 ];
 
