@@ -13,7 +13,6 @@ $activeNav = 'report';
 $bodyClass = 'arcade arc-page page-report';   // the dashboard look (assets/css/arcade.css); printing stays plain
 require __DIR__ . '/includes/header.php';
 ?>
-<?= arcade_bg() ?>
 <section class="report-head rise" style="--i:0">
   <div>
     <p class="eyebrow"><?= h($p['all_played'] ? t('Final report · all games played') : t('Progress report so far')) ?></p>

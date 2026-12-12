@@ -191,18 +191,28 @@ $err = function ($k) use ($errors) {
     <a class="btn btn-lg btn-ghost" href="items.php">Cancel</a>
   </div>
 </form>
-<script src="../assets/js/icons.js"></script>
+<?= items3d_scripts() ?>
 <script nonce="<?= csp_nonce() ?>">
   (function () {
     var icon = document.getElementById('icon'), prev = document.getElementById('icon-preview');
     var port = document.getElementById('port_icon'), pprev = document.getElementById('port-preview');
     var cat = document.getElementById('category'), cable = document.getElementById('cable-fields');
+    // the built-in picture as its 3D model (drag to turn); a new one each time the picture changes
+    function pic() {
+      var p = document.createElement('span');
+      p.className = 'pic3d';
+      p.setAttribute('data-item3d', '');
+      p.setAttribute('data-item3d-icon', icon.value);
+      p.setAttribute('data-3d-mode', 'live');
+      p.innerHTML = '<span class="ico">' + BitsyIcons.svg(icon.value) + '</span>';
+      prev.replaceChildren(p);
+    }
     function upd() {
-      prev.innerHTML = BitsyIcons.svg(icon.value);
       pprev.innerHTML = port.value ? BitsyIcons.svg(port.value) : '';
       cable.hidden = cat.value !== 'cable';
     }
-    icon.addEventListener('change', upd); port.addEventListener('change', upd); cat.addEventListener('change', upd);
+    icon.addEventListener('change', pic); port.addEventListener('change', upd); cat.addEventListener('change', upd);
+    pic();
     upd();
   })();
 </script>

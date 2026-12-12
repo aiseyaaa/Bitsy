@@ -18,8 +18,9 @@
  * (back to the first angle and size) and item3d:spin (detail: true or false, turn
  * round and round by itself).
  *
- * The pictures are looked for inside #game (the games) or [data-item3d-root] (the
- * Study corner), including any added later.
+ * The pictures are looked for inside #game (the games), [data-item3d-root] (the
+ * Study corner, the knowledge checks) or else the whole page (the admin pages),
+ * including any added later.
  *
  * One WebGL renderer, off screen, draws every model in turn and each picture
  * gets a copy on its own 2D canvas, so a page full of cards needs only one
@@ -30,7 +31,7 @@ import * as THREE from 'three';
 import { makeRoomEnv } from './build3d/render-kit.js';
 import { createItemModels } from './build3d/item-models.js';
 
-const root = document.getElementById('game') || document.querySelector('[data-item3d-root]');
+const root = document.getElementById('game') || document.querySelector('[data-item3d-root]') || document.body;
 const B = window.Bitsy || {};
 const T = (s, r) => (B.T ? B.T(s, r) : s);
 const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);

@@ -658,6 +658,105 @@ body.arcade main.wrap { overflow-x: clip; }
   .arc-bg { display: none; }
 }
 
+/* ---------- Admin pages: the same dark look as the learner side ----------
+   includes/header.php gives every page-admin body the arcade arc-page classes,
+   so the background, glass cards, tables and tags above apply. These rules add
+   forms, statistics tiles, flashes and the 3D part pictures (item3d_pic() in
+   includes/ui.php, drawn by assets/js/items3d.js). */
+.brand-role { align-self: center; padding: 3px 9px; border-radius: 999px; background: linear-gradient(135deg, var(--yellow), var(--accent));
+  color: var(--ink-deep); font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+@media screen {
+  /* everything in the page sits above the background (Chrome otherwise paints some of it underneath) */
+  body.page-admin main.wrap > :not(.arc-bg):not(dialog) { position: relative; z-index: 1; }
+
+  body.arc-page code { padding: 1px 7px; border-radius: 6px; background: rgba(255, 255, 255, .1); color: #ffd58a; font-size: .92em; }
+  body.arc-page .back { color: #c9cde0; }
+  body.arc-page .back:hover { color: #fff; }
+  body.arc-page .comments { color: #d5d9ec; }
+
+  /* messages */
+  body.arcade .flash { border: 1px solid rgba(43, 181, 160, .45); border-left: 6px solid var(--teal); background: rgba(43, 181, 160, .16); color: #d8fbf3;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .3); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  body.arcade .flash-error { border-color: rgba(229, 72, 77, .5); border-left-color: var(--red); background: rgba(229, 72, 77, .18); color: #ffe1e2; }
+  body.arcade .flash-info { border-color: rgba(255, 200, 61, .45); border-left-color: var(--yellow); background: rgba(255, 200, 61, .14); color: #fff2cc; }
+
+  /* forms */
+  body.arc-page input[type=text], body.arc-page input:not([type]), body.arc-page input[type=password], body.arc-page select, body.arc-page textarea {
+    border: 1.5px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .06); color: #fff; transition: border-color .15s, background .15s, box-shadow .15s; }
+  body.arc-page input::placeholder, body.arc-page textarea::placeholder { color: #8f96b8; }
+  body.arc-page input:hover, body.arc-page select:hover, body.arc-page textarea:hover { border-color: rgba(255, 255, 255, .38); }
+  body.arc-page input:focus, body.arc-page select:focus, body.arc-page textarea:focus { outline: none; border-color: var(--accent); background: rgba(255, 255, 255, .1);
+    box-shadow: 0 0 0 4px rgba(255, 122, 69, .22); }
+  body.arc-page select option, body.arc-page select optgroup { background: #1b2140; color: #fff; }
+  body.arc-page input[type=file] { color: #c9cde0; }
+  body.arc-page input[type=file]::file-selector-button { margin-right: 12px; padding: 8px 14px; border: 1.5px solid rgba(255, 255, 255, .28); border-radius: 10px;
+    background: rgba(255, 255, 255, .08); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  body.arc-page input[type=file]::file-selector-button:hover { background: rgba(255, 255, 255, .16); }
+  body.arc-page input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
+  body.arc-page .field > span, body.arc-page .field > legend { color: #e9ecfa; }
+  body.arc-page fieldset.field { border-color: rgba(255, 255, 255, .2); }
+  body.arc-page .err { color: #ff8a8f; }
+  body.arc-page .filters label { color: #c9cde0; }
+  body.arc-page .current-img img { border: 1px solid rgba(255, 255, 255, .2); background: #fff; }
+
+  /* statistics tiles: glass, each with its own colour */
+  body.arc-page .tile { position: relative; overflow: hidden; padding: 16px 20px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .14); border-top: 4px solid var(--c, var(--accent));
+    background: linear-gradient(135deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .03)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .35), 0 -8px 26px -14px var(--c, var(--accent)), inset 0 1px 0 rgba(255, 255, 255, .16); }
+  body.arc-page .tile::after { content: ""; position: absolute; right: -30px; bottom: -40px; width: 120px; height: 120px; border-radius: 50%; background: var(--c, var(--accent)); opacity: .14; filter: blur(6px); }
+  body.arc-page .tile span { color: #aab0cc; }
+  body.arc-page .tile b { color: #fff; text-shadow: 0 0 18px var(--c, var(--accent)); }
+  body.arc-page .tile:nth-child(4n+1) { --c: var(--accent); }
+  body.arc-page .tile:nth-child(4n+2) { --c: var(--blue); }
+  body.arc-page .tile:nth-child(4n+3) { --c: var(--teal); }
+  body.arc-page .tile:nth-child(4n+4) { --c: var(--yellow); }
+
+  /* tables */
+  body.arc-page .table tbody tr { transition: background .15s; }
+  body.arc-page .table tbody tr:hover { background: rgba(255, 255, 255, .05); }
+  body.arc-page .is-archived td { color: #7c84a8; }
+  body.arc-page .is-archived .pic3d { opacity: .55; }
+  body.arc-page .meter { background: rgba(255, 255, 255, .12); }
+  body.arc-page .meter i { background: linear-gradient(90deg, var(--accent), var(--red)); box-shadow: 0 0 10px rgba(229, 72, 77, .6); }
+  body.arc-page .tag-active { background: rgba(43, 181, 160, .30); color: #c8f5ec; }
+  body.arc-page .tag-archived { background: rgba(255, 255, 255, .08); color: #8f96b8; }
+
+  /* part pictures: a small light "photo studio" so dark parts show up */
+  .pic3d { position: relative; display: block; flex: none; width: 60px; height: 60px; padding: 6px; border-radius: 14px;
+    background: radial-gradient(circle at 50% 38%, #fff 0, #e6eaf7 58%, #c6cee9 100%); box-shadow: inset 0 -4px 10px rgba(29, 35, 64, .14), 0 6px 14px rgba(0, 0, 0, .3); }
+  .pic3d.has-3d { padding: 1px; }
+  .pic3d .ico, .thumb .pic3d .ico { display: block; width: 100%; height: 100%; }
+  .pic3d.has-3d > .ico, .thumb .pic3d.has-3d > .ico { display: none; }   /* the model replaces the flat picture */
+  .pic3d .ico svg { display: block; width: 100%; height: 100%; }
+  .pic3d img.ico { object-fit: contain; }
+  .thumb { width: 76px; }
+  .thumb .pic3d { width: 60px; height: 60px; }
+  .with-pic { display: flex; align-items: center; gap: 12px; }
+  .with-pic .pic3d { width: 46px; height: 46px; padding: 4px; border-radius: 12px; }
+  .with-pic .pic3d.has-3d { padding: 1px; }
+  tr[data-item3d-card]:hover .pic3d { box-shadow: inset 0 -4px 10px rgba(29, 35, 64, .14), 0 0 0 2px var(--accent), 0 6px 18px rgba(255, 122, 69, .35); }
+
+  /* the big preview in the part and scenario forms */
+  body.arc-page .icon-preview { border: 0; background: radial-gradient(circle at 50% 38%, #fff 0, #e6eaf7 55%, #bcc5e4 100%);
+    box-shadow: inset 0 -12px 26px rgba(29, 35, 64, .16), 0 16px 36px rgba(0, 0, 0, .4); }
+  .icon-preview .pic3d { width: 100%; height: 100%; padding: 0; border-radius: inherit; background: none; box-shadow: none; }
+  body.arc-page .icon-preview:has(.has-3d) { padding: 4px; }
+  .part-preview { display: flex; align-items: center; gap: 18px; margin: 4px 0 18px; }
+  .part-preview .icon-preview { flex: none; width: 200px; max-width: 200px; margin: 0; }
+  .part-preview p { margin: 0; max-width: 260px; }
+
+  /* the admin menu fits on one line: the icons stay, the words show on hover and for the open page */
+  @media (min-width: 641px) {
+    body.page-admin .mainnav { flex-wrap: nowrap; gap: 2px; }
+    body.page-admin .mainnav a:not(.btn) { display: inline-flex; align-items: center; gap: 6px; padding: 8px 9px; white-space: nowrap; }
+    body.page-admin .mainnav a:not(.btn):not(.is-active) .nl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+    body.page-admin .mainnav a:not(.btn):not(.is-active) { position: relative; }
+    body.page-admin .mainnav a:not(.btn):not(.is-active):hover .nl, body.page-admin .mainnav a:not(.btn):not(.is-active):focus-visible .nl {
+      position: absolute; top: calc(100% + 6px); left: 50%; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; transform: translateX(-50%); z-index: 30;
+      padding: 4px 10px; border-radius: 8px; background: #fff; color: var(--ink-deep); font-size: 13px; box-shadow: 0 8px 20px rgba(0, 0, 0, .35); pointer-events: none; }
+  }
+}
+
 /* ---------- Study corner: the part viewer (assets/js/study.js) ---------- */
 html.has-viewer { overflow: hidden; }
 .viewer { width: min(1100px, calc(100vw - 32px)); height: min(700px, calc(100dvh - 32px)); max-width: none; max-height: none; padding: 0; overflow: hidden;

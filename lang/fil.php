@@ -27,6 +27,7 @@ return [
     'Database' => 'Database',
     'Audit log' => 'Talaan ng audit',
     'Account' => 'Account',
+    'Admin' => 'Admin',
     'Log out' => 'Mag-log out',
     'My games' => 'Aking mga laro',
     'Study' => 'Pag-aaral',

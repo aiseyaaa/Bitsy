@@ -209,6 +209,13 @@ current schema for new installs; the migrations bring an **existing** database u
   (or a double-click). Its notes sit beside it, and **Previous** / **Next** (or the arrow keys) go through every
   part without closing. The X, **Close**, Esc or a click outside closes it, and it shrinks back into the card of
   the part shown last.
+* **The admin area** (`admin/`) has the same dark look as the learner side: the background, glass cards,
+  dark forms and coloured statistics tiles, with an **Admin** chip next to the logo and a one-line menu of
+  icons (each name shows when the mouse is over it). Every part, device and cable is shown as its 3D model too:
+  in the **Parts & devices** list, the **Statistics** most-missed list and the **Scenarios** list (each turns
+  while the mouse is over its row), and as a big model to drag and turn in the part form (it changes with the
+  **Built-in picture**) and the scenario form (it shows the **Faulty part**). The helpers are `item3d_pic()` and
+  `items3d_scripts()` in `includes/ui.php`.
 * `assets/models/pc.glb` (the previous system-unit model) and `assets/vendor/GLTFLoader.js` are no longer used
   by the game. They are kept for reference and can be deleted.
 
@@ -243,7 +250,7 @@ play.php                                         Loads a game level and its cont
 api/submit.php                                   Verifies and saves a level result, gives badges, returns the report
 admin/                                           Content manager: statistics, parts & devices,
                                                  scenarios, data export, people, audit log,
-                                                 database, account
+                                                 database, account (same dark look, parts in 3D)
 includes/                                        Config, DB, auth, helpers, shared header/footer
 assets/                                          CSS, JS (games), images, 3D model, vendored Three.js
 database/bitsy.sql                               Schema + starter content (full, current schema)

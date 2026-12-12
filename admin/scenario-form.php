@@ -101,6 +101,10 @@ $err = function ($k) use ($errors) {
         <?php foreach ($types as $k => $v): ?><option value="<?= h($k) ?>" <?= $f['fault_type'] === $k ? 'selected' : '' ?>><?= h($v) ?></option><?php endforeach; ?>
       </select><?= $err('fault_type') ?></label>
   </div>
+  <div class="part-preview">
+    <div class="icon-preview" id="part-preview"></div>
+    <p class="muted small">The faulty part in 3D. Drag it to turn it.</p>
+  </div>
   <label class="field"><span>Hint</span><textarea name="hint" rows="2" required><?= h($f['hint']) ?></textarea><?= $err('hint') ?></label>
   <label class="field"><span>Hint — Filipino</span><textarea name="hint_fil" rows="2" placeholder="Optional — leave blank to show the English hint"><?= h($f['hint_fil'] ?? '') ?></textarea></label>
   <label class="field"><span>Explanation of the fix (shown after it is found)</span><textarea name="explanation" rows="3" required><?= h($f['explanation']) ?></textarea><?= $err('explanation') ?></label>
@@ -111,9 +115,24 @@ $err = function ($k) use ($errors) {
     <a class="btn btn-lg btn-ghost" href="scenarios.php">Cancel</a>
   </div>
 </form>
+<?= items3d_scripts() ?>
 <script nonce="<?= csp_nonce() ?>">
   (function () {
     var level = document.getElementById('level'), part = document.getElementById('fault_component');
+    var prev = document.getElementById('part-preview'), shown = '';
+    // the chosen part as its 3D model (drag to turn); a new one each time the part changes
+    function pic() {
+      if (part.value === shown) return;
+      shown = part.value;
+      var p = document.createElement('span');
+      p.className = 'pic3d';
+      p.setAttribute('data-item3d', part.value);
+      p.setAttribute('data-item3d-icon', part.value);
+      p.setAttribute('data-3d-mode', 'live');
+      p.innerHTML = '<span class="ico">' + BitsyIcons.svg(part.value) + '</span>';
+      prev.replaceChildren(p);
+    }
+    part.addEventListener('change', pic);
     function upd() {
       var lv = level.value;
       Array.prototype.forEach.call(part.options, function (o) {
@@ -125,8 +144,9 @@ $err = function ($k) use ($errors) {
         if (first) part.value = first.value;
       }
     }
-    level.addEventListener('change', upd);
+    level.addEventListener('change', function () { upd(); pic(); });
     upd();
+    pic();
   })();
 </script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

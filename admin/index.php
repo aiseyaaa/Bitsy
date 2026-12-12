@@ -17,11 +17,11 @@ foreach (q_all('SELECT game, level, COUNT(*) AS plays, AVG(score) AS avg_score F
 }
 
 $missedItems = q_all(
-    "SELECT i.name, i.category, i.status, COUNT(*) AS tries,
+    "SELECT i.slug, i.icon, i.image_path, i.name, i.category, i.status, COUNT(*) AS tries,
             SUM(CASE WHEN a.is_correct = 0 THEN 1 ELSE 0 END) AS misses
      FROM attempts a JOIN items i ON i.id = a.ref_id
      WHERE a.ref_type = 'item'
-     GROUP BY i.id, i.name, i.category, i.status
+     GROUP BY i.id, i.slug, i.icon, i.image_path, i.name, i.category, i.status
      HAVING SUM(CASE WHEN a.is_correct = 0 THEN 1 ELSE 0 END) > 0
      ORDER BY SUM(CASE WHEN a.is_correct = 0 THEN 1 ELSE 0 END) * 1.0 / COUNT(*) DESC,
               SUM(CASE WHEN a.is_correct = 0 THEN 1 ELSE 0 END) DESC
@@ -84,8 +84,8 @@ require __DIR__ . '/../includes/header.php';
         <thead><tr><th>Item</th><th>Type</th><th class="num">Tries</th><th class="num">Missed</th><th>Miss rate</th></tr></thead>
         <tbody>
         <?php foreach ($missedItems as $r): $rate = round($r['misses'] / max(1, $r['tries']) * 100); ?>
-          <tr>
-            <td><?= h($r['name']) ?><?= $r['status'] === 'archived' ? ' <span class="tag">archived</span>' : '' ?></td>
+          <tr data-item3d-card>
+            <td><div class="with-pic"><?= item3d_pic($r['slug'], $r['icon'], $r['image_path']) ?><span><?= h($r['name']) ?><?= $r['status'] === 'archived' ? ' <span class="tag">archived</span>' : '' ?></span></div></td>
             <td><?= h(category_names()[$r['category']] ?? $r['category']) ?></td>
             <td class="num"><?= (int) $r['tries'] ?></td>
             <td class="num"><?= (int) $r['misses'] ?></td>
@@ -159,4 +159,5 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
   </section>
 </div>
+<?= items3d_scripts() ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

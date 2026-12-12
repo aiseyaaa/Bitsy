@@ -69,10 +69,8 @@ require __DIR__ . '/../includes/header.php';
     <thead><tr><th></th><th>Name</th><th>Type</th><th>Device type</th><th>Game 1 level</th><th>Game 2 level</th><th>Status</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($items as $it): ?>
-      <tr class="<?= $it['status'] === 'archived' ? 'is-archived' : '' ?>">
-        <td class="thumb">
-          <?php if ($it['image_path']): ?><img src="<?= h(url($it['image_path'])) ?>" alt=""><?php else: ?><span data-icon="<?= h($it['icon'] ?: 'chip') ?>"></span><?php endif; ?>
-        </td>
+      <tr class="<?= $it['status'] === 'archived' ? 'is-archived' : '' ?>" data-item3d-card>
+        <td class="thumb"><?= item3d_pic($it['slug'], $it['icon'], $it['image_path']) ?></td>
         <td><b><?= h($it['name']) ?></b><?php if ($it['port_name']): ?><br><span class="muted small">Plugs into: <?= h($it['port_name']) ?></span><?php endif; ?></td>
         <td><?= h(category_names()[$it['category']]) ?></td>
         <td><?= $it['device_class'] === 'none' ? '<span class="muted">–</span>' : h(ucfirst($it['device_class'])) ?></td>
@@ -98,6 +96,6 @@ require __DIR__ . '/../includes/header.php';
     </tbody>
   </table>
 </div>
-<script src="../assets/js/icons.js"></script>
-<script nonce="<?= csp_nonce() ?>">document.querySelectorAll('[data-icon]').forEach(function (el) { el.innerHTML = BitsyIcons.svg(el.dataset.icon); });</script>
+<?php /* each part's picture becomes its 3D model, which turns while the mouse is over its row */ ?>
+<?= items3d_scripts() ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

@@ -49,7 +49,46 @@ function ui_icon($name, $size = 20, $class = '')
  */
 function arcade_bg()
 {
+    // Added by includes/header.php on every page whose body class has "arcade".
     return '<div class="arc-bg" aria-hidden="true"><i class="arc-orb o1"></i><i class="arc-orb o2"></i><i class="arc-orb o3"></i><i class="arc-grid"></i></div>';
+}
+
+/** Three.js: the copy in assets/vendor/ (works offline), or the CDN. */
+function three_url()
+{
+    return is_file(dirname(__DIR__) . '/assets/vendor/three.module.min.js') ? url('assets/vendor/three.module.min.js') : THREE_CDN;
+}
+
+/**
+ * A part's picture that becomes its 3D model (assets/js/items3d.js): the flat
+ * drawing first, swapped for the model once it is ready. An uploaded photo stays
+ * a photo. $mode: 'card' turns while the mouse is over the nearest element
+ * marked data-item3d-card (or the picture), 'live' is dragged to turn, 'still'
+ * does not move. $key: the item's slug or a 3D computer part's key.
+ */
+function item3d_pic($key, $icon, $imagePath = '', $mode = 'card', $class = 'pic3d')
+{
+    $icon = $icon ?: 'chip';
+    if ($imagePath) {
+        return '<span class="' . h($class) . '"><img class="ico" src="' . h(url($imagePath)) . '" alt=""></span>';
+    }
+    return '<span class="' . h($class) . '" data-item3d="' . h($key) . '" data-item3d-icon="' . h($icon) . '" data-3d-mode="' . h($mode) . '">'
+        . '<span class="ico" data-icon="' . h($icon) . '"></span></span>';
+}
+
+/**
+ * The scripts for a page (not a game) with part pictures: assets/js/icons.js
+ * draws the flat pictures (elements with data-icon), and assets/js/items3d.js
+ * turns those marked data-item3d into 3D models. The flat pictures stay when
+ * there is no model or no WebGL. Window.BitsyIcons is ready for scripts after it.
+ */
+function items3d_scripts()
+{
+    return '<script src="' . h(asset_v('assets/js/icons.js')) . '"></script>' . "\n"
+        . '<script nonce="' . csp_nonce() . '">document.querySelectorAll(\'[data-icon]\').forEach(function (el) { el.innerHTML = BitsyIcons.svg(el.dataset.icon); });</script>' . "\n"
+        . '<script src="' . h(asset_v('assets/js/common.js')) . '"></script>' . "\n"
+        . '<script type="importmap" nonce="' . csp_nonce() . '">' . js_json(['imports' => ['three' => import_map_url(three_url())] + g3_module_map()]) . '</script>' . "\n"
+        . '<script type="module" src="' . h(asset_v('assets/js/items3d.js')) . '"></script>' . "\n";
 }
 
 /**

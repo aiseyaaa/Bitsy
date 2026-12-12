@@ -4,6 +4,12 @@
  */
 $pageTitle = $pageTitle ?? APP_NAME;
 $bodyClass = $bodyClass ?? '';
+// Every admin page has the learner side's dark "arcade" look (assets/css/arcade.css).
+if (preg_match('/\bpage-admin\b/', $bodyClass) && !preg_match('/\barcade\b/', $bodyClass)) {
+    $bodyClass .= ' arcade arc-page';
+}
+// Pages with that look get its background: glowing colours, part doodles and a grid floor.
+$arcadeBg = (bool) preg_match('/\barcade\b/', $bodyClass);
 $activeNav = $activeNav ?? '';
 $me = current_user();
 $nav = function ($key, $href, $label, $icon = '') use ($activeNav) {
@@ -31,6 +37,7 @@ $nav = function ($key, $href, $label, $icon = '') use ($activeNav) {
   <div class="topbar-in">
     <a class="brand" href="<?= h(url($me ? ($me['role'] === 'admin' ? 'admin/index.php' : 'dashboard.php') : 'index.php')) ?>">
       <img class="brand-logo" src="<?= h(asset_v('assets/img/bitsy-icon-192.png')) ?>" width="40" height="40" alt=""><span>Bitsy</span>
+      <?php if ($me && $me['role'] === 'admin'): ?><span class="brand-role"><?= h(t('Admin')) ?></span><?php endif; ?>
     </a>
     <nav class="mainnav" aria-label="<?= h(t('Main')) ?>">
       <?php if (!$me): ?>
@@ -66,6 +73,7 @@ $nav = function ($key, $href, $label, $icon = '') use ($activeNav) {
   </div>
 </header>
 <main id="main" class="wrap">
+<?= $arcadeBg ? arcade_bg() : '' ?>
 <?php foreach (flash() as $f): ?>
   <div class="flash flash-<?= h($f['type']) ?>" role="status"><?= h(t($f['msg'])) ?></div>
 <?php endforeach; ?>

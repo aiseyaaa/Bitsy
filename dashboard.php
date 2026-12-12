@@ -92,7 +92,6 @@ if (!$p['pre']) {
 
 require __DIR__ . '/includes/header.php';
 ?>
-<?= arcade_bg() ?>
 
 <div class="arena">
 

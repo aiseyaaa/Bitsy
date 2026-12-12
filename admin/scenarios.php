@@ -52,9 +52,9 @@ require __DIR__ . '/../includes/header.php';
       <thead><tr><th>Title</th><th>Faulty part</th><th>Fault</th><th>Status</th><th></th></tr></thead>
       <tbody>
       <?php foreach ($rows as $r): if ((int) $r['level'] !== $lv) continue; ?>
-        <tr class="<?= $r['status'] === 'archived' ? 'is-archived' : '' ?>">
+        <tr class="<?= $r['status'] === 'archived' ? 'is-archived' : '' ?>" data-item3d-card>
           <td><b><?= h($r['title']) ?></b><br><span class="muted small"><?= h($r['symptom']) ?></span></td>
-          <td><?= h($comp[$r['fault_component']]['name'] ?? $r['fault_component']) ?></td>
+          <td><div class="with-pic"><?= item3d_pic($r['fault_component'], $r['fault_component']) ?><span><?= h($comp[$r['fault_component']]['name'] ?? $r['fault_component']) ?></span></div></td>
           <td><?= h(explode(' (', $types[$r['fault_type']] ?? $r['fault_type'])[0]) ?></td>
           <td><span class="tag tag-<?= h($r['status']) ?>"><?= h(ucfirst($r['status'])) ?></span></td>
           <td class="actions">
@@ -75,4 +75,5 @@ require __DIR__ . '/../includes/header.php';
     </table>
   </section>
 <?php endforeach; ?>
+<?= items3d_scripts() ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

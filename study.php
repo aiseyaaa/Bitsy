@@ -60,7 +60,6 @@ $activeNav = 'study';
 $bodyClass = 'arcade arc-page page-study';
 require __DIR__ . '/includes/header.php';
 ?>
-<?= arcade_bg() ?>
 
 <div data-item3d-root>
 <section class="arc-head rise" style="--i:0">
