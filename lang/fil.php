@@ -511,8 +511,8 @@ return [
     'Problems fixed:' => 'Mga problemang naayos:',
     'on the first try:' => 'sa unang pagsubok:',
     'Step 1 of :total · Build' => 'Hakbang 1 ng :total · Bumuo',
-    'Pick a part here and click a glowing box in the 3D view, or drag a part from the Drag & drop tab under the 3D view.' =>
-        'Pumili ng piyesa dito at i-click ang kumikinang na kahon sa 3D view, o i-drag ang piyesa mula sa Drag & drop tab sa ilalim ng 3D view.',
+    'Drag a part from this list onto a glowing box in the 3D view, or click the part and then the box.' =>
+        'I-drag ang piyesa mula sa listahang ito papunta sa kumikinang na kahon sa 3D view, o i-click ang piyesa at pagkatapos ang kahon.',
     'Not placed' => 'Hindi pa nailalagay',
     ':n of :nd ends connected' => ':n sa :nd dulo ang nakakabit',
     'Placed' => 'Nailagay na',
@@ -525,12 +525,12 @@ return [
     '<b>Hint:</b> :hint' => '<b>Hint:</b> :hint',
     'Drag me' => 'I-drag ako',
     ':n of :nd ends' => ':n sa :nd dulo',
-    'Drag & drop parts' => 'I-drag at i-drop ang mga piyesa',
     'How to play' => 'Paano maglaro',
+    'Close' => 'Isara',
     '<b>Look around:</b> use the :views buttons. Drag on the 3D view to turn it, scroll to zoom.' =>
         '<b>Tumingin sa paligid:</b> gamitin ang :views na button. I-drag ang 3D view upang paikutin ito, i-scroll upang mag-zoom.',
-    '<b>Drag and drop:</b> drag a part card from the <b>Drag &amp; drop parts</b> tab onto a glowing box in the 3D view. Drag over :views to change the view while you hold the part.' =>
-        '<b>I-drag at i-drop:</b> i-drag ang card ng piyesa mula sa <b>Drag &amp; drop parts</b> tab papunta sa kumikinang na kahon sa 3D view. I-drag pataas sa :views upang palitan ang tanawin habang hawak ang piyesa.',
+    '<b>Drag and drop:</b> drag a part from the list onto a glowing box in the 3D view. Drag over :views to change the view while you hold the part.' =>
+        '<b>I-drag at i-drop:</b> i-drag ang piyesa mula sa listahan papunta sa kumikinang na kahon sa 3D view. I-drag pataas sa :views upang palitan ang tanawin habang hawak ang piyesa.',
     '<b>Or click:</b> pick the part in the list on the right, then click a glowing box (or choose the place from the list).' =>
         '<b>O i-click:</b> piliin ang piyesa sa listahan sa kanan, pagkatapos ay i-click ang kumikinang na kahon (o piliin ang lugar mula sa listahan).',
     '<b>Take a part out:</b> click it in the 3D view or in the list, then choose <b>Take it out</b>.' =>

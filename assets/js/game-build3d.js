@@ -75,7 +75,7 @@ function main() {
     buildMistakes: 0, penalized: new Set(), partWrong: {},
     si: 0, fault: null, wrong: 0, hintUsed: false, results: [],
     flash: null,
-    dragging: null, dragFrom: null, dragPulled: false, dockTab: 'drag', dockH: 0
+    dragging: null, dragFrom: null, dragPulled: false
   };
 
   /* =====================================================================
@@ -1123,20 +1123,22 @@ function main() {
       if (st.phase === 'build') {
         const mb0 = msgBox();
         if (mb0) panel.appendChild(mb0);
-        else panel.appendChild(el('p', { class: 'g3-instr', text: L.intro + ' ' + T('Pick a part here and click a glowing box in the 3D view, or drag a part from the Drag & drop tab under the 3D view.') }));
+        else panel.appendChild(el('p', { class: 'g3-instr', text: L.intro + ' ' + T('Drag a part from this list onto a glowing box in the 3D view, or click the part and then the box.') }));
         const ul = el('ul', { class: 'g3-tray' });
         L.tray.forEach(slug => {
           const n = endsPlaced(slug), nd = need(slug);
           const status = n === 0 ? T('Not placed') : (n < nd ? T(':n of :nd ends connected', { n: n, nd: nd }) : T('Placed'));
-          ul.appendChild(el('li', {}, [el('button', {
+          const btn = el('button', {
             type: 'button',
-            class: 'tray-btn' + (st.selected === slug ? ' is-selected' : '') + (n >= nd ? ' is-placed' : ''),
+            class: 'tray-btn' + (st.selected === slug ? ' is-selected' : '') + (n >= nd ? ' is-placed' : ' can-drag'),
             'aria-pressed': st.selected === slug ? 'true' : 'false',
             onclick: () => selectPart(slug)
           }, [
             el('span', { class: 'tray-pic', html: I.forItem(cfg.parts[slug] || { icon: slug }) }),
             el('span', { class: 'tray-txt' }, [el('b', { text: nameOf(slug) }), el('small', { text: status })])
-          ])]));
+          ]);
+          if (n < nd) partDraggable(btn, slug, true);     // drag it straight from the list onto the 3D view
+          ul.appendChild(el('li', {}, [btn]));
           if (st.selected === slug) {
             // Where can it go? Shown right under the chosen part.
             const open = L.slots.filter(slotOpen);
@@ -1225,9 +1227,9 @@ function main() {
 
 
   /* =====================================================================
-   * Drag & drop tab (under the 3D view)
-   * Drag a part card onto a glowing box in the 3D view. The click method in
-   * the side panel still works the same way.
+   * Parts dock (under the 3D view, on phones and narrow windows)
+   * On a computer screen the parts list on the right is dragged instead and
+   * the dock is hidden (see style.css), so the 3D view gets the room.
    * =================================================================== */
   function dockStatus(slug) {
     const n = endsPlaced(slug), nd = need(slug);
@@ -1237,29 +1239,8 @@ function main() {
   function renderDock() {
     if (!dock) return;
     dock.innerHTML = '';
-    const tab = (id, label) => el('button', {
-      type: 'button', role: 'tab', class: 'dock-tab' + (st.dockTab === id ? ' is-active' : ''),
-      'aria-selected': st.dockTab === id ? 'true' : 'false',
-      text: label, onclick: () => { st.dockTab = id; renderDock(); }
-    });
-    dock.appendChild(el('div', { class: 'dock-tabs', role: 'tablist' }, [tab('drag', T('Drag & drop parts')), tab('help', T('How to play'))]));
-    const body = el('div', { class: 'dock-body', role: 'tabpanel' });
-
-    if (st.dockTab === 'help') {
-      const names = L.views.map(v => VIEWS[v].label);
-      const and = T(' and '), or = T(' or ');
-      const viewList = names.length > 2 ? names.slice(0, -1).join(', ') + and + names[names.length - 1] : names.join(and);
-      const viewOr = names.length > 2 ? names.slice(0, -1).join(', ') + or + names[names.length - 1] : names.join(or);
-      body.appendChild(el('ol', { class: 'dock-help' }, [
-        el('li', { html: T('<b>Look around:</b> use the :views buttons. Drag on the 3D view to turn it, scroll to zoom.', { views: viewList }) }),
-        el('li', { html: T('<b>Drag and drop:</b> drag a part card from the <b>Drag &amp; drop parts</b> tab onto a glowing box in the 3D view. Drag over :views to change the view while you hold the part.', { views: viewOr }) }),
-        el('li', { html: T('<b>Or click:</b> pick the part in the list on the right, then click a glowing box (or choose the place from the list).') }),
-        el('li', { html: T('<b>In the 3D view:</b> grab a loose plug (or the device) and drag it to a port. Drag a plug that is in to pull it out, or a part inside the case to move it.') }),
-        el('li', { html: T('<b>Take a part out:</b> click it in the 3D view or in the list, then choose <b>Take it out</b>.') }),
-        el('li', { html: T('<b>Power On:</b> the test tells you what is missing, in the wrong place, or loose.') }),
-        el('li', { html: T('<b>Troubleshoot:</b> read what goes wrong, then click the part that causes it.') })
-      ]));
-    } else if (st.phase !== 'build') {
+    const body = el('div', { class: 'dock-body' });
+    if (st.phase !== 'build') {
       body.appendChild(el('p', { class: 'dock-hint', text: st.phase === 'trouble' || st.phase === 'fixed'
         ? T('All parts are in. Now find the problem: click the part in the 3D view that causes it.')
         : T('All parts are in place. Nice work!') }));
@@ -1278,31 +1259,43 @@ function main() {
           onclick: () => selectPart(slug)
         }, [
           el('span', { class: 'pic', html: I.forItem(cfg.parts[slug] || { icon: slug }) }),
-          el('span', { class: 'dock-txt' }, [el('b', { text: nameOf(slug) }), el('small', { class: endsPlaced(slug) === 0 ? 'dock-drag' : null, text: dockStatus(slug) })])
+          el('span', { class: 'dock-txt' }, [el('b', { text: nameOf(slug) }), el('small', { text: dockStatus(slug) })])
         ]);
-        if (!done) dockDraggable(card, slug);
+        if (!done) partDraggable(card, slug, false);
         row.appendChild(card);
       });
       body.appendChild(row);
     }
     dock.appendChild(body);
-    // the height the cards need, kept for the level (only grows), so the 3D view above keeps its size
-    if (st.dockTab === 'drag' && st.phase === 'build') {
-      body.style.height = 'auto';
-      st.dockH = Math.max(st.dockH || 0, Math.ceil(body.getBoundingClientRect().height));
-      body.style.height = '';
-    }
-    if (st.dockH) dock.style.setProperty('--dock-h', st.dockH + 'px');
+  }
+
+  /* The steps, shown by the How to play button over the 3D view. */
+  function helpList() {
+    const names = L.views.map(v => VIEWS[v].label);
+    const and = T(' and '), or = T(' or ');
+    const viewList = names.length > 2 ? names.slice(0, -1).join(', ') + and + names[names.length - 1] : names.join(and);
+    const viewOr = names.length > 2 ? names.slice(0, -1).join(', ') + or + names[names.length - 1] : names.join(or);
+    return el('ol', { class: 'dock-help' }, [
+      el('li', { html: T('<b>Look around:</b> use the :views buttons. Drag on the 3D view to turn it, scroll to zoom.', { views: viewList }) }),
+      el('li', { html: T('<b>Drag and drop:</b> drag a part from the list onto a glowing box in the 3D view. Drag over :views to change the view while you hold the part.', { views: viewOr }) }),
+      el('li', { html: T('<b>Or click:</b> pick the part in the list on the right, then click a glowing box (or choose the place from the list).') }),
+      el('li', { html: T('<b>In the 3D view:</b> grab a loose plug (or the device) and drag it to a port. Drag a plug that is in to pull it out, or a part inside the case to move it.') }),
+      el('li', { html: T('<b>Take a part out:</b> click it in the 3D view or in the list, then choose <b>Take it out</b>.') }),
+      el('li', { html: T('<b>Power On:</b> the test tells you what is missing, in the wrong place, or loose.') }),
+      el('li', { html: T('<b>Troubleshoot:</b> read what goes wrong, then click the part that causes it.') })
+    ]);
   }
 
   /* Reuse the shared drag helper (common.js). Slots live in the 3D scene, so we
-   * disable the DOM target lookup and resolve the drop ourselves in dragEnd. */
-  function dockDraggable(card, slug) {
-    B.draggable(card, {
+   * disable the DOM target lookup and resolve the drop ourselves in dragEnd.
+   * fromList: the button is in the side panel, which must not be redrawn while
+   * it is held (the helper listens on the button itself). */
+  function partDraggable(node, slug, fromList) {
+    B.draggable(node, {
       threshold: 8,
       canStart: () => st.phase === 'build',
       targetAt: () => null,
-      onStart: () => dragStart(slug),
+      onStart: () => dragStart(slug, null, null, false, fromList),
       onMove: (x, y) => dragMove(x, y),
       onEnd: (pt) => dragEnd(pt)
     });
@@ -1312,7 +1305,7 @@ function main() {
     const r = canvas.getBoundingClientRect();
     if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
     const hit = document.elementFromPoint(x, y);
-    return !hit || !hit.closest('.g3-views');
+    return !hit || !hit.closest('.g3-views, .g3-howbtn, .g3-howto');
   }
 
   /* The slot under the pointer, or the nearest glowing box within a few pixels (small slots are easier to hit). */
@@ -1421,7 +1414,8 @@ function main() {
 
   // fromSlot: a part lifted out of the case goes back there if it is dropped on nothing.
   // pulled: a plug pulled out of its port stays out (it falls onto the desk) if it is dropped on nothing.
-  function dragStart(slug, at, fromSlot, pulled) {
+  // keepPanel: the part came from the side panel's list, so that button stays where it is until the drop.
+  function dragStart(slug, at, fromSlot, pulled, keepPanel) {
     if (window.getSelection) window.getSelection().removeAllRanges();
     ghostShow(slug, at);
     st.dragFrom = fromSlot || null;
@@ -1432,7 +1426,10 @@ function main() {
     st.removeAsk = null;
     if (st.view === 'desk') setView(L.main);
     stage.classList.add('is-drop-target');
-    renderPanelBody();
+    if (keepPanel) {
+      panel.querySelectorAll('.g3-choose').forEach(n => n.remove());
+      panel.querySelectorAll('.tray-btn.is-selected').forEach(b => { b.classList.remove('is-selected'); b.setAttribute('aria-pressed', 'false'); });
+    } else renderPanelBody();
     if (at) renderDock();          // picked up in 3D: the dock card shows it is out again (a dock drag keeps its card)
   }
 
@@ -1560,22 +1557,31 @@ function main() {
   }
 
   /* =====================================================================
-   * Fitting the window
-   *   On a computer screen the page is one window high (see "Game 3: the
-   *   whole game fits the window" in style.css) and the 3D view takes the
-   *   room that is left. The parts dock keeps the height its cards need at
-   *   the start of the level, so the 3D view does not jump when a card
-   *   shrinks or the How to play tab opens. When the window changes width
-   *   the dock is measured again.
+   * How to play
+   *   A button in the top right corner of the 3D view opens the steps over
+   *   the scene. The button, the close button or Esc hides them again.
    * =================================================================== */
-  let dockW = dock ? dock.clientWidth : 0;
-  window.addEventListener('resize', () => {
-    if (!dock || st.dragging || dock.clientWidth === dockW) return;
-    dockW = dock.clientWidth;
-    st.dockH = 0;
-    renderDock();
-  });
-
+  const howBtn = el('button', { type: 'button', class: 'g3-howbtn', 'aria-label': T('How to play'), title: T('How to play'), 'aria-expanded': 'false', 'aria-controls': 'g3-howto' }, [
+    el('span', { class: 'q', 'aria-hidden': 'true', text: '?' }), el('span', { class: 'lbl', text: T('How to play') })
+  ]);
+  const howBox = el('div', { class: 'g3-howto', id: 'g3-howto', role: 'region', 'aria-label': T('How to play') });
+  howBox.hidden = true;
+  function showHow(on) {
+    howBox.hidden = !on;
+    howBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    howBtn.classList.toggle('is-active', on);
+    if (!on) return;
+    howBox.innerHTML = '';
+    howBox.appendChild(el('div', { class: 'g3-howto-head' }, [
+      el('h3', { text: T('How to play') }),
+      el('button', { type: 'button', class: 'g3-howto-x', 'aria-label': T('Close'), title: T('Close'), text: '×', onclick: () => { showHow(false); howBtn.focus(); } })
+    ]));
+    howBox.appendChild(helpList());
+  }
+  howBtn.addEventListener('click', () => showHow(howBox.hidden));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !howBox.hidden) { showHow(false); howBtn.focus(); } });
+  stage.appendChild(howBtn);
+  stage.appendChild(howBox);
 
   /* ---------- start ---------- */
   resize();

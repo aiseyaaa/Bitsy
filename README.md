@@ -100,13 +100,15 @@ current schema for new installs; the migrations bring an **existing** database u
 * Three views — **Desk**, **Back** and **Inside** — of a realistic system unit on a desk in a computer lab
   (the lab room, desk, power strip, monitor, keyboard, mouse and every part come from the PC Parts 3D Kit).
   The room is kept plain (no mug, lamp, plants, bins or other desks) so the computer stands out.
-* On a laptop or desktop screen the whole game fits the window, with no fullscreen button and no scrolling:
-  the 3D view takes the space left under the header, the **Drag & drop parts** / **How to play** tabs sit under
-  it, and the parts list sits on the right. The camera widens its view when the 3D view is narrow, so the
-  whole desk always shows. On phones and very short windows the page scrolls as usual.
+* On a laptop or desktop screen the 3D view is almost fullscreen, and the page fits the window with no
+  fullscreen button and no scrolling. Under a one-line title bar the 3D view takes most of the window. The
+  instructions, the parts list and **Power On** share one column on the right, lined up with the top bar.
+  Parts are dragged straight from that list onto the 3D view. **How to play** is a button in the corner of the
+  3D view; it opens the steps over the scene. The camera widens its view when the 3D view is narrow, so the
+  whole desk always shows. On phones the page scrolls as usual, with a row of part cards to drag under the 3D view.
 * **Easy:** plug the peripheral devices into the right ports. **Medium:** install CPU, cooler, RAM, SSD and
   graphics card. **Hard:** build the full system unit, then connect the power and data cables.
-* Place a part by **dragging** its card onto a glowing slot, or by **clicking** the part and the slot.
+* Place a part by **dragging** it from the list onto a glowing slot, or by **clicking** the part and the slot.
   While a part is held, its 3D model follows the pointer, the open slots get a yellow outline (green under the
   pointer), and on drop the part slides in and clicks into place. Parts already inside the case can be picked up
   in the 3D view and dragged to another slot (dropped anywhere else, they go back where they were).
