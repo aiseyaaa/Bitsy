@@ -736,4 +736,9 @@ return [
     ' · drag to move it' => ' · i-drag para ilipat ito',
     'You unplugged the :name.' => 'Binunot mo ang :name.',
     '<b>In the 3D view:</b> grab a loose plug (or the device) and drag it to a port. Drag a plug that is in to pull it out, or a part inside the case to move it.' => '<b>Sa 3D view:</b> hawakan ang nakalawit na plug (o ang device) at i-drag ito sa isang port. I-drag ang nakasaksak na plug para bunutin ito, o ang piyesa sa loob ng kaha para ilipat ito.',
+
+    // Games 1 and 2: the parts' turnable 3D models (assets/js/items3d.js)
+    'Drag to turn' => 'I-drag para iikot',
+    '3D model of :name. Drag, or use the arrow keys, to turn it.' => '3D na modelo ng :name. I-drag, o gamitin ang mga arrow key, para iikot ito.',
+    '3D picture. Drag, or use the arrow keys, to turn it.' => '3D na larawan. I-drag, o gamitin ang mga arrow key, para iikot ito.',
 ];

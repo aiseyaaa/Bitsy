@@ -79,9 +79,11 @@ if ($game === 1) {
     }
     $cfg['parts'] = $parts;
     $cfg['components'] = g3_components();
-    $localThree = __DIR__ . '/assets/vendor/three.module.min.js';
-    $threeUrl = is_file($localThree) ? url('assets/vendor/three.module.min.js') : THREE_CDN;
 }
+// Three.js: the copy in assets/vendor/, or the CDN. Game 3 is built with it, and
+// Games 1 and 2 use it for the parts' turnable 3D models (assets/js/items3d.js).
+$localThree = __DIR__ . '/assets/vendor/three.module.min.js';
+$threeUrl = is_file($localThree) ? url('assets/vendor/three.module.min.js') : THREE_CDN;
 
 $pageTitle = $info['name'] . ' · ' . level_names()[$level];
 $bodyClass = 'page-play game-' . $game;
@@ -153,5 +155,8 @@ require __DIR__ . '/includes/header.php';
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/common.js"></script>
   <script src="assets/js/<?= $game === 1 ? 'game-identification.js' : 'game-classification.js' ?>"></script>
+  <?php /* Turns the parts' pictures into 3D models the learner can turn. If it cannot load, the pictures stay. */ ?>
+  <script type="importmap" nonce="<?= csp_nonce() ?>"><?= js_json(['imports' => ['three' => import_map_url($threeUrl)] + g3_module_map()]) ?></script>
+  <script type="module" src="<?= h(asset_v('assets/js/items3d.js')) ?>"></script>
 <?php endif; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>

@@ -86,10 +86,15 @@ current schema for new installs; the migrations bring an **existing** database u
 * Two question styles: *picture → name* and *name → picture*. After each answer the learner reads what the part does.
 * Hard ends with a round that matches cables to their ports (tap, or drag and drop).
 * Wrong answers get a short correction, not just a red mark.
+* Every part is a **3D model the learner can turn** to see it from every side: drag the big picture (or use the
+  arrow keys; double-click puts it back). In *name → picture* questions, drag a picture to turn it and click it
+  to answer. Left alone, the big picture turns slowly by itself (not when the device asks for reduced motion).
 
 ### Game 2 — Classification *(sort it out)*
 * Drag (or tap) each device into **Input**, **Output** or **Storage**.
 * A device counts as correct only if it lands in the right box on the **first try**.
+* The device cards are 3D models that turn while the mouse is over them. Tapping a device (or dropping it in a box)
+  shows it bigger next to the message line, where it can be dragged to turn.
 
 ### Game 3 — Build-a-PC in 3D *(build and fix)*
 * Three views — **Desk**, **Back** and **Inside** — of a realistic system unit on a desk in a computer lab
@@ -149,6 +154,14 @@ current schema for new installs; the migrations bring an **existing** database u
   is nothing extra to download. The lab and desk are merged into a few meshes when the game starts
   (`mergeStatic` in `build3d/render-kit.js`) so they draw quickly. If that module cannot load, the game falls
   back to simple shapes.
+* **The parts in Games 1 and 2** are 3D models too (`assets/js/build3d/item-models.js`, shown by
+  `assets/js/items3d.js`). The monitor, keyboard, mouse, system unit, motherboard, CPU, cooler, RAM, SSD, hard
+  drive, power supply, graphics card, case fan and the HDMI, VGA, power, SATA and 24-pin plugs come from the
+  PC Parts 3D Kit; the other devices and cables (printer, microphone, flash drive, speakers, webcam, headphones,
+  game controller, scanner, projector, memory card, graphics tablet, barcode reader, DVD drive, and the USB,
+  USB-C, DisplayPort, Ethernet and audio cables) were made for Bitsy in the same style. One hidden WebGL canvas
+  draws them all, so a page full of cards stays light. A part the content manager adds without a model, a part
+  with an uploaded photo, and any browser without WebGL keep the flat pictures from `assets/js/icons.js`.
 * `assets/models/pc.glb` (the previous system-unit model) and `assets/vendor/GLTFLoader.js` are no longer used
   by the game. They are kept for reference and can be deleted.
 
@@ -215,6 +228,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs the same suite and lints every 
   but no longer used.
 * 3D computer models in `assets/js/build3d/pc-kit.js` — the PC Parts 3D Kit supplied for this project,
   ported to an ES module for Three.js r160 (see the notes at the top of that file).
+* 3D models of the other devices and cables in Games 1 and 2 (`assets/js/build3d/item-models.js`) — made for Bitsy
+  in the style of the PC Parts 3D Kit, using its materials and helpers.
 * Previous 3D system-unit model `assets/models/pc.glb` (kept in the repository, no longer used) — based on
   ["Personal Computer"](https://sketchfab.com/3d-models/personal-computer-aa398650fe6e4baa8771c71266d842f4)
   by [CommunicationNode](https://sketchfab.com/Starven38), licensed under

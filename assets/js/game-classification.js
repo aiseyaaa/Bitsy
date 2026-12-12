@@ -34,6 +34,7 @@
   var scoreText = el('span', { class: 'prog-score' });
   var tray = el('div', { class: 'g2-tray', 'aria-label': T('Devices to sort') });
   var feedback = el('div', { class: 'feedback-line', role: 'status', text: T('Drag each device into the right box. Or tap a device, then tap a box.') });
+  var look = el('div', { class: 'g2-look', hidden: true });   // a bigger 3D model of the device in play, to turn
   var bins = el('div', { class: 'g2-bins' });
   var binLists = {};
 
@@ -41,7 +42,7 @@
     el('div', { class: 'prog-bar' }, [progressFill]), el('div', { class: 'prog-meta' }, [progressText, scoreText])
   ]));
   root.appendChild(el('section', { class: 'card g2-tray-wrap' }, [el('h2', { class: 'tray-title', text: T('Devices') }), tray]));
-  root.appendChild(feedback);
+  root.appendChild(el('div', { class: 'g2-say' }, [look, feedback]));
   root.appendChild(bins);
 
   Object.keys(CLASSES).forEach(function (key) {
@@ -65,10 +66,20 @@
     scoreText.textContent = T(':n right on the first try', { n: firstTry });
   }
 
+  /* Shows the device in the look box, where the learner can turn it to see every side. */
+  function showLook(item) {
+    if (look.getAttribute('data-item') === String(item.id)) return;
+    look.innerHTML = '';
+    look.setAttribute('data-item', item.id);
+    look.appendChild(B.pic('div', 'look-pic', item, 'live', true));
+    look.hidden = false;
+  }
+
   function select(item) {
     if (selected) cardsById[selected.id].classList.remove('is-selected');
     selected = item;
     cardsById[item.id].classList.add('is-selected');
+    showLook(item);
     feedback.className = 'feedback-line';
     feedback.textContent = T('Where does the :name go? Tap Input, Output or Storage.', { name: item.name });
   }
@@ -81,13 +92,14 @@
       return;
     }
     var card = cardsById[item.id];
+    showLook(item);
     if (item.device_class === key) {
       item._placed = true;
       placedBin[item.id] = key;
       placed++;
       card.remove();
       binLists[key].appendChild(el('li', { class: 'pop-in' + (missed[item.id] ? ' late' : '') }, [
-        el('span', { class: 'mini-pic', html: I.forItem(item) }), el('span', { text: item.name })
+        B.pic('span', 'mini-pic', item, 'still'), el('span', { text: item.name })
       ]));
       /* The box glows when a device lands in it. */
       var binEl = bins.querySelector('.bin[data-class="' + key + '"]');
@@ -116,7 +128,7 @@
 
   items.forEach(function (item) {
     var card = el('button', { class: 'dev-card', type: 'button', onclick: function () { select(item); } }, [
-      el('span', { class: 'pic', html: I.forItem(item) }), el('span', { class: 'dev-name', text: item.name })
+      B.pic('span', 'pic', item, 'card'), el('span', { class: 'dev-name', text: item.name })
     ]);
     B.draggable(card, {
       targets: '.bin',

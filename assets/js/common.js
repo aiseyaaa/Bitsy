@@ -175,6 +175,32 @@
    * opts.onMove    : (x, y) => void, while dragging (replaces hover tracking).
    * opts.onEnd     : (point) => void, always at the end; point is [x,y] or null.
    */
+  /* A copied element has blank canvases: draw the 3D pictures into the copy too. */
+  function copyCanvases(from, to) {
+    var a = from.querySelectorAll('canvas'), b = to.querySelectorAll('canvas');
+    for (var i = 0; i < a.length && i < b.length; i++) {
+      try { b[i].getContext('2d').drawImage(a[i], 0, 0); } catch (err) { /* leave it blank */ }
+    }
+  }
+
+  /*
+   * An item's picture. assets/js/items3d.js turns it into a 3D model the learner can
+   * turn, when the part has one (an uploaded photo stays a photo). mode:
+   * 'live' drag to turn, 'turn' drag to turn inside a button, 'card' turns while
+   * the mouse is over it, 'still' does not move. named: say the part's name to
+   * screen readers (not in a question that asks for the name).
+   */
+  function pic(tag, cls, item, mode, named) {
+    var a = { class: cls, html: window.BitsyIcons.forItem(item) };
+    if (item && !item.image && mode) {
+      a['data-item3d'] = item.slug || '';
+      a['data-item3d-icon'] = item.icon || '';
+      a['data-3d-mode'] = mode;
+      if (named) a['data-item3d-name'] = item.name;
+    }
+    return el(tag, a);
+  }
+
   function draggable(node, opts) {
     var pid = null, sx = 0, sy = 0, dragging = false, ghost = null, rect = null, over = null, suppress = false;
     var custom = typeof opts.targetAt === 'function';
@@ -224,6 +250,7 @@
         rect = node.getBoundingClientRect();
         ghost = node.cloneNode(true);
         ghost.classList.add('drag-ghost');
+        copyCanvases(node, ghost);
         ghost.style.width = rect.width + 'px';
         document.body.appendChild(ghost);
         document.body.classList.add('is-dragging-part');
@@ -380,7 +407,7 @@
 
   window.Bitsy = {
     el: el, shuffle: shuffle, esc: esc, submit: submit, finishLevel: finishLevel,
-    showReport: showReport, draggable: draggable, T: T,
+    showReport: showReport, draggable: draggable, pic: pic, T: T,
     streak: { hit: streakHit, miss: streakMiss, count: streakGet },
     celebrate: celebrate, nudge: nudge, shake: shake, sparkle: sparkle, confetti: confetti
   };

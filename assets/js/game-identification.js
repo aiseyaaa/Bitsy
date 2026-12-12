@@ -90,7 +90,7 @@
     return el('div', { class: 'feedback ' + (ok ? 'is-good' : 'is-bad'), role: 'status' }, [
       el('p', { class: 'feedback-title', html: ok ? T('Correct!') : T('Not quite.') + ' ' + (extra || '') }),
       el('div', { class: 'learn' }, [
-        el('div', { class: 'learn-pic', html: I.forItem(item) }),
+        B.pic('div', 'learn-pic', item, 'live', true),
         el('div', {}, [el('b', { text: item.name }), el('p', { text: item.description })])
       ])
     ]);
@@ -129,7 +129,7 @@
       }));
     });
     card.appendChild(el('p', { class: 'q-prompt', text: T('What is this :kind called?', { kind: kindWord(item) }) }));
-    card.appendChild(el('div', { class: 'q-picture', html: I.forItem(item) }));
+    card.appendChild(B.pic('div', 'q-picture', item, 'live'));   // a 3D model to turn, when there is one
     card.appendChild(opts);
     card.appendChild(feedbackSlot);
     stage.appendChild(card);
@@ -160,7 +160,7 @@
           feedbackSlot.appendChild(learnBox(item, ok, T('You picked the :name.', { name: '<b>' + B.esc(c.name) + '</b>' })));
           feedbackSlot.appendChild(nextButton());
         }
-      }, [el('span', { class: 'pic', html: I.forItem(c) }), cap]);
+      }, [B.pic('span', 'pic', c, 'turn'), cap]);
       grid.appendChild(btn);
     });
     card.appendChild(el('p', { class: 'q-prompt', html: T('Which one is the :name?', { name: '<b>' + B.esc(item.name) + '</b>' }) }));
@@ -222,7 +222,7 @@
 
     items.forEach(function (item) {
       var b = el('button', { class: 'match-card', type: 'button', onclick: function () { choose(item); } },
-        [el('span', { class: 'pic', html: I.forItem(item) }), el('span', { class: 'match-name', text: item.name })]);
+        [B.pic('span', 'pic', item, 'card'), el('span', { class: 'match-name', text: item.name })]);
       B.draggable(b, {
         targets: '.port-card',
         onDrop: function (target) { choose(item); target.click(); }

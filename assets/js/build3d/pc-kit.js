@@ -688,3 +688,5 @@ function Lab(){const g=new T.Group(),X0=-34,X1=38,Z0=-20,Z1=24,FY=-11.23,CY=16,R
  return g}
 
 export { Case, Board, CPU, Cooler, RAM, GPU, PSU, HDD, NVMe, SSD, Slim, Keyboard, Mouse, Port, M, Plug, HdmiPlug, AcPlug, WallPlug, Outlet, Desk, Strip, Lab, rrp, ring, slab, body, Ci, Rr, steel, blk, gold };
+// also used by build3d/item-models.js (the turnable models in Games 1 and 2)
+export { fan, Full, VgaPlug, Ps2Plug, box, cyl, st, tex, tbl, Pg, xm, pad, dots, glow, dark, hs, cu };
