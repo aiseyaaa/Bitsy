@@ -105,7 +105,8 @@ current schema for new installs; the migrations bring an **existing** database u
   title bar, the camera buttons and **How to play** at the top left; the instructions, the parts list and
   **Power On** on the right; the controls hint at the bottom left. Parts are dragged straight from the floating
   list onto the scene. The camera keeps the computer in the middle of the space left of the list, and widens its
-  view when that space is narrow, so the whole desk shows. On phones the page scrolls as usual, with a row of
+  view when that space is narrow, so the whole desk shows. Zooming out stops before the camera reaches the
+  walls or the lockers, so the computer always stays in sight. On phones the page scrolls as usual, with a row of
   part cards to drag under the 3D view.
 * **Easy:** plug the peripheral devices into the right ports. **Medium:** install CPU, cooler, RAM, SSD and
   graphics card. **Hard:** build the full system unit, then connect the power and data cables.

@@ -677,19 +677,47 @@ function main() {
   const cam = { pos: V(VIEWS.desk.pos), target: V(VIEWS.desk.target), yaw: 0, pitch: 0, zoom: 1, anim: null };
   const sph = new THREE.Spherical();
   const tmp = new THREE.Vector3();
+  // The camera stays inside the lab, in front of the lockers on the wall behind the desk and away from the
+  // other walls, so zooming out or turning never hides the computer behind them. The numbers are the kit
+  // lab's walls (X0..X1, Z0..Z1 in Lab() of pc-kit.js) at the lab's scale and place, minus a margin.
+  const ROOM = KIT ? (() => {
+    const at = V(SCENE.lab), s = 0.1;
+    return {
+      min: new THREE.Vector3(at.x + s * -34 + 0.3, 0.15, at.z + s * -20 + 0.2),
+      max: new THREE.Vector3(at.x + s * 38 - 0.6, 2.35, at.z + s * 24 - 0.3)
+    };
+  })() : null;
+  // How far the camera can go from `from` along the unit vector `dir` before it leaves the room.
+  function roomReach(from, dir) {
+    if (!ROOM) return Infinity;
+    let t = Infinity;
+    ['x', 'y', 'z'].forEach(a => {
+      const d = dir[a];
+      if (Math.abs(d) < 1e-6) return;
+      t = Math.min(t, ((d > 0 ? ROOM.max[a] : ROOM.min[a]) - from[a]) / d);
+    });
+    return Math.max(0.05, t);
+  }
   function applyCamera() {
     tmp.copy(cam.pos).sub(cam.target);
     sph.setFromVector3(tmp);
     sph.theta += cam.yaw;
     sph.phi = THREE.MathUtils.clamp(sph.phi + cam.pitch, 0.2, 1.75);
     // A 3D view narrower than the view's shape (fit) must show more to the sides. The camera backs
-    // off a little (not so far that it goes through the lab's back wall) and the lens widens for the rest.
+    // off a little and the lens widens for the rest.
     const k = Math.max(1, VIEWS[st.view].fit / freeAspect), back = Math.min(k, 1.15);
-    sph.radius *= cam.zoom * back;
-    tmp.setFromSpherical(sph);
+    const base = sph.radius;
+    sph.radius = 1;
+    tmp.setFromSpherical(sph);                                 // the direction from the target to the camera
+    const reach = roomReach(cam.target, tmp);
+    // zooming out stops at the walls (the zoom itself is held there, so zooming back in answers at once)
+    if (cam.zoom > 1 && base * cam.zoom * back > reach) cam.zoom = Math.max(1, reach / (base * back));
+    let r = base * cam.zoom * back, closer = 1;
+    if (r > reach) { closer = r / reach; r = reach; }         // even the normal view would leave the room: move in, widen the lens to match
+    tmp.multiplyScalar(r);
     camera.position.copy(cam.target).add(tmp);
     camera.lookAt(cam.target);
-    const fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * k / back));
+    const fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.min(3, Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * k / back * closer)));
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   }
   function setView(name, instant) {
@@ -861,7 +889,9 @@ function main() {
   canvas.addEventListener('pointerleave', () => { if (!down) setHover(null, 0, 0); });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
-    cam.zoom = THREE.MathUtils.clamp(cam.zoom * (e.deltaY > 0 ? 1.08 : 0.92), 0.4, 1.6);
+    // by how far the wheel turned, so a touchpad's many small steps zoom gently (a mouse notch is about 8%)
+    const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+    cam.zoom = THREE.MathUtils.clamp(cam.zoom * Math.exp(THREE.MathUtils.clamp(px, -120, 120) * 0.0008), 0.4, 1.35);
   }, { passive: false });
 
   function onPick(p) {
