@@ -137,7 +137,7 @@ require __DIR__ . '/../includes/header.php';
               </form>
             </td>
             <td class="actions">
-              <form method="post" class="inline" onsubmit="return confirm('Delete this learner and all of their answers? This cannot be undone.');">
+              <form method="post" class="inline" data-confirm="Delete this learner and all of their answers? This cannot be undone.">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="delete_learner">
                 <input type="hidden" name="uid" value="<?= (int) $l['id'] ?>">

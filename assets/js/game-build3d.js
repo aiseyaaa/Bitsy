@@ -13,6 +13,10 @@
  * If that file cannot be loaded, every part falls back to simple shapes built in code, so the game still works.
  */
 import * as THREE from 'three';
+import { makeLayout } from './build3d/layout.js';
+import { createKit } from './build3d/render-kit.js';
+import { createScreen } from './build3d/screen.js';
+import { createParts } from './build3d/parts.js';
 
 window.__bitsy3dStarted = true;
 const cfg = window.BITSY;
@@ -48,111 +52,15 @@ function main() {
   const LV = cfg.level;
 
   /* =====================================================================
-   * Layout constants (metres). The system unit (case) sits on the desk.
-   * Slot positions are in case coordinates: x to the open side, y up, z to the front.
+   * Layout data (metres). The system unit (case) sits on the desk; slot
+   * positions are in case coordinates (x to the open side, y up, z to the
+   * front). See build3d/layout.js. L is this level's configuration.
    * =================================================================== */
-  const C = {
-    ink: 0x1d2340, dark: 0x3b4263, mid: 0x6b7190, light: 0xd9dce8, metal: 0xc7ccd9, pale: 0xeef0f6,
-    pcb: 0x2e9e6b, orange: 0xff7a45, yellow: 0xffc94a, teal: 0x2bb5a0, blue: 0x3a7bfd, red: 0xe5484d,
-    shell: 0x2a2f45, front: 0x343a58, wood: 0xc99a6b, leg: 0x8a6a4a, copper: 0xc9824f
-  };
-  const CASE_POS = new THREE.Vector3(0.55, 0.754, -0.08);   // a few millimetres above the desk, like the case feet
-  const CW = PCMODEL ? 0.2504 : 0.22, CH = 0.48, CD = 0.46;   // the realistic tower is scaled to this size
-  const MB = { x: -0.09, y: 0.29, z: -0.095 };          // motherboard surface centre
-  const mbp = (u, v, dx) => [MB.x + (dx || 0), MB.y + v, MB.z + u];
-  const NX = [1, 0, 0], NZ = [0, 0, -1];
-  const MBREQ = [['mb-standoffs', 'motherboard']];
-
-  const SLOTS = {
-    'port-usb1': { label: T('USB port 1'), view: 'back', pos: [-0.072, 0.44, -0.236], size: [0.04, 0.028, 0.016], n: NZ, accepts: ['keyboard', 'mouse'] },
-    'port-usb2': { label: T('USB port 2'), view: 'back', pos: [-0.072, 0.40, -0.236], size: [0.04, 0.028, 0.016], n: NZ, accepts: ['keyboard', 'mouse'] },
-    'port-lan': { label: T('Ethernet (LAN) port'), view: 'back', pos: [-0.072, 0.36, -0.236], size: [0.04, 0.03, 0.016], n: NZ, accepts: [] },
-    'port-hdmi': { label: T('HDMI port'), view: 'back', pos: [-0.072, 0.32, -0.236], size: [0.04, 0.028, 0.016], n: NZ, accepts: ['monitor'] },
-    'port-audio': { label: T('Audio jack (green)'), view: 'back', pos: [-0.072, 0.28, -0.236], size: [0.04, 0.028, 0.016], n: NZ, accepts: ['speakers'] },
-    'port-power': { label: T('Power inlet (on the power supply)'), view: 'back', pos: [-0.045, 0.05, -0.229], size: [0.046, 0.036, 0.016], n: NZ, accepts: ['power-cable'], req: [['psu-bay', 'psu']] },
-    'mb-standoffs': { label: T('Motherboard mounting area'), view: 'inside', pos: [MB.x - 0.004, MB.y, MB.z], size: [0.012, 0.3, 0.24], n: NX, accepts: ['motherboard'] },
-    'psu-bay': { label: T('Power supply bay (bottom back)'), view: 'inside', pos: [-0.025, 0.05, -0.15], size: [0.152, 0.088, 0.142], n: NX, accepts: ['psu'] },
-    'drive-bay': { label: T('Drive bay (bottom front)'), view: 'inside', pos: [-0.04, 0.03, 0.13], size: [0.104, 0.03, 0.15], n: NX, accepts: ['hdd'] },
-    'cpu-socket': { label: T('CPU socket'), view: 'inside', pos: mbp(-0.03, 0.06, 0.004), size: [0.012, 0.056, 0.056], n: NX, accepts: ['cpu'], req: MBREQ },
-    'cooler-mount': { label: T('On top of the CPU'), view: 'inside', pos: mbp(-0.03, 0.06, 0.009), size: [0.02, 0.072, 0.072], n: NX, accepts: ['cpu-cooler'], req: [['cpu-socket', 'cpu']] },
-    'ram-slot-1': { label: T('Memory (RAM) slot 1'), view: 'inside', pos: mbp(0.055, 0.06, 0.008), size: [0.016, 0.137, 0.012], n: NX, accepts: ['ram'], req: MBREQ },
-    'ram-slot-2': { label: T('Memory (RAM) slot 2'), view: 'inside', pos: mbp(0.072, 0.06, 0.008), size: [0.016, 0.137, 0.012], n: NX, accepts: ['ram'], req: MBREQ },
-    'm2-slot': { label: T('M.2 slot'), view: 'inside', pos: mbp(-0.03, -0.035, 0.004), size: [0.01, 0.026, 0.086], n: NX, accepts: ['ssd'], req: MBREQ },
-    'pcie-slot': { label: T('PCIe x16 slot'), view: 'inside', pos: mbp(-0.065, -0.085, 0.008), size: [0.014, 0.014, 0.092], n: NX, accepts: ['gpu'], req: MBREQ },
-    'mb-24pin': { label: T('24-pin power connector (motherboard)'), view: 'inside', pos: mbp(0.11, 0.02, 0.016), size: [0.018, 0.06, 0.016], n: NX, accepts: ['atx-24pin'], req: [['mb-standoffs', 'motherboard'], ['psu-bay', 'psu']] },
-    'mb-sata': { label: T('SATA port (motherboard)'), view: 'inside', pos: mbp(0.11, -0.14, 0.008), size: [0.016, 0.02, 0.016], n: NX, accepts: ['sata-cable'], req: MBREQ },
-    'hdd-sata': { label: T('SATA port (on the hard drive)'), view: 'inside', pos: [-0.06, 0.03, 0.0525], size: [0.024, 0.02, 0.012], n: NZ, accepts: ['sata-cable'], req: [['drive-bay', 'hdd']] }
-  };
-
-  /* The realistic tower has its own rear panel. Put each slot on the matching real port (positions measured from the model). */
-  if (PCMODEL) {
-    const at = (id, x, y, w, h, z) => { SLOTS[id].pos = [x, y, z || -0.226]; SLOTS[id].size = [w, h, 0.016]; };
-    at('port-usb1', -0.1066, 0.3163, 0.014, 0.016);
-    at('port-usb2', -0.0943, 0.3163, 0.014, 0.016);
-    at('port-lan', -0.075, 0.3163, 0.016, 0.016);
-    at('port-hdmi', -0.0166, 0.4054, 0.03, 0.013);
-    at('port-audio', -0.0833, 0.3461, 0.013, 0.013);
-    at('port-power', -0.0737, 0.0304, 0.042, 0.028);
-  }
-
-  const LEVELS = {
-    1: {
-      title: T('Connect the devices'),
-      intro: T('Plug each device into the right port on the back of the system unit.'),
-      tray: ['monitor', 'keyboard', 'mouse', 'speakers', 'power-cable'],
-      slots: ['port-usb1', 'port-usb2', 'port-lan', 'port-hdmi', 'port-audio', 'port-power'],
-      pre: { 'psu-bay': 'psu' },
-      views: ['desk', 'back'], main: 'back', open: false
-    },
-    2: {
-      title: T('Install the parts'),
-      intro: T('The case is open. Put each part into the right place on the motherboard.'),
-      tray: ['cpu', 'cpu-cooler', 'ram', 'ssd', 'gpu'],
-      slots: ['cpu-socket', 'cooler-mount', 'ram-slot-1', 'ram-slot-2', 'm2-slot', 'pcie-slot'],
-      pre: { 'port-hdmi': 'monitor', 'port-usb1': 'keyboard', 'port-usb2': 'mouse', 'port-audio': 'speakers', 'port-power': 'power-cable',
-             'mb-standoffs': 'motherboard', 'psu-bay': 'psu', 'mb-24pin': 'atx-24pin' },
-      views: ['desk', 'inside', 'back'], main: 'inside', open: true
-    },
-    3: {
-      title: T('Build the whole computer'),
-      intro: T('The case is empty. Install every part, then connect the power and data cables.'),
-      tray: ['motherboard', 'psu', 'cpu', 'cpu-cooler', 'ram', 'gpu', 'hdd', 'atx-24pin', 'sata-cable', 'power-cable'],
-      slots: ['mb-standoffs', 'psu-bay', 'drive-bay', 'cpu-socket', 'cooler-mount', 'ram-slot-1', 'ram-slot-2', 'pcie-slot',
-              'mb-24pin', 'mb-sata', 'hdd-sata', 'port-power'],
-      pre: { 'port-hdmi': 'monitor', 'port-usb1': 'keyboard', 'port-usb2': 'mouse', 'port-audio': 'speakers' },
-      views: ['desk', 'inside', 'back'], main: 'inside', open: true
-    }
-  };
+  const {
+    C, CASE_POS, CW, CH, CD,
+    SLOTS, LEVELS, VIEWS, KIND, ENDS, HOME, ATTACH, ROUTE, CABLE_LOOK, DEAD
+  } = makeLayout({ T, hasModel: !!PCMODEL });
   const L = LEVELS[LV];
-
-  // fit = the narrowest screen shape (width / height) that still shows the whole view
-  const VIEWS = {
-    desk: { label: T('Desk'), pos: [0.1, 1.6, 1.8], target: [0.1, 0.93, -0.1], fit: 1.45 },
-    back: { label: T('Back'), pos: [0.22, 1.14, -1.08], target: [0.5, 0.98, -0.31], fit: 1.0 },
-    inside: { label: T('Inside'), pos: [1.35, 1.15, 0.16], target: [0.5, 0.98, -0.06], fit: 1.0 }
-  };
-
-  const KIND = {
-    monitor: 'device', keyboard: 'device', mouse: 'device', speakers: 'device',
-    'power-cable': 'cable', 'atx-24pin': 'cable', 'sata-cable': 'cable'
-  };
-  const ENDS = { 'sata-cable': 2 };
-  const HOME = {
-    monitor: [-0.1, 0.75, -0.18], keyboard: [-0.1, 0.75, 0.12], mouse: [0.22, 0.75, 0.14], speakers: [-0.52, 0.75, -0.16]
-  };
-  const ATTACH = { monitor: [0, 0.24, -0.02], keyboard: [0, 0.012, -0.076], mouse: [0, 0.01, -0.056], speakers: [0.03, 0.05, -0.046] };
-  const ROUTE = {
-    monitor: [[-0.1, 0.82, -0.22], [-0.05, 0.756, -0.3], [0.3, 0.756, -0.37]],
-    keyboard: [[0.05, 0.755, -0.05], [0.2, 0.755, -0.25], [0.34, 0.756, -0.37]],
-    mouse: [[0.2, 0.755, -0.05], [0.24, 0.755, -0.3], [0.38, 0.756, -0.38]],
-    speakers: [[-0.47, 0.756, -0.3], [0.0, 0.756, -0.38], [0.32, 0.758, -0.385]]
-  };
-  const CABLE_LOOK = {
-    monitor: { r: 0.003, color: C.ink }, keyboard: { r: 0.0025, color: 0x55597a }, mouse: { r: 0.0022, color: 0x55597a },
-    speakers: { r: 0.0022, color: C.pcb }, 'power-cable': { r: 0.0045, color: 0x15182a },
-    'atx-24pin': { r: 0.007, color: 0x23263a }, 'sata-cable': { r: 0.0026, color: C.red }
-  };
-  const DEAD = ['power-cable', 'psu', 'atx-24pin', 'motherboard'];
 
   const nameOf = (slug) => (cfg.parts && cfg.parts[slug] ? cfg.parts[slug].name : (cfg.components[slug] ? cfg.components[slug].name : slug));
   const W = (a) => new THREE.Vector3(a[0], a[1], a[2]).add(CASE_POS);
@@ -204,149 +112,13 @@ function main() {
   rear.position.set(-0.6, 1.6, -2.5);
   scene.add(rear);
 
-  /* ---------- small builders ---------- */
-  const matCache = {};
-  function mat(color, extra) {
-    const key = color + (extra ? JSON.stringify(extra) : '');
-    if (!matCache[key]) matCache[key] = new THREE.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.62, metalness: 0.05 }, extra || {}));
-    return matCache[key];
-  }
-  function box(w, h, d, m, x, y, z, parent) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-    mesh.position.set(x || 0, y || 0, z || 0);
-    if (parent) parent.add(mesh);
-    return mesh;
-  }
-  function cyl(r, h, m, x, y, z, axis, parent, seg) {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg || 24), m);
-    if (axis === 'x') mesh.rotation.z = Math.PI / 2;
-    if (axis === 'z') mesh.rotation.x = Math.PI / 2;
-    mesh.position.set(x || 0, y || 0, z || 0);
-    if (parent) parent.add(mesh);
-    return mesh;
-  }
-  const rotors = [];   // spinning fan rotors (each spins around its own x axis)
-  function rotor(parent, r, axis, x, y, z, hubColor) {
-    const holder = new THREE.Group();         // points the fan the right way
-    holder.position.set(x, y, z);
-    if (axis === 'y') holder.rotation.z = Math.PI / 2;
-    if (axis === 'z') holder.rotation.y = Math.PI / 2;
-    const spin = new THREE.Group();           // turns when the computer is on
-    for (let i = 0; i < 5; i++) {
-      const a = i * Math.PI * 2 / 5;
-      const blade = box(0.0025, r * 0.9, r * 0.42, mat(C.light), 0, Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, spin);
-      blade.rotation.x = a;
-    }
-    cyl(r * 0.32, 0.006, mat(hubColor || C.orange), 0, 0, 0, 'x', spin);
-    holder.add(spin);
-    parent.add(holder);
-    rotors.push(spin);
-    return holder;
-  }
+  /* ---------- small builders (see build3d/render-kit.js) ---------- */
+  const kit = createKit({ C });
+  const { mat, box, cyl, rotor, rotors } = kit;
 
-  /* ---------- Monitor screen (drawn on a canvas) ---------- */
-  const scr = document.createElement('canvas');
-  scr.width = 512; scr.height = 300;
-  const sx = scr.getContext('2d');
-  const screenTex = new THREE.CanvasTexture(scr);
-  screenTex.colorSpace = THREE.SRGBColorSpace;
-  const screenMat = new THREE.MeshBasicMaterial({ map: screenTex });
-  const screenTexGlb = new THREE.CanvasTexture(scr);       // same picture, for the realistic monitor
-  screenTexGlb.colorSpace = THREE.SRGBColorSpace;
-  const screenMatGlb = new THREE.MeshBasicMaterial({ map: screenTexGlb });
-  const ledMat = new THREE.MeshStandardMaterial({ color: 0x223322, emissive: 0x000000 });
-  const monLedMat = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0x000000 });
-
-  function rr(x, y, w, h, r) {
-    sx.beginPath();
-    sx.moveTo(x + r, y); sx.lineTo(x + w - r, y); sx.quadraticCurveTo(x + w, y, x + w, y + r);
-    sx.lineTo(x + w, y + h - r); sx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    sx.lineTo(x + r, y + h); sx.quadraticCurveTo(x, y + h, x, y + h - r);
-    sx.lineTo(x, y + r); sx.quadraticCurveTo(x, y, x + r, y); sx.closePath();
-  }
-  function drawBitsy(cx, cy, s) {
-    sx.fillStyle = '#2bb5a0'; rr(cx - 36 * s, cy - 34 * s, 72 * s, 68 * s, 14 * s); sx.fill();
-    sx.fillStyle = '#eafff9'; rr(cx - 26 * s, cy - 24 * s, 52 * s, 46 * s, 9 * s); sx.fill();
-    sx.fillStyle = '#1d2340';
-    sx.beginPath(); sx.arc(cx - 10 * s, cy - 6 * s, 5 * s, 0, 7); sx.fill();
-    sx.beginPath(); sx.arc(cx + 10 * s, cy - 6 * s, 5 * s, 0, 7); sx.fill();
-    sx.strokeStyle = '#1d2340'; sx.lineWidth = 4 * s; sx.lineCap = 'round';
-    sx.beginPath(); sx.moveTo(cx - 10 * s, cy + 8 * s); sx.quadraticCurveTo(cx, cy + 18 * s, cx + 10 * s, cy + 8 * s); sx.stroke();
-  }
-  function desktopBase() {
-    const g = sx.createLinearGradient(0, 0, 512, 300);
-    g.addColorStop(0, '#2bb5a0'); g.addColorStop(1, '#3a7bfd');
-    sx.fillStyle = g; sx.fillRect(0, 0, 512, 300);
-    sx.fillStyle = 'rgba(255,255,255,.18)';
-    for (let i = 0; i < 4; i++) { rr(18, 18 + i * 52, 38, 38, 8); sx.fill(); }
-    sx.fillStyle = 'rgba(15,20,40,.75)'; sx.fillRect(0, 272, 512, 28);
-    sx.fillStyle = '#ffc94a'; rr(8, 277, 18, 18, 4); sx.fill();
-    sx.fillStyle = '#fff'; sx.font = 'bold 14px Arial'; sx.textAlign = 'right'; sx.fillText('10:30 AM', 500, 291);
-  }
-  function windowBox(x, y, w, h, title) {
-    sx.fillStyle = 'rgba(0,0,0,.18)'; rr(x + 4, y + 6, w, h, 10); sx.fill();
-    sx.fillStyle = '#fff'; rr(x, y, w, h, 10); sx.fill();
-    sx.fillStyle = '#eef0f6'; rr(x, y, w, 30, 10); sx.fill(); sx.fillRect(x, y + 20, w, 10);
-    sx.fillStyle = '#1d2340'; sx.font = 'bold 15px Arial'; sx.textAlign = 'left'; sx.fillText(title, x + 14, y + 20);
-  }
-  function setScreen(state, prog) {
-    st.screen = state;
-    sx.save();
-    sx.textAlign = 'center';
-    if (state === 'off') {
-      sx.fillStyle = '#06080d'; sx.fillRect(0, 0, 512, 300);
-      const g = sx.createLinearGradient(0, 0, 512, 300); g.addColorStop(0, 'rgba(255,255,255,.07)'); g.addColorStop(0.5, 'rgba(255,255,255,0)');
-      sx.fillStyle = g; sx.fillRect(0, 0, 512, 300);
-    } else if (state === 'nosignal') {
-      sx.fillStyle = '#000'; sx.fillRect(0, 0, 512, 300);
-      sx.strokeStyle = '#fff'; sx.lineWidth = 3; rr(146, 110, 220, 80, 10); sx.stroke();
-      sx.fillStyle = '#fff'; sx.font = 'bold 30px Arial'; sx.fillText(T('No signal'), 256, 152);
-      sx.font = '16px Arial'; sx.fillText(T('Check the video cable'), 256, 176);
-    } else if (state === 'black') {
-      sx.fillStyle = '#000'; sx.fillRect(0, 0, 512, 300);
-      sx.fillStyle = '#aaa'; sx.fillRect(16, 16, 14, 4);
-    } else if (state === 'hot') {
-      sx.fillStyle = '#12050a'; sx.fillRect(0, 0, 512, 300);
-      sx.fillStyle = '#e5484d'; rr(56, 80, 400, 140, 14); sx.fill();
-      sx.fillStyle = '#fff'; sx.font = 'bold 26px Arial'; sx.fillText(T('WARNING'), 256, 122);
-      sx.font = 'bold 18px Arial'; sx.fillText(T('CPU temperature is too high!'), 256, 156);
-      sx.font = '16px Arial'; sx.fillText(T('Shutting down to protect the processor...'), 256, 186);
-    } else if (state === 'noboot') {
-      sx.fillStyle = '#000'; sx.fillRect(0, 0, 512, 300);
-      sx.fillStyle = '#d0d0d0'; sx.font = '18px Courier New, monospace'; sx.textAlign = 'left';
-      sx.fillText(T('No bootable device found.'), 20, 40);
-      sx.fillText(T('Operating system not found.'), 20, 66);
-      sx.fillText(T('Insert boot disk and press any key_'), 20, 92);
-    } else if (state === 'boot') {
-      sx.fillStyle = '#0f1630'; sx.fillRect(0, 0, 512, 300);
-      drawBitsy(256, 118, 1.1);
-      sx.fillStyle = '#fff'; sx.font = 'bold 26px Arial'; sx.fillText('Bitsy OS', 256, 200);
-      sx.fillStyle = 'rgba(255,255,255,.2)'; rr(156, 222, 200, 10, 5); sx.fill();
-      sx.fillStyle = '#ffc94a'; rr(156, 222, Math.max(10, 200 * (prog || 0)), 10, 5); sx.fill();
-    } else {
-      desktopBase();
-      if (state === 'video') {
-        windowBox(110, 46, 300, 190, T('Video player'));
-        sx.fillStyle = '#1d2340'; sx.fillRect(122, 84, 276, 140);
-        sx.fillStyle = '#fff'; sx.beginPath(); sx.moveTo(245, 128); sx.lineTo(245, 180); sx.lineTo(285, 154); sx.closePath(); sx.fill();
-        sx.fillStyle = '#ff7a45'; sx.fillRect(122, 214, 120, 6);
-      } else if (state === 'typing') {
-        windowBox(110, 46, 300, 190, T('Notes'));
-        sx.fillStyle = '#6b7190'; sx.font = '17px Arial'; sx.textAlign = 'left'; sx.fillText(T('Type here:'), 128, 104);
-        sx.fillStyle = '#1d2340'; sx.fillRect(128, 116, 3, 24);
-      } else {
-        windowBox(130, 70, 260, 140, T('Welcome'));
-        drawBitsy(196, 150, 0.6);
-        sx.fillStyle = '#1d2340'; sx.font = 'bold 18px Arial'; sx.textAlign = 'left';
-        sx.fillText(T('It works!'), 236, 140);
-        sx.font = '15px Arial'; sx.fillText(T('Your computer started.'), 236, 164);
-      }
-    }
-    sx.restore();
-    screenTex.needsUpdate = true;
-    screenTexGlb.needsUpdate = true;
-    monLedMat.emissive.setHex(state === 'off' && !st.pcOn ? 0x000000 : 0x2bb5a0);
-  }
+  /* ---------- Monitor screen (see build3d/screen.js) ---------- */
+  const screen = createScreen({ T, st });
+  const { setScreen, screenMat, screenMatGlb, ledMat, monLedMat } = screen;
 
   /* =====================================================================
    * Realistic model: cut the glTF into game-sized pieces
@@ -480,164 +252,8 @@ function main() {
   scene.add(dyn);
   const staticRotors = rotors.length;
 
-  /* =====================================================================
-   * Part models (origin = the slot's mount point; motherboard parts face +x)
-   * =================================================================== */
-  const BUILD = {
-    monitor() {
-      const g = new THREE.Group();
-      box(0.22, 0.012, 0.15, mat(C.dark), 0, 0.006, 0, g);
-      box(0.04, 0.17, 0.025, mat(C.dark), 0, 0.095, -0.03, g);
-      box(0.56, 0.34, 0.03, mat(C.dark), 0, 0.33, 0, g);
-      const scrMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.53, 0.31), screenMat);
-      scrMesh.position.set(0, 0.33, 0.0155);
-      scrMesh.userData.keepMat = true;
-      g.add(scrMesh);
-      const led = box(0.008, 0.004, 0.002, monLedMat, 0.25, 0.168, 0.0155, g);
-      led.userData.keepMat = true;
-      return g;
-    },
-    keyboard() {
-      const g = new THREE.Group();
-      box(0.44, 0.022, 0.15, mat(C.dark), 0, 0.011, 0, g);
-      const keyGeo = new THREE.BoxGeometry(0.022, 0.008, 0.022);
-      const keys = new THREE.InstancedMesh(keyGeo, mat(C.light), 75);
-      const m4 = new THREE.Matrix4();
-      let k = 0;
-      for (let r = 0; r < 5; r++) for (let c = 0; c < 15; c++) {
-        m4.makeTranslation(-0.196 + c * 0.028, 0.026, -0.056 + r * 0.028);
-        keys.setMatrixAt(k++, m4);
-      }
-      keys.instanceMatrix.needsUpdate = true;
-      g.add(keys);
-      return g;
-    },
-    mouse() {
-      const g = new THREE.Group();
-      if (PCMODEL) {
-        const body = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), mat(0x1b1d22, { roughness: 0.35 }));
-        body.scale.set(0.032, 0.019, 0.055);
-        body.position.y = 0.014;
-        g.add(body);
-        box(0.0015, 0.001, 0.026, mat(0x0b0c0f), 0, 0.0325, -0.016, g);          // button split line
-        cyl(0.0045, 0.006, mat(0x8c919e), 0, 0.031, -0.02, 'x', g);              // scroll wheel
-        return g;
-      }
-      const body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat(C.light));
-      body.scale.set(0.033, 0.02, 0.055);
-      body.position.y = 0.016;
-      g.add(body);
-      cyl(0.005, 0.004, mat(C.orange), 0, 0.034, -0.02, 'x', g);
-      return g;
-    },
-    speakers() {
-      const g = new THREE.Group();
-      [[0, 0, 0], [0.86, 0, -0.08]].forEach(p => {
-        const s = new THREE.Group();
-        box(0.09, 0.17, 0.09, mat(C.dark), 0, 0.085, 0, s);
-        cyl(0.03, 0.006, mat(C.metal), 0, 0.06, 0.046, 'z', s);
-        cyl(0.014, 0.006, mat(C.metal), 0, 0.13, 0.046, 'z', s);
-        s.position.set(p[0], p[1], p[2]);
-        g.add(s);
-      });
-      return g;
-    },
-    motherboard() {
-      const g = new THREE.Group();
-      box(0.004, 0.305, 0.244, mat(C.pcb), 0.002, 0, 0, g);
-      const d = (w, h, dd, col, v, u, x) => box(w, h, dd, mat(col), 0.004 + (x || w / 2), v, u, g);
-      d(0.004, 0.05, 0.05, 0xd7dbe6, 0.06, -0.03);                  // CPU socket
-      d(0.012, 0.022, 0.07, C.dark, 0.105, -0.03);                  // VRM heatsinks
-      d(0.012, 0.07, 0.02, C.dark, 0.06, -0.085);
-      d(0.008, 0.135, 0.006, C.ink, 0.06, 0.055);                   // RAM slots
-      d(0.008, 0.135, 0.006, C.ink, 0.06, 0.072);
-      d(0.004, 0.024, 0.008, C.ink, -0.035, -0.072);                // M.2 connector + screw post
-      d(0.004, 0.006, 0.006, C.metal, -0.035, 0.012);
-      d(0.008, 0.008, 0.09, C.ink, -0.085, -0.065);                 // PCIe x16
-      d(0.008, 0.008, 0.026, C.ink, -0.12, -0.095);                 // PCIe x1
-      d(0.01, 0.04, 0.04, C.dark, -0.105, 0.06);                    // chipset heatsink
-      d(0.014, 0.055, 0.012, C.pale, 0.02, 0.11);                   // 24-pin connector
-      d(0.008, 0.016, 0.012, C.red, -0.14, 0.11);                   // SATA port
-      d(0.03, 0.17, 0.022, C.metal, 0.065, -0.111);                 // rear I/O block
-      const bat = cyl(0.01, 0.003, mat(C.metal, { metalness: 0.6 }), 0.0055, -0.065, 0.035, 'x', g);
-      bat.userData.deco = true;
-      return g;
-    },
-    cpu() {
-      const g = new THREE.Group();
-      box(0.002, 0.04, 0.04, mat(C.pcb), 0.001, 0, 0, g);
-      box(0.003, 0.032, 0.032, mat(C.metal, { metalness: 0.6, roughness: 0.35 }), 0.0035, 0, 0, g);
-      return g;
-    },
-    'cpu-cooler'() {
-      const g = new THREE.Group();
-      box(0.006, 0.04, 0.04, mat(C.copper, { metalness: 0.6 }), 0.003, 0, 0, g);
-      for (let i = 0; i < 10; i++) box(0.036, 0.076, 0.003, mat(C.metal, { metalness: 0.5 }), 0.024, 0, -0.034 + i * 0.0076, g);
-      box(0.022, 0.08, 0.08, mat(C.dark), 0.053, 0, 0, g);
-      rotor(g, 0.033, 'x', 0.065, 0, 0, C.orange);
-      return g;
-    },
-    ram() {
-      const g = new THREE.Group();
-      box(0.03, 0.133, 0.0015, mat(C.pcb), 0.015, 0, 0, g);
-      box(0.027, 0.13, 0.005, mat(C.dark), 0.016, 0, 0, g);
-      box(0.004, 0.13, 0.0055, mat(C.orange), 0.03, 0, 0, g);
-      return g;
-    },
-    ssd() {
-      const g = new THREE.Group();
-      box(0.003, 0.022, 0.08, mat(C.dark), 0.0015, 0, 0.0, g);
-      box(0.0015, 0.016, 0.022, mat(C.mid), 0.0035, 0, -0.012, g);
-      box(0.0015, 0.016, 0.022, mat(C.mid), 0.0035, 0, 0.016, g);
-      box(0.0012, 0.012, 0.014, mat(C.pale), 0.0034, 0, 0.034, g);
-      return g;
-    },
-    gpu() {
-      const g = new THREE.Group();
-      box(0.11, 0.04, 0.24, mat(C.dark), 0.063, -0.02, 0.063, g);
-      box(0.002, 0.008, 0.2, mat(C.orange), 0.119, -0.008, 0.063, g);
-      box(0.12, 0.045, 0.002, mat(C.metal, { metalness: 0.5 }), 0.06, -0.018, -0.058, g);
-      box(0.008, 0.004, 0.09, mat(C.yellow), 0.004, 0.001, 0.0, g);
-      rotor(g, 0.034, 'y', 0.063, -0.043, 0.005, C.ink);
-      rotor(g, 0.034, 'y', 0.063, -0.043, 0.12, C.ink);
-      return g;
-    },
-    psu() {
-      const g = new THREE.Group();
-      box(0.15, 0.086, 0.14, mat(C.dark), 0, 0, 0, g);
-      box(0.002, 0.06, 0.09, mat(C.yellow), 0.076, 0, 0, g);
-      box(0.03, 0.022, 0.004, mat(C.ink), -0.02, 0, -0.072, g);
-      for (let i = 0; i < 3; i++) box(0.003, 0.008, 0.003, mat(C.metal), -0.028 + i * 0.008, 0, -0.074, g);
-      box(0.014, 0.02, 0.004, mat(C.ink), 0.025, 0, -0.072, g);
-      const rocker = box(0.01, 0.008, 0.004, mat(C.orange), 0.025, 0.004, -0.075, g);
-      g.userData.rocker = rocker;
-      box(0.1, 0.03, 0.004, mat(C.ink), 0, 0, 0.071, g);
-      for (let i = 0; i < 5; i++) box(0.06, 0.003, 0.002, mat(C.mid), 0.02, -0.03 + i * 0.012, -0.072, g);
-      return g;
-    },
-    hdd() {
-      const g = new THREE.Group();
-      box(0.1, 0.026, 0.147, mat(C.metal, { metalness: 0.5, roughness: 0.4 }), 0, 0, 0, g);
-      box(0.07, 0.001, 0.09, mat(C.pale), 0, 0.0135, 0.01, g);
-      box(0.012, 0.008, 0.003, mat(C.ink), -0.02, 0, -0.075, g);
-      box(0.02, 0.008, 0.003, mat(C.ink), 0.015, 0, -0.075, g);
-      return g;
-    }
-  };
-
-  if (PCMODEL) {
-    BUILD.monitor = () => PC.monitor.clone(true);
-    BUILD.keyboard = () => PC.keyboard.clone(true);
-    ATTACH.monitor = [0, 0.17, -0.03];
-  }
-
-  /* Each part gets its own copy of its materials so it can glow on its own. */
-  function makePart(slug) {
-    const g = BUILD[slug]();
-    g.traverse(o => { if (o.isMesh && !o.userData.keepMat) o.material = o.material.clone(); });
-    g.userData.pick = { type: 'part', slug: slug };
-    return g;
-  }
+  /* ---------- Part models (see build3d/parts.js) ---------- */
+  const { BUILD, makePart } = createParts({ C, kit, screen, PCMODEL, PC, ATTACH });
 
   /* ---------- cables ---------- */
   function slotEnd(slotId, mode) {
@@ -1327,50 +943,17 @@ function main() {
     dock.appendChild(body);
   }
 
+  /* Reuse the shared drag helper (common.js). Slots live in the 3D scene, so we
+   * disable the DOM target lookup and resolve the drop ourselves in dragEnd. */
   function dockDraggable(card, slug) {
-    let pid = null, sx = 0, sy = 0, dragging = false, ghost = null, w = 0, h = 0, suppress = false;
-    card.addEventListener('click', e => {
-      if (suppress) { suppress = false; e.stopImmediatePropagation(); e.preventDefault(); }
-    }, true);
-    card.addEventListener('pointerdown', e => {
-      if (st.phase !== 'build' || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      if (e.pointerType === 'mouse') e.preventDefault();   // stop text selection while dragging
-      pid = e.pointerId; sx = e.clientX; sy = e.clientY; dragging = false;
-      try { card.setPointerCapture(pid); } catch (err) { /* ignore */ }
+    B.draggable(card, {
+      threshold: 8,
+      canStart: () => st.phase === 'build',
+      targetAt: () => null,
+      onStart: () => dragStart(slug),
+      onMove: (x, y) => dragMove(x, y),
+      onEnd: (pt) => dragEnd(pt)
     });
-    card.addEventListener('pointermove', e => {
-      if (pid === null || e.pointerId !== pid) return;
-      if (!dragging && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 8) {
-        dragging = true;
-        const r = card.getBoundingClientRect();
-        w = r.width; h = r.height;
-        ghost = card.cloneNode(true);
-        ghost.classList.add('drag-ghost');
-        ghost.style.width = w + 'px';
-        document.body.appendChild(ghost);
-        card.classList.add('is-dragging');
-        dragStart(slug);
-      }
-      if (dragging) {
-        ghost.style.left = (e.clientX - w / 2) + 'px';
-        ghost.style.top = (e.clientY - h / 2) + 'px';
-        dragMove(e.clientX, e.clientY);
-      }
-    });
-    const end = (e, cancelled) => {
-      if (pid === null || e.pointerId !== pid) return;
-      pid = null;
-      if (dragging) {
-        suppress = true;
-        if (ghost) ghost.remove();
-        ghost = null;
-        card.classList.remove('is-dragging');
-        dragEnd(cancelled ? null : [e.clientX, e.clientY]);
-      }
-      dragging = false;
-    };
-    card.addEventListener('pointerup', e => end(e, false));
-    card.addEventListener('pointercancel', e => end(e, true));
   }
 
   function overCanvas(x, y) {
@@ -1400,7 +983,6 @@ function main() {
   }
 
   function dragStart(slug) {
-    document.body.classList.add('is-dragging-part');
     if (window.getSelection) window.getSelection().removeAllRanges();
     st.dragging = slug;
     st.selected = null;
@@ -1433,7 +1015,6 @@ function main() {
   function dragEnd(pt) {
     const slug = st.dragging;
     st.dragging = null;
-    document.body.classList.remove('is-dragging-part');
     stage.classList.remove('is-drop-target');
     setHover(null, 0, 0);
     if (!slug) return;

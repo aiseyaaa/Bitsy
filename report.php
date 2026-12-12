@@ -19,7 +19,7 @@ require __DIR__ . '/includes/header.php';
     <h1><?= h($me['full_name']) ?></h1>
     <p class="muted"><?= h(t('Printed')) ?> <?= h(date('F j, Y')) ?> · <?= (int) $p['levels_played'] ?> <?= h(t('of 9 levels played')) ?> · <?= (int) $p['levels_passed'] ?> <?= h(t('passed')) ?></p>
   </div>
-  <button class="btn btn-ghost no-print" type="button" onclick="window.print()"><?= h(t('Print or save as PDF')) ?></button>
+  <button class="btn btn-ghost no-print" type="button" data-print><?= h(t('Print or save as PDF')) ?></button>
 </section>
 
 <?php if (!$p['pre']): ?>

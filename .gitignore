@@ -1,2 +1,5 @@
 # Per-computer settings that may contain a database password - never commit.
 includes/config.local.php
+
+# Part pictures uploaded through the admin (created at runtime, per computer).
+uploads/

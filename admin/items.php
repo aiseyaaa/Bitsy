@@ -48,13 +48,13 @@ require __DIR__ . '/../includes/header.php';
 
 <form class="filters" method="get">
   <label>Type
-    <select name="cat" onchange="this.form.submit()">
+    <select name="cat" data-autosubmit>
       <option value="">All</option>
       <?php foreach (category_names() as $k => $v): ?><option value="<?= h($k) ?>" <?= $cat === $k ? 'selected' : '' ?>><?= h($v) ?></option><?php endforeach; ?>
     </select>
   </label>
   <label>Status
-    <select name="status" onchange="this.form.submit()">
+    <select name="status" data-autosubmit>
       <option value="">All</option>
       <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>Active</option>
       <option value="archived" <?= $status === 'archived' ? 'selected' : '' ?>>Archived</option>
@@ -99,5 +99,5 @@ require __DIR__ . '/../includes/header.php';
   </table>
 </div>
 <script src="../assets/js/icons.js"></script>
-<script>document.querySelectorAll('[data-icon]').forEach(function (el) { el.innerHTML = BitsyIcons.svg(el.dataset.icon); });</script>
+<script nonce="<?= csp_nonce() ?>">document.querySelectorAll('[data-icon]').forEach(function (el) { el.innerHTML = BitsyIcons.svg(el.dataset.icon); });</script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

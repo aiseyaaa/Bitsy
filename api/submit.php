@@ -141,7 +141,12 @@ if ($game === 1 || $game === 2) {
             $scenResults[$id] = max(0, min(9, (int) ($s['wrong'] ?? 0)));
         }
     }
-    $n = count($scenResults);
+    // The game shows at most two active scenarios per level (see play.php). If
+    // the client reports fewer than that, the missing ones count as failed, so
+    // a crafted request cannot shrink its own workload to raise the score.
+    $shown = min(2, (int) q_val("SELECT COUNT(*) FROM scenarios WHERE status = 'active' AND level = ?", [$level]));
+    $reported = count($scenResults);
+    $n = max($shown, $reported);
     $factor = function ($wrong) {
         return [1, 0.6, 0.3][$wrong] ?? 0.1;
     };
@@ -157,10 +162,15 @@ if ($game === 1 || $game === 2) {
             }
             $attempts[] = ['scenario', $id, $wrong === 0 ? 1 : 0];
         }
+        // Scenarios the learner never reported are scored as failed.
+        for ($i = $reported; $i < $n; $i++) {
+            $points += (50 / $n) * 0.1;
+            $total++;
+        }
         $score = (int) round($points);
     }
-    $mistakes = $bm + array_sum($scenResults);
-    $ctx['fixer'] = $n > 0 && max($scenResults) === 0;
+    $mistakes = $bm + array_sum($scenResults) + ($n - $reported);
+    $ctx['fixer'] = $n > 0 && $reported >= $n && max($scenResults) === 0;
 }
 
 $score = max(0, min(100, $score));

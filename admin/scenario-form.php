@@ -111,7 +111,7 @@ $err = function ($k) use ($errors) {
     <a class="btn btn-lg btn-ghost" href="scenarios.php">Cancel</a>
   </div>
 </form>
-<script>
+<script nonce="<?= csp_nonce() ?>">
   (function () {
     var level = document.getElementById('level'), part = document.getElementById('fault_component');
     function upd() {

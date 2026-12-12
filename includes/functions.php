@@ -54,14 +54,38 @@ function json_out($data, $code = 200)
     exit;
 }
 
-/** True when the request arrived over HTTPS (also honours a reverse-proxy header). */
+/** Proxy addresses whose X-Forwarded-Proto header may be trusted (see config.php). */
+function trusted_proxies()
+{
+    return defined('TRUSTED_PROXIES') ? (array) TRUSTED_PROXIES : [];
+}
+
+/** True when the request arrived over HTTPS. */
 function is_https()
 {
     if (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') {
         return true;
     }
+    // The reverse-proxy header is only trusted when it came from a proxy we
+    // know about. A direct client could otherwise spoof it to flip the Secure
+    // cookie flag or HSTS on a plain-HTTP request.
     return isset($_SERVER['HTTP_X_FORWARDED_PROTO'])
+        && in_array($_SERVER['REMOTE_ADDR'] ?? '', trusted_proxies(), true)
         && strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https';
+}
+
+/**
+ * Per-request nonce for inline <script> blocks. Created once per request and
+ * echoed both into the CSP header and into each inline script's nonce
+ * attribute, so the policy can drop script-src 'unsafe-inline'.
+ */
+function csp_nonce()
+{
+    static $nonce = null;
+    if ($nonce === null) {
+        $nonce = rtrim(strtr(base64_encode(random_bytes(18)), '+/', '-_'), '=');
+    }
+    return $nonce;
 }
 
 /** Baseline browser-hardening headers. Call once, before any page output. */
@@ -74,9 +98,10 @@ function send_security_headers()
     header('X-Frame-Options: DENY');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+    $nonce = csp_nonce();
     header(
         "Content-Security-Policy: default-src 'self'; "
-        . "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+        . "script-src 'self' 'nonce-$nonce' https://cdn.jsdelivr.net; "
         . "style-src 'self' 'unsafe-inline'; "
         . "img-src 'self' data: blob:; "
         . "font-src 'self' data:; "

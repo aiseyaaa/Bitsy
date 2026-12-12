@@ -162,16 +162,30 @@
   /*
    * Drag-and-drop that works with a mouse, a touch screen or a pen.
    * A short tap is left to the normal click handler (tap a card, then tap a box).
-   * opts.targets: CSS selector of drop targets; opts.onDrop(targetElement)
+   *
+   * opts.targets : CSS selector of drop targets; a hovered target gets 'is-over'.
+   * opts.onDrop  : onDrop(targetElement, clientX, clientY) when released over a target.
+   *
+   * Optional hooks let a game with no DOM targets (the 3D game, where slots live
+   * in the scene) reuse all of this instead of writing its own pointer handling:
+   * opts.canStart  : () => boolean, guard checked on pointerdown (skips the drag only).
+   * opts.threshold : px of travel before a drag starts (default 10).
+   * opts.targetAt  : (x, y) => target, custom target resolver; disables 'is-over'.
+   * opts.onStart   : () => void, once when the drag begins.
+   * opts.onMove    : (x, y) => void, while dragging (replaces hover tracking).
+   * opts.onEnd     : (point) => void, always at the end; point is [x,y] or null.
    */
   function draggable(node, opts) {
     var pid = null, sx = 0, sy = 0, dragging = false, ghost = null, rect = null, over = null, suppress = false;
+    var custom = typeof opts.targetAt === 'function';
+    var threshold = opts.threshold || 10;
     function targetAt(x, y) {
+      if (custom) return opts.targetAt(x, y);
       var hit = document.elementFromPoint(x, y);
       return hit ? hit.closest(opts.targets) : null;
     }
     function setOver(t) {
-      if (over === t) return;
+      if (custom || over === t) return;
       if (over) over.classList.remove('is-over');
       over = t;
       if (over) over.classList.add('is-over');
@@ -185,9 +199,11 @@
         ghost = null;
         node.classList.remove('is-dragging');
         document.body.classList.remove('is-dragging-part');
-        var t = cancelled ? null : targetAt(e.clientX, e.clientY);
+        var pt = cancelled ? null : [e.clientX, e.clientY];
+        var t = pt ? targetAt(e.clientX, e.clientY) : null;
         setOver(null);
-        if (t) opts.onDrop(t);
+        if (opts.onEnd) opts.onEnd(pt);
+        if (t && opts.onDrop) opts.onDrop(t, e.clientX, e.clientY);
       }
       dragging = false;
     }
@@ -196,13 +212,14 @@
     }, true);
     node.addEventListener('pointerdown', function (e) {
       if (node.disabled || node.classList.contains('is-done') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (opts.canStart && !opts.canStart()) return;
       if (e.pointerType === 'mouse') e.preventDefault();   // stop text selection while dragging
       pid = e.pointerId; sx = e.clientX; sy = e.clientY; dragging = false;
       try { node.setPointerCapture(pid); } catch (err) { /* ignore */ }
     });
     node.addEventListener('pointermove', function (e) {
       if (pid === null || e.pointerId !== pid) return;
-      if (!dragging && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 10) {
+      if (!dragging && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > threshold) {
         dragging = true;
         rect = node.getBoundingClientRect();
         ghost = node.cloneNode(true);
@@ -211,11 +228,13 @@
         document.body.appendChild(ghost);
         document.body.classList.add('is-dragging-part');
         node.classList.add('is-dragging');
+        if (opts.onStart) opts.onStart();
       }
       if (dragging) {
         ghost.style.left = (e.clientX - rect.width / 2) + 'px';
         ghost.style.top = (e.clientY - rect.height / 2) + 'px';
-        setOver(targetAt(e.clientX, e.clientY));
+        if (opts.onMove) opts.onMove(e.clientX, e.clientY);
+        else setOver(targetAt(e.clientX, e.clientY));
       }
     });
     node.addEventListener('pointerup', function (e) { end(e, false); });

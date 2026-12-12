@@ -53,7 +53,7 @@ $nav = function ($key, $href, $label, $icon = '') use ($activeNav) {
       <form class="lang-switch" method="post" action="<?= h(url('language.php')) ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="next" value="<?= h($_SERVER['REQUEST_URI'] ?? '') ?>">
-        <select name="lang" onchange="this.form.submit()" aria-label="<?= h(t('Language')) ?>">
+        <select name="lang" data-autosubmit aria-label="<?= h(t('Language')) ?>">
           <?php foreach (supported_langs() as $code => $name): ?>
             <option value="<?= h($code) ?>"<?= current_lang() === $code ? ' selected' : '' ?>><?= h($name) ?></option>
           <?php endforeach; ?>

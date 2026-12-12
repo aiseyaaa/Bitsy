@@ -192,7 +192,7 @@ $err = function ($k) use ($errors) {
   </div>
 </form>
 <script src="../assets/js/icons.js"></script>
-<script>
+<script nonce="<?= csp_nonce() ?>">
   (function () {
     var icon = document.getElementById('icon'), prev = document.getElementById('icon-preview');
     var port = document.getElementById('port_icon'), pprev = document.getElementById('port-preview');
