@@ -39,8 +39,10 @@
   var binLists = {};
 
   root.appendChild(el('div', { class: 'prog' }, [
-    el('div', { class: 'prog-bar' }, [progressFill]), el('div', { class: 'prog-meta' }, [progressText, scoreText])
+    el('div', { class: 'prog-bar' }, [progressFill]),
+    el('div', { class: 'prog-meta' }, [progressText, el('span', { class: 'prog-right' }, [B.hud(), scoreText])])
   ]));
+  var ptsEach = Math.max(1, Math.round(100 / items.length));   // points a device sorted right on the first try adds
   root.appendChild(el('section', { class: 'card g2-tray-wrap' }, [el('h2', { class: 'tray-title', text: T('Devices') }), tray]));
   root.appendChild(el('div', { class: 'g2-say' }, [look, feedback]));
   root.appendChild(bins);
@@ -77,6 +79,7 @@
 
   function select(item) {
     if (selected) cardsById[selected.id].classList.remove('is-selected');
+    if (selected !== item) B.sfx('pick');
     selected = item;
     cardsById[item.id].classList.add('is-selected');
     showLook(item);
@@ -107,6 +110,8 @@
         binEl.classList.add('is-glow');
         setTimeout(function () { binEl.classList.remove('is-glow'); }, 650);
       }
+      /* The chime, sparkles and "+N pts" (no points for a device that went in the wrong box first). */
+      B.good(binEl, missed[item.id] ? 0 : ptsEach);
       /* A device first dropped in the wrong box does not add to the streak. */
       if (!missed[item.id]) B.streak.hit(); else B.streak.miss();
       selected = null;
@@ -116,8 +121,7 @@
       if (placed === items.length) finish();
     } else {
       missed[item.id] = true;
-      card.classList.add('shake');
-      setTimeout(function () { card.classList.remove('shake'); }, 450);
+      B.nudge(card);
       B.streak.miss();
       feedback.className = 'feedback-line is-bad';
       feedback.innerHTML = '<b>' + T('Not :class.', { class: CLASSES[key].label }) + '</b> ' + B.esc(item.name) + ': ' + B.esc(item.description) +
@@ -138,6 +142,7 @@
     tray.appendChild(card);
   });
   updateProgress();
+  B.levelIntro();
 
   function finish() {
     tray.appendChild(el('p', { class: 'muted', text: T('All sorted! Saving your score…') }));

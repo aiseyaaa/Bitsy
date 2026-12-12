@@ -741,4 +741,18 @@ return [
     'Drag to turn' => 'I-drag para iikot',
     '3D model of :name. Drag, or use the arrow keys, to turn it.' => '3D na modelo ng :name. I-drag, o gamitin ang mga arrow key, para iikot ito.',
     '3D picture. Drag, or use the arrow keys, to turn it.' => '3D na larawan. I-drag, o gamitin ang mga arrow key, para iikot ito.',
+
+    // Game sound effects, the score bar, "Ready? Go!" and the streak pop-ups (assets/js/common.js)
+    'Sound effects' => 'Mga tunog',
+    'pts' => 'puntos',
+    '+:n pts' => '+:n puntos',
+    'Ready?' => 'Handa ka na?',
+    'Go!' => 'Tara!',
+    '3 in a row!' => '3 sunod-sunod!',
+    'On a roll!' => 'Tuloy-tuloy ka!',
+    'Hot streak!' => 'Ang init mo!',
+    '5 in a row!' => '5 sunod-sunod!',
+    'Unstoppable!' => 'Walang makapipigil!',
+    ':n in a row!' => ':n sunod-sunod!',
+    'Badge unlocked!' => 'May bago kang badge!',
 ];

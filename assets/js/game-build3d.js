@@ -955,7 +955,8 @@ function main() {
     if (left <= 0) st.selected = null;
     sync();
     seatAnim(slug, slotId, from, fromQ);
-    B.sparkle(canvas);   // a little spark when a part goes in
+    B.sparkle(canvas);   // a little spark and a click when a part goes in
+    B.sfx('drop');
     say('info', T('You put the :name in the :place.', { name: nameOf(slug), place: SLOTS[slotId].label }) +
       (left > 0 ? ' ' + T('Now connect the other end.') : ''));
   }
@@ -979,7 +980,7 @@ function main() {
     const now = placedSlugs();
     before.forEach(s => { if (now.indexOf(s) === -1 && s !== opts.keep && !isPlugged(s)) liftOut(partObjs[s] || [], dirs[s]); });
     sync();
-    if (!opts.quiet) say('info', T('You took out the :name.', { name: nameOf(slug) }));
+    if (!opts.quiet) { B.sfx('unplug'); say('info', T('You took out the :name.', { name: nameOf(slug) })); }
   }
 
   // pull one end of a cable out of its slot (it is about to be dragged somewhere else)
@@ -1033,10 +1034,13 @@ function main() {
       if (missing.length) lines.push(T('Still missing: :list.', { list: missing.join(', ') }));
       say('bad', T('The computer did not start. The Power On test found :n problem(s):', { n: probs.length }),
         lines, T('Fix them, then press Power On again.'));
-      B.shake(stage);   // a shake when the Power On test finds problems
+      B.shake(stage);   // a shake, a red glow and three beeps when the Power On test finds problems
+      B.flash('bad');
+      B.sfx('powerFail');
       return;
     }
     st.phase = 'booting';
+    B.sfx('powerUp');   // the fan spins up, then one short beep: the start-up check passed
     st.pcOn = true;
     ledMat.emissive.setHex(0x22dd66);
     showPowerLight(true);
@@ -1051,7 +1055,8 @@ function main() {
       else {
         setScreen('desktop');
         st.phase = 'booted';
-        B.confetti();   // confetti when the computer starts
+        B.good(stage, 0);   // the chime, a green glow and confetti when the computer starts
+        B.confetti();
         say('good', T('It works! Every part is in the right place and the computer started.'));
       }
     })();
@@ -1097,6 +1102,7 @@ function main() {
     if (slug === st.fault.slug) {
       st.results.push({ id: sc.id, wrong: st.wrong + (st.hintUsed ? 1 : 0) });
       /* Counts only a problem found with no wrong guess and no hint. */
+      B.good(stage, 0);
       if (st.wrong === 0 && !st.hintUsed) B.streak.hit(); else B.streak.miss();
       st.fault = null;
       st.phase = 'fixed';
@@ -1107,6 +1113,7 @@ function main() {
       say('good', T('You found it! :explanation', { explanation: sc.explanation }));
     } else {
       st.wrong++;
+      B.bad();
       B.streak.miss();
       st.flash = { slugs: [slug], until: performance.now() + 900, color: 0x6b7190 };
       say('bad', T('The :name looks fine.', { name: nameOf(slug) }), null, T('Read the problem again. Which part could cause it? Try the Back and Inside views too.'));
@@ -1452,6 +1459,7 @@ function main() {
     st.dragFrom = fromSlot || null;
     st.dragPulled = !!pulled;
     st.dragging = slug;
+    B.sfx(pulled ? 'unplug' : 'pick');
     sync();
     st.selected = null;
     st.removeAsk = null;
@@ -1598,6 +1606,7 @@ function main() {
       first = false;
       const ld = document.getElementById('g3-loading');
       if (ld) ld.remove();
+      B.levelIntro();   // "Ready? Go!" once the 3D computer is on screen
     }
     requestAnimationFrame(frame);
   }

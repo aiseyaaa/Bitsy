@@ -46,7 +46,8 @@
   var scoreText = el('span', { class: 'prog-score' });
   var stage = el('div', { class: 'g1-stage' });
   root.appendChild(el('div', { class: 'prog' }, [
-    el('div', { class: 'prog-bar' }, [progressFill]), el('div', { class: 'prog-meta' }, [progressText, scoreText])
+    el('div', { class: 'prog-bar' }, [progressFill]),
+    el('div', { class: 'prog-meta' }, [progressText, el('span', { class: 'prog-right' }, [B.hud(), scoreText])])
   ]));
   root.appendChild(stage);
 
@@ -98,7 +99,7 @@
 
   function nextButton() {
     var btn = el('button', { class: 'btn btn-lg next-btn', type: 'button', text: stepIndex + 1 < steps.length ? T('Next') : T('See my score'),
-      onclick: function () { stepIndex++; render(); } });
+      onclick: function () { stepIndex++; B.sfx('whoosh'); render(); } });
     setTimeout(function () { btn.focus(); }, 30);
     return btn;
   }
@@ -184,6 +185,7 @@
 
     function choose(item) {
       if (selected) cableBtns[selected.id].classList.remove('is-selected');
+      if (selected !== item) B.sfx('pick');
       selected = item;
       cableBtns[item.id].classList.add('is-selected');
       feedback.className = 'feedback-line';
@@ -201,7 +203,7 @@
         portBtn.querySelector('.port-name').textContent = item.port_name;
         record(item, portItem.id, !tried[item.id]);
         matched++;
-        B.celebrate(portBtn, ptsEach);
+        B.celebrate(portBtn, tried[item.id] ? 0 : ptsEach);   // points only for a first-try match, like the score
         /* A cable matched only after a wrong try does not extend the streak. */
         if (!tried[item.id]) B.streak.hit(); else B.streak.miss();
         selected = null;
@@ -212,8 +214,7 @@
         }
       } else {
         tried[item.id] = true;
-        portBtn.classList.add('shake');
-        setTimeout(function () { portBtn.classList.remove('shake'); }, 450);
+        B.nudge(portBtn);
         B.streak.miss();
         feedback.className = 'feedback-line is-bad';
         feedback.textContent = T('That port does not fit the :name. Look at the shape of the plug and try another one.', { name: item.name });
@@ -267,4 +268,5 @@
   }
 
   render();
+  B.levelIntro();
 })();

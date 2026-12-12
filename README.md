@@ -128,6 +128,22 @@ current schema for new installs; the migrations bring an **existing** database u
   The learner clicks the part that causes it.
 * If a computer has no WebGL, Game 3 shows a friendly message and Games 1 and 2 still work.
 
+### Game effects (all three games)
+* **Sound effects**, made in the browser with the Web Audio API (no sound files): a chime for a right answer that
+  climbs higher as the streak grows, a soft "bonk" for a wrong one, a pop when something is picked up or clicks
+  into place, a fanfare at the end of a passed level, a ding for each star and a sparkle for a new badge. In
+  Build-a-PC, Power On spins up the fan and gives one short beep when the computer passes its start-up check, or a
+  click and three short beeps when it finds problems, like a real PC. The **speaker button** at the right end of
+  the game's title bar turns the sounds off and on; the browser remembers the choice.
+* **"Ready? Go!"** shows the game, level and topic when a level starts (a click or any key skips it).
+* **Score bar:** points that count up as each "+N pts" floats in, and a combo flame (×2, ×3 …) for right answers in a
+  row that gets hotter at 5 and 10 and breaks apart on a miss. Points come only from answers that count for the
+  score (first try), so they go up and down with the level score.
+* A green glow round the edge of the screen for a right answer and a red one for a wrong answer; new questions slide in.
+* The level report counts the score up from 0, drops the stars in one at a time, then plays the fanfare and the confetti.
+* For people who ask for reduced motion, the motion is left out (no splash, glow or bouncing); sounds still play
+  unless they are turned off.
+
 ---
 
 ## 3. Scoring, progress and research

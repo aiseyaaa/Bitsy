@@ -689,6 +689,7 @@ a.lvl:hover { border-color: var(--game); transform: translateY(-2px); box-shadow
     max-width: calc(100% - var(--g3-side-w) - 4 * var(--g3-gap)); margin: 0; padding: 6px 18px 6px 6px; border-radius: 16px; gap: 12px;
     background: rgba(18, 23, 46, .74); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: var(--g3-float); }
   .page-play.game-3 .play-head .back { width: 38px; height: 38px; border-radius: 11px; }
+  .page-play.game-3 .play-head .snd-btn { width: 38px; height: 38px; border-radius: 11px; margin-right: -12px; }
   .page-play.game-3 .play-head > div { display: flex; align-items: center; gap: 14px; min-width: 0; }
   .page-play.game-3 .play-head .eyebrow { margin: 0; flex: none; white-space: nowrap; }
   .page-play.game-3 .play-head h1 { font-size: clamp(17px, 1.5vw, 21px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
