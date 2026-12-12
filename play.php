@@ -66,6 +66,9 @@ if ($game === 1) {
     }
     unset($r);
     $cfg['scenarios'] = $rows;
+    // Remember which problems this level gave, so api/submit.php can expect
+    // a result for each one instead of trusting the browser's list.
+    $_SESSION['g3_scenarios'][$level] = array_column($rows, 'fault_component', 'id');
     $parts = [];
     foreach (q_all('SELECT * FROM items') as $r) {
         $parts[$r['slug']] = item_for_game($r);

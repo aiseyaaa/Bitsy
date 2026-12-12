@@ -57,49 +57,33 @@ if ($game === 1 || $game === 2) {
         json_out(['error' => t('No answers were sent.')], 400);
     }
 
+    $known = [];
+    $matchable = [];
+    $pool = [];
     if ($game === 1) {
         // Only items that belong to this level are valid questions.
-        $pool = array_flip(array_map('intval', array_column(
-            q_all("SELECT id FROM items WHERE status = 'active' AND ident_level = ?", [$level]), 'id')));
+        foreach (q_all("SELECT id, port_icon FROM items WHERE status = 'active' AND ident_level = ?", [$level]) as $r) {
+            $pool[(int) $r['id']] = true;
+            if ((string) $r['port_icon'] !== '') {
+                $matchable[(int) $r['id']] = true;   // can also appear in the Hard match round
+            }
+        }
         // Any real item may be offered as a choice.
         $known = array_flip(array_map('intval', array_column(q_all('SELECT id FROM items'), 'id')));
     } else {
         // For classification the correct bin is the item's own device type.
-        $pool = [];
         foreach (q_all("SELECT id, device_class FROM items WHERE status = 'active' AND class_level = ? AND device_class <> 'none'", [$level]) as $r) {
             $pool[(int) $r['id']] = $r['device_class'];
         }
     }
 
-    $correct = 0;
-    $total = 0;
-    foreach ($answers as $a) {
-        $id = (int) ($a['item_id'] ?? 0);
-        if (!isset($pool[$id])) {
-            continue;                       // not part of this level
-        }
-        if ($game === 1) {
-            $choice = (int) ($a['choice'] ?? 0);
-            if (!isset($known[$choice])) {
-                continue;                   // the chosen option is not a real item
-            }
-            $ok = ($choice === $id);
-        } else {
-            $bin = (string) ($a['bin'] ?? '');
-            if (!isset(class_names()[$bin]) || $bin === 'none') {
-                continue;                   // not Input / Output / Storage
-            }
-            $ok = ($pool[$id] === $bin);
-        }
-        // "First try" can only ever cost points, never add them.
-        if ($ok && array_key_exists('first_try', $a) && $a['first_try'] === false) {
-            $ok = false;
-        }
-        $total++;
-        if ($ok) {
-            $correct++;
-        }
-        $attempts[] = ['item', $id, $ok ? 1 : 0];
+    // The score is out of the number of answers the level asks for, so leaving
+    // questions out or repeating a right answer cannot raise it.
+    $result = score_choice_answers($game, $level, $answers, $pool, $known, $matchable);
+    $correct = $result['correct'];
+    $total = $result['total'];
+    foreach ($result['attempts'] as $a) {
+        $attempts[] = ['item', $a[0], $a[1]];
     }
     if ($total === 0) {
         json_out(['error' => t('No valid answers were sent.')], 400);
@@ -111,7 +95,7 @@ if ($game === 1 || $game === 2) {
     // The browser reports where each part ended up; the server decides whether
     // that build is correct, using the slot rules in g3_slots().
     $buildPlacements = is_array($in['build_placements'] ?? null) ? $in['build_placements'] : [];
-    $scen = is_array($in['scenarios'] ?? null) ? $in['scenarios'] : [];
+    $scen = is_array($in['scenarios'] ?? null) ? array_slice($in['scenarios'], 0, 10) : [];
 
     $slugToId = [];
     foreach (q_all('SELECT id, slug FROM items') as $r) {
@@ -133,34 +117,46 @@ if ($game === 1 || $game === 2) {
     $bm = max(0, min(50, (int) ($in['build_mistakes'] ?? 0)));
     $bm = max($bm, $total - $correct);
 
-    $validScen = array_map('intval', array_column(q_all('SELECT id FROM scenarios WHERE level = ?', [$level]), 'id'));
-    $scenResults = [];
-    foreach (array_slice($scen, 0, 5) as $s) {
-        $id = (int) ($s['id'] ?? 0);
-        if (in_array($id, $validScen, true) && !isset($scenResults[$id])) {
-            $scenResults[$id] = max(0, min(9, (int) ($s['wrong'] ?? 0)));
+    // Troubleshooting: the problems this level must report are the ones
+    // play.php gave the learner (kept in the session), so leaving them out of
+    // the report scores nothing instead of skipping the troubleshooting half.
+    $placed = array_values(array_filter($buildPlacements, 'is_string'));
+    $offered = $_SESSION['g3_scenarios'][$level] ?? null;
+    if (is_array($offered)) {
+        $scenResults = g3_scenario_results($offered, $placed, $scen);
+    } else {
+        // No record (e.g. the page was opened before an update): expect as many
+        // problems as play.php would give (2), counting only problems whose
+        // broken part is in this build. Unreported ones score nothing.
+        $all = [];
+        foreach (q_all("SELECT id, fault_component FROM scenarios WHERE status = 'active' AND level = ?", [$level]) as $r) {
+            $all[(int) $r['id']] = $r['fault_component'];
+        }
+        $candidates = g3_scenario_results($all, $placed, $scen);
+        $reported = array_filter($candidates, function ($w) { return $w !== null; });
+        $scenResults = array_slice($reported, 0, 2, true);
+        for ($i = count($scenResults); $i < min(2, count($candidates)); $i++) {
+            $scenResults['missing' . $i] = null;
         }
     }
-    $n = count($scenResults);
-    $factor = function ($wrong) {
-        return [1, 0.6, 0.3][$wrong] ?? 0.1;
-    };
-    if ($n === 0) {
-        $score = max(0, 100 - 20 * $bm);
-    } else {
-        $points = max(0, 50 - 10 * $bm);
-        foreach ($scenResults as $id => $wrong) {
-            $points += (50 / $n) * $factor($wrong);
-            $total++;
-            if ($wrong === 0) {
-                $correct++;
-            }
+
+    $score = g3_level_score($bm, $scenResults);
+    $wrongTotal = 0;
+    $allFirstTry = count($scenResults) > 0;
+    foreach ($scenResults as $id => $wrong) {
+        $total++;
+        if ($wrong === 0) {
+            $correct++;
+        } else {
+            $allFirstTry = false;
+        }
+        $wrongTotal += $wrong === null ? 1 : $wrong;
+        if (is_int($id)) {
             $attempts[] = ['scenario', $id, $wrong === 0 ? 1 : 0];
         }
-        $score = (int) round($points);
     }
-    $mistakes = $bm + array_sum($scenResults);
-    $ctx['fixer'] = $n > 0 && max($scenResults) === 0;
+    $mistakes = $bm + $wrongTotal;
+    $ctx['fixer'] = $allFirstTry;
 }
 
 $score = max(0, min(100, $score));

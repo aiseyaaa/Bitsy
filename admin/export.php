@@ -20,7 +20,7 @@ function csv_download($filename, array $header, array $rows)
     fwrite($out, "\xEF\xBB\xBF");   // UTF-8 BOM so spreadsheets read accents correctly.
     fputcsv($out, $header);
     foreach ($rows as $row) {
-        fputcsv($out, array_values($row));
+        fputcsv($out, array_map('csv_safe_cell', array_values($row)));
     }
     fclose($out);
     audit_log('data.export', $filename);

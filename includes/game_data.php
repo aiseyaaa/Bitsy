@@ -166,6 +166,161 @@ function g3_check_build($level, array $placements)
     return ['correct' => $correct, 'total' => $total, 'parts' => $parts];
 }
 
+/*
+ * How many answers a Game 1 level asks for. This mirrors the step list in
+ * assets/js/game-identification.js: up to 8 questions (6 on Hard), and on Hard
+ * a final round that matches up to 5 cables to their ports.
+ */
+function g1_expected_units($level, $poolCount, $matchableCount)
+{
+    $n = min($level === 3 ? 6 : 8, (int) $poolCount);
+    if ($level === 3 && $matchableCount >= 2) {
+        $n += min(5, (int) $matchableCount);
+    }
+    return $n;
+}
+
+/*
+ * Score the answers of a Game 1 or Game 2 level on the server.
+ *
+ * $pool     item_id => what is correct. Game 1: true (the right choice is the
+ *           item itself). Game 2: the item's device class (input|output|storage).
+ * $known    Game 1 only: set of real item ids that may be offered as a choice.
+ * $matchable Game 1 only: set of item ids in this level that have a port, i.e.
+ *           that can also appear in the Hard "match the port" round.
+ *
+ * The score is always out of the number of answers the level asks for, so
+ * sending only the answers you know, or the same right answer many times,
+ * cannot raise it. Each item may be counted once (twice on Game 1 Hard for an
+ * item that can appear both as a question and in the match round); repeats
+ * beyond that are ignored. Questions that were not answered count as wrong.
+ *
+ * Returns ['correct' => int, 'total' => int, 'attempts' => [[item_id, 0|1], ...]].
+ */
+function score_choice_answers($game, $level, array $answers, array $pool, array $known = [], array $matchable = [])
+{
+    $classes = ['input' => true, 'output' => true, 'storage' => true];
+    $matchCount = 0;
+    if ($game === 1) {
+        $matchCount = count(array_intersect_key($matchable, $pool));
+        $expected = g1_expected_units($level, count($pool), $matchCount);
+    } else {
+        $expected = count($pool);
+    }
+
+    $seen = [];
+    $correct = 0;
+    $counted = 0;
+    $attempts = [];
+    foreach ($answers as $a) {
+        if (!is_array($a) || $counted >= $expected) {
+            continue;
+        }
+        $id = (int) ($a['item_id'] ?? 0);
+        if (!isset($pool[$id])) {
+            continue;                       // not part of this level
+        }
+        $maxTimes = ($game === 1 && $level === 3 && $matchCount >= 2 && isset($matchable[$id])) ? 2 : 1;
+        if (($seen[$id] ?? 0) >= $maxTimes) {
+            continue;                       // already counted as often as it can appear
+        }
+        if ($game === 1) {
+            $choice = (int) ($a['choice'] ?? 0);
+            if (!isset($known[$choice])) {
+                continue;                   // the chosen option is not a real item
+            }
+            $ok = ($choice === $id);
+        } else {
+            $bin = (string) ($a['bin'] ?? '');
+            if (!isset($classes[$bin])) {
+                continue;                   // not Input / Output / Storage
+            }
+            $ok = ($pool[$id] === $bin);
+        }
+        // "First try" can only ever cost points, never add them.
+        if ($ok && array_key_exists('first_try', $a) && $a['first_try'] === false) {
+            $ok = false;
+        }
+        $seen[$id] = ($seen[$id] ?? 0) + 1;
+        $counted++;
+        if ($ok) {
+            $correct++;
+        }
+        $attempts[] = [$id, $ok ? 1 : 0];
+    }
+
+    // Game 2 shows every item of the level, so an item left out was not sorted.
+    if ($game === 2 && $counted > 0) {
+        foreach ($pool as $id => $unused) {
+            if (!isset($seen[$id])) {
+                $attempts[] = [(int) $id, 0];
+            }
+        }
+    }
+
+    return [
+        'correct' => $correct,
+        // Nothing valid sent at all stays 0 so the caller can reject it.
+        'total' => $counted === 0 ? 0 : max($counted, $expected),
+        'attempts' => $attempts,
+    ];
+}
+
+/*
+ * Which troubleshooting problems a Game 3 level must report, and how each went.
+ *
+ * $offered  scenario_id => fault_component for the problems this level gave
+ *           the learner (remembered in the session by play.php).
+ * $placed   slugs the learner placed anywhere in the build. The game skips a
+ *           problem whose broken part was never placed, so the server does too.
+ * $sent     what the browser reported: [ ['id' => , 'wrong' => ], ... ].
+ *
+ * Returns scenario_id => number of wrong guesses (0-9), or null when a problem
+ * the learner had to solve was not reported (it scores nothing).
+ */
+function g3_scenario_results(array $offered, array $placed, array $sent)
+{
+    $placedSet = array_flip(array_map('strval', $placed));
+    $reported = [];
+    foreach ($sent as $s) {
+        if (!is_array($s)) {
+            continue;
+        }
+        $id = (int) ($s['id'] ?? 0);
+        if (isset($offered[$id]) && !array_key_exists($id, $reported)) {
+            $reported[$id] = max(0, min(9, (int) ($s['wrong'] ?? 0)));
+        }
+    }
+    $out = [];
+    foreach ($offered as $id => $component) {
+        if (isset($placedSet[(string) $component])) {
+            $out[(int) $id] = $reported[$id] ?? null;
+        }
+    }
+    return $out;
+}
+
+/*
+ * Game 3 level score from the build mistakes and the troubleshooting results
+ * of g3_scenario_results(). Building is worth 50 points (minus 10 per mistake)
+ * and troubleshooting 50 (full points first try, then 60% / 30% / 10%; an
+ * unreported problem scores nothing). A level with no problem to solve is
+ * scored on the build alone.
+ */
+function g3_level_score($buildMistakes, array $scenarioResults)
+{
+    $n = count($scenarioResults);
+    if ($n === 0) {
+        return max(0, min(100, 100 - 20 * $buildMistakes));
+    }
+    $points = max(0, 50 - 10 * $buildMistakes);
+    foreach ($scenarioResults as $wrong) {
+        $factor = $wrong === null ? 0 : ([1, 0.6, 0.3][$wrong] ?? 0.1);
+        $points += (50 / $n) * $factor;
+    }
+    return max(0, min(100, (int) round($points)));
+}
+
 function fault_types()
 {
     return [

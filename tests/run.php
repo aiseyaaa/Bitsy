@@ -200,5 +200,80 @@ same('a keyboard in the LAN port is wrong', g3_check_build(1, [
 ])['correct'], 4);
 
 /* ------------------------------------------------------------------- */
+group('Game 1 and 2 answer scoring');
+// Game 1, Easy: a level of 10 items asks 8 questions.
+$g1pool = array_fill_keys(range(1, 10), true);
+$g1known = array_fill_keys(range(1, 30), true);
+$right = function ($ids) {
+    return array_map(function ($id) { return ['item_id' => $id, 'choice' => $id, 'first_try' => true]; }, $ids);
+};
+same('easy level asks 8 questions', g1_expected_units(1, 10, 0), 8);
+same('hard level adds the match round', g1_expected_units(3, 10, 4), 10);
+same('small pool asks fewer questions', g1_expected_units(2, 3, 0), 3);
+$r = score_choice_answers(1, 1, $right(range(1, 8)), $g1pool, $g1known);
+same('8 right of 8 -> 8/8', [$r['correct'], $r['total']], [8, 8]);
+$r = score_choice_answers(1, 1, $right([1]), $g1pool, $g1known);
+same('one right answer alone is 1/8, not 100%', [$r['correct'], $r['total']], [1, 8]);
+$r = score_choice_answers(1, 1, $right(array_fill(0, 40, 3)), $g1pool, $g1known);
+same('the same right answer 40 times counts once', [$r['correct'], $r['total']], [1, 8]);
+$r = score_choice_answers(1, 1, $right(range(1, 10)), $g1pool, $g1known);
+same('answers beyond the level size are ignored', [$r['correct'], $r['total']], [8, 8]);
+$r = score_choice_answers(1, 1, [['item_id' => 1, 'choice' => 2], ['item_id' => 2, 'choice' => 99]], $g1pool, $g1known);
+same('wrong and unknown choices', [$r['correct'], $r['total'], count($r['attempts'])], [0, 8, 1]);
+$r = score_choice_answers(1, 1, [['item_id' => 1, 'choice' => 1, 'first_try' => false]], $g1pool, $g1known);
+same('right only after a retry is wrong', $r['correct'], 0);
+same('nothing valid -> total 0', score_choice_answers(1, 1, $right([77]), $g1pool, $g1known)['total'], 0);
+// Game 1, Hard: 6 questions + match round; a port item may appear in both.
+$hardPool = array_fill_keys(range(1, 8), true);
+$ports = array_fill_keys([1, 2, 3], true);
+$honest = array_merge($right([1, 2, 4, 5, 6, 7]), $right([1, 2, 3]));
+$r = score_choice_answers(1, 3, $honest, $hardPool, $g1known, $ports);
+same('hard: honest run with a repeated port item is 9/9', [$r['correct'], $r['total']], [9, 9]);
+$r = score_choice_answers(1, 3, $right([1, 1, 1, 1]), $hardPool, $g1known, $ports);
+same('hard: a port item counts at most twice', [$r['correct'], $r['total']], [2, 9]);
+$r = score_choice_answers(1, 3, $right([4, 4]), $hardPool, $g1known, $ports);
+same('hard: an item with no port counts once', $r['correct'], 1);
+// Game 2: every item of the level must be sorted.
+$g2pool = [1 => 'input', 2 => 'output', 3 => 'storage', 4 => 'input'];
+$bins = function ($pairs) {
+    $out = [];
+    foreach ($pairs as $id => $bin) {
+        $out[] = ['item_id' => $id, 'bin' => $bin, 'first_try' => true];
+    }
+    return $out;
+};
+$r = score_choice_answers(2, 1, $bins($g2pool), $g2pool);
+same('game 2 all sorted right -> 4/4', [$r['correct'], $r['total']], [4, 4]);
+$r = score_choice_answers(2, 1, $bins([1 => 'input']), $g2pool);
+same('game 2 one item only -> 1/4', [$r['correct'], $r['total'], count($r['attempts'])], [1, 4, 4]);
+$r = score_choice_answers(2, 1, array_merge($bins([1 => 'input']), $bins([1 => 'input'])), $g2pool);
+same('game 2 repeated item counts once', [$r['correct'], $r['total']], [1, 4]);
+same('game 2 "none" is not a bin', score_choice_answers(2, 1, $bins([1 => 'none']), $g2pool)['total'], 0);
+
+group('Game 3 troubleshooting');
+$offered = [11 => 'ram', 12 => 'gpu'];
+$placed = ['cpu', 'ram', 'gpu'];
+same('both problems reported', g3_scenario_results($offered, $placed, [['id' => 11, 'wrong' => 0], ['id' => 12, 'wrong' => 1]]), [11 => 0, 12 => 1]);
+same('an unreported problem is null', g3_scenario_results($offered, $placed, [['id' => 11, 'wrong' => 0]]), [11 => 0, 12 => null]);
+same('a problem whose part was never placed is skipped', g3_scenario_results($offered, ['ram'], [['id' => 11, 'wrong' => 0]]), [11 => 0]);
+same('a problem that was not offered is ignored', g3_scenario_results($offered, $placed, [['id' => 99, 'wrong' => 0]]), [11 => null, 12 => null]);
+same('perfect build + both fixed first try = 100', g3_level_score(0, [11 => 0, 12 => 0]), 100);
+same('perfect build, troubleshooting left out = 50', g3_level_score(0, [11 => null, 12 => null]), 50);
+same('one fixed, one left out = 75', g3_level_score(0, [11 => 0, 12 => null]), 75);
+same('retries: 60% and 30%', g3_level_score(0, [11 => 1, 12 => 2]), 73);
+same('no problem to solve: build only', g3_level_score(1, []), 80);
+same('score never below 0', g3_level_score(9, [11 => null]), 0);
+
+group('CSV export cells');
+same('formula gets an apostrophe', csv_safe_cell('=HYPERLINK("x")'), "'=HYPERLINK(\"x\")");
+same('plus sign gets one', csv_safe_cell('+1+1'), "'+1+1");
+same('at sign gets one', csv_safe_cell('@SUM(A1)'), "'@SUM(A1)");
+same('a leading tab gets one', csv_safe_cell("\tx"), "'\tx");
+same('a negative number stays a number', csv_safe_cell('-12.5'), '-12.5');
+same('an int is untouched', csv_safe_cell(-3), -3);
+same('null is untouched', csv_safe_cell(null), null);
+same('plain text is untouched', csv_safe_cell('Juan dela Cruz'), 'Juan dela Cruz');
+
+/* ------------------------------------------------------------------- */
 echo "\n" . $GLOBALS['checks'] . " checks, " . $GLOBALS['fails'] . " failed\n";
 exit($GLOBALS['fails'] === 0 ? 0 : 1);

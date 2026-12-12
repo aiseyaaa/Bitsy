@@ -148,6 +148,27 @@ function password_problem($password, $username = '', $name = '')
     return null;
 }
 
+/**
+ * Make one CSV cell safe to open in a spreadsheet. Text that starts with
+ * = + - @ (or a tab / carriage return) would run as a formula in Excel or
+ * Google Sheets, so it gets a leading apostrophe. Numbers are left alone,
+ * so negative scores and gains stay numeric.
+ */
+function csv_safe_cell($value)
+{
+    if ($value === null || is_int($value) || is_float($value) || is_bool($value)) {
+        return $value;
+    }
+    $value = (string) $value;
+    if ($value !== '' && is_numeric($value)) {
+        return $value;
+    }
+    if ($value !== '' && strpos("=+-@\t\r", $value[0]) !== false) {
+        return "'" . $value;
+    }
+    return $value;
+}
+
 /* ---------------------------------------------------------------------
  * Audit log
  * ------------------------------------------------------------------- */
