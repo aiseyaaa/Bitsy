@@ -763,4 +763,8 @@ return [
     // End of a level: the short band before the progress report (assets/js/common.js)
     'Level complete!' => 'Tapos na ang level!',
     'Level finished' => 'Natapos mo ang level',
+
+    // Build-a-PC: the stamp when the computer starts (assets/js/game-build3d.js)
+    'Build complete!' => 'Tapos na ang pagbuo!',
+    'Step 1 of :total done' => 'Tapos na ang hakbang 1 ng :total',
 ];

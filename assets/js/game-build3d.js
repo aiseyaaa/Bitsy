@@ -1055,11 +1055,54 @@ function main() {
       else {
         setScreen('desktop');
         st.phase = 'booted';
-        B.good(stage, 0);   // the chime, a green glow and confetti when the computer starts
-        B.confetti();
         say('good', T('It works! Every part is in the right place and the computer started.'));
+        buildDone();   // "Build complete!", then the flashing "Next: troubleshooting" button
       }
     })();
+  }
+
+  /* =====================================================================
+   * Build finished: a "Build complete!" stamp pops up over the 3D view with a
+   * chime, a green glow, sparkles and confetti. Then a "Next: troubleshooting"
+   * button flashes on the scene (the same button flashes in the side panel);
+   * the player clicks either one to go on.
+   * =================================================================== */
+  let nextCta = null;
+  const TICK = '<svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ARROW = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function hideNextCta() {
+    if (nextCta) nextCta.remove();
+    nextCta = null;
+    stage.classList.remove('has-next');
+  }
+  function goNext() {
+    hideNextCta();
+    B.sfx('whoosh');
+    if (scenarios.length) startScenario(); else finish();
+  }
+  function buildDone() {
+    const total = scenarios.length ? 2 : 1;
+    const stamp = el('div', { class: 'g3-stamp', 'aria-hidden': 'true' }, [
+      el('span', { class: 'g3-stamp-ico', html: TICK }),
+      el('span', { class: 'g3-stamp-txt' }, [el('b', { text: T('Build complete!') }), el('small', { text: T('Step 1 of :total done', { total: total }) })])
+    ]);
+    stage.appendChild(stamp);
+    B.sfx('complete', true);
+    B.flash('good');
+    B.confetti();
+    setTimeout(() => B.sparkle(stamp), 220);
+    setTimeout(() => stamp.classList.add('is-out'), 1700);
+    setTimeout(() => stamp.remove(), 2100);
+    setTimeout(() => {
+      if (st.phase !== 'booted' || nextCta) return;   // the player already went on from the side panel
+      nextCta = el('button', { type: 'button', class: 'g3-nextcta', onclick: goNext }, [
+        el('span', { text: scenarios.length ? T('Next: troubleshooting') : T('Finish level') }),
+        el('span', { class: 'arr', html: ARROW })
+      ]);
+      stage.appendChild(nextCta);
+      stage.classList.add('has-next');   // the controls hint steps aside for the button
+    }, 1500);
   }
 
   /* =====================================================================
@@ -1145,7 +1188,7 @@ function main() {
       m.foot ? el('p', { class: 'small', text: m.foot }) : null
     ]);
   }
-  function stepPill(text) { return el('p', { class: 'g3-step', text: text }); }
+  function stepPill(text, done) { return el('p', { class: 'g3-step' + (done ? ' is-done' : ''), text: text }); }
 
   function renderPanel() {
     renderPanelBody();
@@ -1156,7 +1199,7 @@ function main() {
     panel.innerHTML = '';
     const total = scenarios.length ? 2 : 1;
     if (st.phase === 'build' || st.phase === 'booting' || st.phase === 'booted') {
-      panel.appendChild(stepPill(T('Step 1 of :total · Build', { total: total })));
+      panel.appendChild(stepPill(T('Step 1 of :total · Build', { total: total }), st.phase === 'booted'));
       panel.appendChild(el('h2', { text: L.title }));
       if (st.phase === 'build') {
         const mb0 = msgBox();
@@ -1220,9 +1263,9 @@ function main() {
       if (st.phase === 'booted') {
         panel.appendChild(el('p', { class: 'small muted', text: T('Build mistakes found by the Power On test:') + ' ' + st.buildMistakes }));
         panel.appendChild(el('button', {
-          type: 'button', class: 'btn btn-lg btn-block',
+          type: 'button', class: 'btn btn-lg btn-block g3-next-flash',
           text: scenarios.length ? T('Next: troubleshooting') : T('Finish level'),
-          onclick: () => { if (scenarios.length) startScenario(); else finish(); }
+          onclick: goNext
         }));
       }
       return;
@@ -1250,8 +1293,8 @@ function main() {
       if (st.phase === 'fixed') {
         const last = st.si + 1 >= scenarios.length;
         panel.appendChild(el('button', {
-          type: 'button', class: 'btn btn-lg btn-block', text: last ? T('Finish level') : T('Next problem'),
-          onclick: () => { st.si++; if (st.si < scenarios.length) startScenario(); else finish(); }
+          type: 'button', class: 'btn btn-lg btn-block g3-next-flash', text: last ? T('Finish level') : T('Next problem'),
+          onclick: () => { B.sfx('whoosh'); st.si++; if (st.si < scenarios.length) startScenario(); else finish(); }
         }));
       }
       return;
