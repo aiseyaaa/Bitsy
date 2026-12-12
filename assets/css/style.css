@@ -620,3 +620,36 @@ a.lvl:hover { border-color: var(--game); transform: translateY(-2px); box-shadow
 @media (max-width: 980px) { .hero-in { grid-template-columns: 1fr; padding-top: 48px; gap: 24px; } .hero-art { order: -1; min-height: 300px; } .flow { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .flow { grid-template-columns: 1fr; } .hero-art .mascot { width: 160px; height: 160px; } .dash-hero { padding: 24px; } .lvl { grid-template-columns: 70px 1fr; } .lvl-end { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; } .cta-band { padding: 28px; } }
 @media print { .dash-hero, .topbar { background: #fff; color: var(--ink); } }
+
+/* ---------- Game 3: fullscreen workspace ----------
+   Toggled by the button the game adds to the stage. The normal layout above is
+   never changed; these rules only apply while #game has .g3-full. */
+.g3-fs { position: absolute; top: 12px; right: 12px; z-index: 4; width: 46px; height: 46px; display: grid; place-items: center;
+  font: inherit; font-size: 20px; line-height: 1; color: var(--ink); background: #fff; border: 2px solid var(--ink);
+  border-radius: 14px; box-shadow: var(--pop-sm); cursor: pointer; }
+.g3-fs:hover { background: var(--tint); }
+.g3-fs:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#game.g3.g3-full { position: fixed; inset: 0; z-index: 60; display: block; padding: 14px; background: #dfe6f1; }
+#game.g3.g3-full .g3-main { height: 100%; }
+#game.g3.g3-full .g3-stage { height: 100%; min-height: 0; }
+
+/* the text cards float over the 3D workspace */
+#game.g3.g3-full .g3-side { position: absolute; top: 70px; right: 26px; width: min(360px, 34vw); max-height: calc(100% - 96px); min-height: 0; z-index: 6; pointer-events: none; }
+#game.g3.g3-full .g3-panel { position: relative; inset: auto; max-height: 100%; padding: 16px 18px; overflow: auto; pointer-events: auto;
+  background: rgba(255, 255, 255, .88); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+#game.g3.g3-full .g3-dock { position: absolute; left: 26px; right: calc(min(360px, 34vw) + 52px); bottom: 26px; margin: 0; max-height: 34vh; overflow: auto; z-index: 6; padding: 8px 12px 12px;
+  background: rgba(255, 255, 255, .88); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: var(--pop); }
+#game.g3.g3-full .g3-dock .dock-body { background: transparent; border: 0; box-shadow: none; padding: 4px 2px 0; }
+#game.g3.g3-full .g3-help { top: 70px; bottom: auto; }
+
+/* keep the workspace usable on phones */
+@media (max-width: 760px) {
+  #game.g3.g3-full { padding: 8px; }
+  #game.g3.g3-full .g3-help { display: none; }
+  #game.g3.g3-full .g3-views { top: 8px; left: 8px; }
+  #game.g3.g3-full .g3-fs { top: 8px; right: 8px; width: 42px; height: 42px; }
+  #game.g3.g3-full .g3-dock { left: 8px; right: 8px; top: 64px; bottom: auto; max-height: 38vh; }
+  #game.g3.g3-full .g3-side { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 34%; }
+}

@@ -1377,7 +1377,7 @@ function main() {
     const r = canvas.getBoundingClientRect();
     if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
     const hit = document.elementFromPoint(x, y);
-    return !hit || !hit.closest('.g3-views');
+    return !hit || !hit.closest('.g3-views, .g3-fs');
   }
 
   /* The slot under the pointer, or the nearest glowing box within a few pixels (small slots are easier to hit). */
@@ -1492,6 +1492,44 @@ function main() {
     }
     requestAnimationFrame(frame);
   }
+
+  /* =====================================================================
+   * Fullscreen workspace
+   *   The button toggles a class on #game. While it is set, the sidebar and
+   *   the parts dock float over the 3D scene (see the .g3-full styles) and we
+   *   also ask the browser for native fullscreen. The plain layout is
+   *   untouched whenever the class is off.
+   * =================================================================== */
+  const shell = document.getElementById('game');
+  const FS_ICONS = {
+    on: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>',
+    off: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></svg>'
+  };
+  const fsBtn = el('button', { type: 'button', class: 'g3-fs', 'aria-pressed': 'false' });
+  function setFull(on) {
+    shell.classList.toggle('g3-full', on);
+    fsBtn.innerHTML = on ? FS_ICONS.off : FS_ICONS.on;
+    fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    fsBtn.setAttribute('aria-label', on ? T('Leave fullscreen') : T('Fullscreen workspace'));
+    fsBtn.title = on ? T('Leave fullscreen') : T('Fullscreen workspace');
+    requestAnimationFrame(resize);   // the stage box changed size, keep the canvas in step
+  }
+  fsBtn.addEventListener('click', () => {
+    const on = !shell.classList.contains('g3-full');
+    setFull(on);
+    try {
+      if (on && shell.requestFullscreen) { const p = shell.requestFullscreen(); if (p && p.catch) p.catch(() => {}); }
+      else if (!on && document.fullscreenElement && document.exitFullscreen) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); }
+    } catch (err) { /* native fullscreen is optional; the workspace class already does the job */ }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && shell.classList.contains('g3-full')) setFull(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !document.fullscreenElement && shell.classList.contains('g3-full')) setFull(false);
+  });
+  setFull(false);
+  stage.appendChild(fsBtn);
 
   /* ---------- start ---------- */
   resize();
