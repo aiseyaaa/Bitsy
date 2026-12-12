@@ -45,4 +45,13 @@ define('THREE_CDN', 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.modu
 // Largest picture the admin can upload for a part (bytes).
 define('MAX_UPLOAD_BYTES', 2 * 1024 * 1024);
 
+// Reverse proxies (load balancers) whose X-Forwarded-Proto header may be
+// trusted for HTTPS detection. Empty by default, so only the web server's own
+// HTTPS flag counts and a client cannot spoof the header. List one or more IPs
+// here (or in config.local.php, or via BITSY_TRUSTED_PROXIES as a comma list).
+if (!defined('TRUSTED_PROXIES')) {
+    $proxies = getenv('BITSY_TRUSTED_PROXIES');
+    define('TRUSTED_PROXIES', $proxies ? array_values(array_filter(array_map('trim', explode(',', $proxies)))) : []);
+}
+
 date_default_timezone_set('Asia/Manila');

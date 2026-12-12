@@ -69,6 +69,12 @@ function logout_user()
 /* ---------------------------------------------------------------------
  * Login throttling: slow down password guessing. Best-effort, backed by a
  * small table that is created on demand so no manual migration is needed.
+ *
+ * The counter is keyed by username + IP on purpose, so a whole class behind
+ * one school IP is never locked out (see README). The trade-off is that a
+ * determined attacker who uses many IPs can stay under the limit for a single
+ * account; a deployment that cares about that should add a per-IP or per-IP
+ * rate limit at the web server / reverse proxy, which sees the real client IP.
  * ------------------------------------------------------------------- */
 
 /** Seconds the caller must wait before trying again (0 = allowed). */

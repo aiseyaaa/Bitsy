@@ -341,6 +341,6 @@ require __DIR__ . '/includes/header.php';
     </div>
   </section>
 <?php endif; ?>
-<script>window.BITSY = { i18n: <?= js_json(js_i18n()) ?> };</script>
+<script nonce="<?= csp_nonce() ?>">window.BITSY = { i18n: <?= js_json(js_i18n()) ?> };</script>
 <script src="<?= h(url('assets/js/dashboard.js')) ?>" defer></script>
 <?php require __DIR__ . '/includes/footer.php'; ?>

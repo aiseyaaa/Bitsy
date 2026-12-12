@@ -7,7 +7,9 @@
  * It checks the pure helper functions the games and progress pages rely on:
  * level unlocking, normalized gain, SUS scoring, consent rules, the session
  * idle timeout, the password policy, schema migrations and the Game 3 build
- * check. Exits 0 when every check passes, 1 otherwise (used by CI).
+ * check. It then runs DB-backed progress, badge and login-throttle checks on a
+ * throwaway SQLite database (via BITSY_DSN), so no MySQL server is needed.
+ * Exits 0 when every check passes, 1 otherwise (used by CI).
  */
 
 define('ROOT', '');
@@ -15,6 +17,10 @@ require __DIR__ . '/../includes/config.php';      // PASS_MARK and friends
 require __DIR__ . '/../includes/functions.php';
 require __DIR__ . '/../includes/game_data.php';
 require __DIR__ . '/../includes/migrate.php';      // file discovery + SQL splitting only
+// Loaded up front, before any output, so auth.php can start its session cleanly.
+// Neither file connects until its first query, so loading them stays free here.
+require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/auth.php';
 
 $GLOBALS['checks'] = 0;
 $GLOBALS['fails'] = 0;
@@ -44,6 +50,53 @@ function same($name, $got, $want)
         $GLOBALS['fails']++;
         echo "  FAIL $name (got " . var_export($got, true) . ", want " . var_export($want, true) . ")\n";
     }
+}
+
+/** Translate one MySQL statement from bitsy.sql so it also runs on SQLite. */
+function sqlite_ddl($stmt)
+{
+    $s = preg_replace('/\bINT\s+AUTO_INCREMENT\s+PRIMARY\s+KEY\b/i', 'INTEGER PRIMARY KEY AUTOINCREMENT', $stmt);
+    $s = preg_replace('/\bENUM\s*\([^)]*\)/i', 'TEXT', $s);
+    $s = preg_replace('/\bENGINE\s*=\s*\w+/i', '', $s);
+    return trim($s);
+}
+
+/**
+ * Split a SQL file on ";" while ignoring semicolons inside 'string' literals
+ * (bitsy.sql has one, so the simpler split_sql used by the migration runner
+ * cannot be used to rebuild the whole schema).
+ */
+function sql_statements($sql)
+{
+    $clean = preg_replace('/(^|\s)--[^\n]*/m', '', (string) $sql);
+    $out = [];
+    $buf = '';
+    $inStr = false;
+    $len = strlen($clean);
+    for ($i = 0; $i < $len; $i++) {
+        $ch = $clean[$i];
+        if ($ch === "'") {
+            $buf .= $ch;
+            if ($inStr && $i + 1 < $len && $clean[$i + 1] === "'") {   // escaped ''
+                $buf .= $clean[++$i];
+            } else {
+                $inStr = !$inStr;
+            }
+            continue;
+        }
+        if ($ch === ';' && !$inStr) {
+            if (trim($buf) !== '') {
+                $out[] = trim($buf);
+            }
+            $buf = '';
+            continue;
+        }
+        $buf .= $ch;
+    }
+    if (trim($buf) !== '') {
+        $out[] = trim($buf);
+    }
+    return $out;
 }
 
 /* ------------------------------------------------------------------- */
@@ -273,6 +326,111 @@ same('a negative number stays a number', csv_safe_cell('-12.5'), '-12.5');
 same('an int is untouched', csv_safe_cell(-3), -3);
 same('null is untouched', csv_safe_cell(null), null);
 same('plain text is untouched', csv_safe_cell('Juan dela Cruz'), 'Juan dela Cruz');
+
+group('Language files');
+$filKeys = translations('fil');
+ok('Filipino has translations', count($filKeys) > 100);
+$audit = i18n_audit();
+foreach ($audit as $code => $a) {
+    ok("$code: no empty translations", count($a['empty']) === 0);
+    ok("$code: no orphaned translation keys", count($a['orphan']) === 0);
+    if ($a['empty']) {
+        echo '       empty: ' . implode(' | ', array_slice($a['empty'], 0, 6)) . "\n";
+    }
+    if ($a['orphan']) {
+        echo '       orphaned: ' . implode(' | ', array_slice($a['orphan'], 0, 6)) . "\n";
+    }
+}
+
+/* ------------------------------------------------------------------- */
+/*
+ * Integration tests on a throwaway SQLite database (no MySQL server needed).
+ * includes/db.php honours the BITSY_DSN env var, so we point it at a temp file,
+ * build the real schema (database/bitsy.sql, translated to SQLite) and exercise
+ * the DB-backed progress, badge and login-throttle paths. Skipped when the
+ * pdo_sqlite extension is not available.
+ */
+if (extension_loaded('pdo_sqlite')) {
+    group('Database integration (SQLite)');
+
+    $dbfile = sys_get_temp_dir() . '/bitsy_it_' . getmypid() . '.sqlite';
+    @unlink($dbfile);
+    putenv('BITSY_DSN=sqlite:' . $dbfile);
+
+    $built = true;
+    foreach (sql_statements((string) file_get_contents(dirname(__DIR__) . '/database/bitsy.sql')) as $stmt) {
+        if (preg_match('/^(CREATE\s+DATABASE|USE\b|SET\s+FOREIGN_KEY_CHECKS|DROP\s+TABLE)/i', trim($stmt))) {
+            continue;
+        }
+        try {
+            db()->exec(sqlite_ddl($stmt));
+        } catch (Throwable $e) {
+            $built = false;
+            echo '       schema: ' . $e->getMessage() . "\n";
+            break;
+        }
+    }
+    ok('the shipped schema builds on SQLite', $built);
+
+    q('INSERT INTO users (full_name, username, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)',
+        ['Test Learner', 'tester', password_hash('Ab1abcde', PASSWORD_DEFAULT), 'learner', now()]);
+    $uid = (int) q_val('SELECT id FROM users WHERE username = ?', ['tester']);
+    ok('a learner row can be inserted', $uid > 0);
+
+    ok('baseline is null before the knowledge check', baseline($uid, 1) === null);
+    same('no levels unlock before the knowledge check', unlocked_levels($uid, 1), []);
+
+    q('INSERT INTO knowledge_checks (user_id, kind, g1_score, g2_score, g3_score, total_score, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [$uid, 'pre', 60, 0, 0, 60, now()]);
+    same('baseline reads the matching part of the pre-check', baseline($uid, 1), 60);
+    same('a game the check did not cover is 0', baseline($uid, 2), 0);
+    same('a 60% baseline opens Easy and Medium', unlocked_levels($uid, 1), [1, 2]);
+
+    $addScore = function ($game, $level, $score) use ($uid) {
+        q('INSERT INTO scores (user_id, game, level, score, correct, total, mistakes, created_at) VALUES (?, ?, ?, ?, 0, 0, 0, ?)',
+            [$uid, $game, $level, $score, now()]);
+    };
+    $addScore(1, 1, 80);
+    $addScore(1, 1, 90);
+    $addScore(1, 2, 55);
+    same('best score keeps the highest per level', best_scores($uid)[1][1], 90);
+    same('55 on level 2 does not open level 3', unlocked_levels($uid, 1), [1, 2]);
+    $addScore(1, 2, 75);
+    same('passing level 2 opens level 3', unlocked_levels($uid, 1), [1, 2, 3]);
+    same('game current averages the best scores', game_current(best_scores($uid), 1), 82.5);
+
+    $new1 = award_badges($uid);
+    ok('a first play earns the first-steps badge', in_array('first-steps', $new1, true));
+    ok('a large gain earns the big-improver badge', in_array('big-improver', $new1, true));
+    same('badges are never awarded twice', award_badges($uid), []);
+    $addScore(1, 1, 100);
+    $new2 = award_badges($uid);
+    ok('a perfect score earns the perfect-score badge', in_array('perfect-score', $new2, true));
+
+    $summary = progress_summary($uid);
+    same('progress counts the levels played', $summary['levels_played'], 2);
+    ok('progress reports the game baseline', $summary['games'][1]['baseline'] === 60);
+
+    q('DELETE FROM users WHERE id = ?', [$uid]);
+    same('deleting a learner cascades to their scores', (int) q_val('SELECT COUNT(*) FROM scores WHERE user_id = ?', [$uid]), 0);
+
+    $_SERVER['REMOTE_ADDR'] = '10.0.0.1';
+    same('no lock before any failure', login_lock_seconds('bob'), 0);
+    for ($i = 0; $i < 5; $i++) {
+        login_record_failure('bob');
+    }
+    ok('five failures lock the account', login_lock_seconds('bob') > 0);
+    $_SERVER['REMOTE_ADDR'] = '10.0.0.2';
+    same('a different IP is not locked', login_lock_seconds('bob'), 0);
+    $_SERVER['REMOTE_ADDR'] = '10.0.0.1';
+    login_clear_failures('bob');
+    same('a successful login clears the lock', login_lock_seconds('bob'), 0);
+
+    @unlink($dbfile);
+} else {
+    group('Database integration (SQLite)');
+    echo "  skip (pdo_sqlite extension not available)\n";
+}
 
 /* ------------------------------------------------------------------- */
 echo "\n" . $GLOBALS['checks'] . " checks, " . $GLOBALS['fails'] . " failed\n";

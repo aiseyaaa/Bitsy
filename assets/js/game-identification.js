@@ -202,7 +202,8 @@
         record(item, portItem.id, !tried[item.id]);
         matched++;
         B.celebrate(portBtn, ptsEach);
-        B.streak.hit();
+        /* A cable matched only after a wrong try does not extend the streak. */
+        if (!tried[item.id]) B.streak.hit(); else B.streak.miss();
         selected = null;
         feedback.className = 'feedback-line is-good';
         feedback.textContent = T('Yes! The :name goes into the :port.', { name: item.name, port: item.port_name });

@@ -112,10 +112,10 @@ require __DIR__ . '/includes/header.php';
     <p><?= h(t('You can still play Game 1 and Game 2, which use simple drag-and-drop.')) ?></p>
     <a class="btn" href="dashboard.php"><?= h(t('Back to my games')) ?></a>
   </div>
-  <script>window.BITSY = <?= js_json($cfg) ?>;</script>
+  <script nonce="<?= csp_nonce() ?>">window.BITSY = <?= js_json($cfg) ?>;</script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/common.js"></script>
-  <script>
+  <script nonce="<?= csp_nonce() ?>">
     (function () {
       var c = document.createElement('canvas');
       var ok = !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
@@ -134,11 +134,11 @@ require __DIR__ . '/includes/header.php';
       }, 12000);
     })();
   </script>
-  <script type="importmap"><?= js_json(['imports' => ['three' => $threeUrl, 'gltf-loader' => url('assets/vendor/GLTFLoader.js')]]) ?></script>
+  <script type="importmap" nonce="<?= csp_nonce() ?>"><?= js_json(['imports' => ['three' => $threeUrl, 'gltf-loader' => url('assets/vendor/GLTFLoader.js')]]) ?></script>
   <script type="module" src="assets/js/game-build3d.js"></script>
 <?php else: ?>
   <div id="game" class="g<?= $game ?>" style="--game: <?= h($info['color']) ?>"></div>
-  <script>window.BITSY = <?= js_json($cfg) ?>;</script>
+  <script nonce="<?= csp_nonce() ?>">window.BITSY = <?= js_json($cfg) ?>;</script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/common.js"></script>
   <script src="assets/js/<?= $game === 1 ? 'game-identification.js' : 'game-classification.js' ?>"></script>

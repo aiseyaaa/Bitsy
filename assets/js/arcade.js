@@ -4,6 +4,24 @@
  */
 (function () {
   'use strict';
+
+  /* ---------- Small behaviours used across pages (always on) ---------- */
+  // Auto-submit a form when one of its selects changes (filter and language pickers).
+  document.addEventListener('change', function (e) {
+    var sel = e.target;
+    if (sel && sel.matches && sel.matches('[data-autosubmit]') && sel.form) { sel.form.submit(); }
+  });
+  // A form marked data-confirm asks before it is sent.
+  document.addEventListener('submit', function (e) {
+    var msg = e.target && e.target.getAttribute && e.target.getAttribute('data-confirm');
+    if (msg && !window.confirm(msg)) { e.preventDefault(); }
+  });
+  // A button marked data-print opens the print dialog.
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-print]') : null;
+    if (btn) { e.preventDefault(); window.print(); }
+  });
+
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) { return; }
 

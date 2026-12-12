@@ -129,6 +129,69 @@ function js_i18n()
 }
 
 /**
+ * Audit every non-source language against the code.
+ *
+ * Returns, for each such language, the keys whose translation is empty and the
+ * keys that no longer appear anywhere in the code (orphaned). The test runner
+ * calls this so a stale or half-filled translation is caught before it ships.
+ *
+ * Matching is tolerant: whitespace is collapsed, so a key written over several
+ * lines in the code still counts as used, and the backslashes that escape a
+ * quote are removed. Short keys that appear inside other words are treated as
+ * used, which is deliberately conservative (it never invents orphans).
+ */
+function i18n_audit()
+{
+    $root = dirname(__DIR__);
+    $norm = static function ($s) {
+        $s = str_replace(['\\\'', '\\"'], ["'", '"'], (string) $s);
+        return trim((string) preg_replace('/\s+/', ' ', $s));
+    };
+
+    // The language files themselves are not "uses", and vendored code is skipped.
+    $skip = ['lang', 'vendor', 'node_modules', '.git', 'uploads'];
+    $haystack = '';
+    $walk = function ($dir) use (&$walk, &$haystack, $skip) {
+        foreach (scandir($dir) ?: [] as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            $path = $dir . '/' . $entry;
+            if (is_dir($path)) {
+                if (!in_array($entry, $skip, true)) {
+                    $walk($path);
+                }
+                continue;
+            }
+            $ext = strtolower(pathinfo($entry, PATHINFO_EXTENSION));
+            if ($ext === 'php' || $ext === 'js') {
+                $haystack .= "\n" . (string) file_get_contents($path);
+            }
+        }
+    };
+    $walk($root);
+    $haystack = $norm($haystack);
+
+    $out = [];
+    foreach (array_keys(supported_langs()) as $code) {
+        if ($code === default_lang()) {
+            continue;
+        }
+        $empty = $orphan = [];
+        foreach (translations($code) as $key => $value) {
+            $key = (string) $key;
+            if (trim((string) $value) === '') {
+                $empty[] = $key;
+            } elseif (strpos($haystack, $norm($key)) === false) {
+                $orphan[] = $key;
+            }
+        }
+        $out[$code] = ['empty' => $empty, 'orphan' => $orphan];
+    }
+    return $out;
+}
+
+/**
  * Pick the translated value of a database field for the current language,
  * falling back to the plain English column when there is no translation.
  * For example tr_field($row, 'name') reads "name_fil" when Filipino is on.

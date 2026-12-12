@@ -145,9 +145,9 @@ require __DIR__ . '/includes/header.php';
       <button class="btn btn-lg" type="submit"><?= h(t('Finish and see my levels')) ?></button>
     </div>
   </form>
-  <script>window.BITSY = { i18n: <?= js_json(js_i18n()) ?> };</script>
+  <script nonce="<?= csp_nonce() ?>">window.BITSY = { i18n: <?= js_json(js_i18n()) ?> };</script>
   <script src="assets/js/icons.js"></script>
-  <script>
+  <script nonce="<?= csp_nonce() ?>">
     document.querySelectorAll('[data-icon]').forEach(function (el) { el.innerHTML = BitsyIcons.svg(el.dataset.icon); });
     (function () {
       function T(s, v) {

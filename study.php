@@ -80,5 +80,5 @@ require __DIR__ . '/includes/header.php';
 <?php endforeach; ?>
 
 <script src="assets/js/icons.js"></script>
-<script>document.querySelectorAll('[data-icon]').forEach(function (el) { el.innerHTML = BitsyIcons.svg(el.dataset.icon); });</script>
+<script nonce="<?= csp_nonce() ?>">document.querySelectorAll('[data-icon]').forEach(function (el) { el.innerHTML = BitsyIcons.svg(el.dataset.icon); });</script>
 <?php require __DIR__ . '/includes/footer.php'; ?>
