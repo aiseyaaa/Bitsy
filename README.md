@@ -99,6 +99,11 @@ current schema for new installs; the migrations bring an **existing** database u
 ### Game 3 — Build-a-PC in 3D *(build and fix)*
 * Three views — **Desk**, **Back** and **Inside** — of a realistic system unit on a desk in a computer lab
   (the lab room, desk, power strip, monitor, keyboard, mouse and every part come from the PC Parts 3D Kit).
+  The room is kept plain (no mug, lamp, plants, bins or other desks) so the computer stands out.
+* On a laptop or desktop screen the whole game fits the window, with no fullscreen button and no scrolling:
+  the 3D view takes the space left under the header, the **Drag & drop parts** / **How to play** tabs sit under
+  it, and the parts list sits on the right. The camera widens its view when the 3D view is narrow, so the
+  whole desk always shows. On phones and very short windows the page scrolls as usual.
 * **Easy:** plug the peripheral devices into the right ports. **Medium:** install CPU, cooler, RAM, SSD and
   graphics card. **Hard:** build the full system unit, then connect the power and data cables.
 * Place a part by **dragging** its card onto a glowing slot, or by **clicking** the part and the slot.
@@ -151,7 +156,7 @@ current schema for new installs; the migrations bring an **existing** database u
   If that file is removed, Bitsy falls back to the jsDelivr CDN.
 * The 3D scene (computer lab, desk, power strip, tower, motherboard, parts, plugs, monitor, keyboard and mouse)
   comes from the PC Parts 3D Kit, ported to `assets/js/build3d/pc-kit.js`. Every model is built in code, so there
-  is nothing extra to download. The lab and desk are merged into a few meshes when the game starts
+  is nothing extra to download. Game 3 uses `Lab(true)`, the lab without its props. The lab and desk are merged into a few meshes when the game starts
   (`mergeStatic` in `build3d/render-kit.js`) so they draw quickly. If that module cannot load, the game falls
   back to simple shapes.
 * **The parts in Games 1 and 2** are 3D models too (`assets/js/build3d/item-models.js`, shown by

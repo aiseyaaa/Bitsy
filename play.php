@@ -117,8 +117,8 @@ require __DIR__ . '/includes/header.php';
     <a class="btn" href="dashboard.php"><?= h(t('Back to my games')) ?></a>
   </div>
   <script nonce="<?= csp_nonce() ?>">window.BITSY = <?= js_json($cfg) ?>;</script>
-  <script src="assets/js/icons.js"></script>
-  <script src="assets/js/common.js"></script>
+  <script src="<?= h(asset_v('assets/js/icons.js')) ?>"></script>
+  <script src="<?= h(asset_v('assets/js/common.js')) ?>"></script>
   <script nonce="<?= csp_nonce() ?>">
     (function () {
       var c = document.createElement('canvas');
@@ -152,9 +152,9 @@ require __DIR__ . '/includes/header.php';
 <?php else: ?>
   <div id="game" class="g<?= $game ?>" style="--game: <?= h($info['color']) ?>"></div>
   <script nonce="<?= csp_nonce() ?>">window.BITSY = <?= js_json($cfg) ?>;</script>
-  <script src="assets/js/icons.js"></script>
-  <script src="assets/js/common.js"></script>
-  <script src="assets/js/<?= $game === 1 ? 'game-identification.js' : 'game-classification.js' ?>"></script>
+  <script src="<?= h(asset_v('assets/js/icons.js')) ?>"></script>
+  <script src="<?= h(asset_v('assets/js/common.js')) ?>"></script>
+  <script src="<?= h(asset_v('assets/js/' . ($game === 1 ? 'game-identification.js' : 'game-classification.js'))) ?>"></script>
   <?php /* Turns the parts' pictures into 3D models the learner can turn. If it cannot load, the pictures stay. */ ?>
   <script type="importmap" nonce="<?= csp_nonce() ?>"><?= js_json(['imports' => ['three' => import_map_url($threeUrl)] + g3_module_map()]) ?></script>
   <script type="module" src="<?= h(asset_v('assets/js/items3d.js')) ?>"></script>

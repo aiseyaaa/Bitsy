@@ -21,9 +21,9 @@ $nav = function ($key, $href, $label, $icon = '') use ($activeNav) {
 <link rel="icon" href="<?= h(asset_v('assets/img/favicon-32.png')) ?>" sizes="32x32" type="image/png">
 <link rel="icon" href="<?= h(asset_v('assets/img/bitsy-icon-192.png')) ?>" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="<?= h(asset_v('assets/img/apple-touch-icon.png')) ?>">
-<link rel="stylesheet" href="<?= h(url('assets/css/style.css')) ?>">
-<link rel="stylesheet" href="<?= h(url('assets/css/arcade.css')) ?>">
-<script src="<?= h(url('assets/js/arcade.js')) ?>" defer></script>
+<link rel="stylesheet" href="<?= h(asset_v('assets/css/style.css')) ?>">
+<link rel="stylesheet" href="<?= h(asset_v('assets/css/arcade.css')) ?>">
+<script src="<?= h(asset_v('assets/js/arcade.js')) ?>" defer></script>
 </head>
 <body class="<?= h($bodyClass) ?>">
 <a class="skip" href="#main"><?= h(t('Skip to content')) ?></a>

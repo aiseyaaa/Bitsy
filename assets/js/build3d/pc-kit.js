@@ -587,7 +587,7 @@ function Rack(){const g=new T.Group(),bk=M(0x17181c,.5,.5),pn=M(0x2a2d33,.4,.5),
  const dr=new T.Mesh(new T.BoxGeometry(.08,17.6,4.3),new T.MeshStandardMaterial({color:0x223344,metalness:.2,roughness:.1,transparent:true,opacity:.28,depthWrite:false}));dr.position.set(0,0,0);const pv=new T.Group();pv.position.set(-2.6,9,2.2);pv.rotation.y=1.2;dr.position.set(0,0,2.1);dr.rotation.y=PI/2;dr.scale.set(1,1,1.1);pv.add(dr);g.add(pv);
  la.userData.blink=[7,0];lb.userData.blink=[4.6,1];
  return np(g,'Network rack')}
-function labExtra(g,K){const {X0,X1,Z0,Z1,FY,CY,pl,emi,rn}=K,RD=Z1-Z0,cz=(Z0+Z1)/2,wh=M(0xf2f2f2,.1,.6),dkm=M(0x2a2d33,.4,.6),rd=M(0xc0261f,.3,.5);
+function labExtra(g,K){const {X0,X1,Z0,Z1,FY,CY,pl,emi,rn,clean}=K,RD=Z1-Z0,cz=(Z0+Z1)/2,wh=M(0xf2f2f2,.1,.6),dkm=M(0x2a2d33,.4,.6),rd=M(0xc0261f,.3,.5);
  // ceiling: diffusers, sprinklers, smoke detectors, speakers, cable tray
  [[-16,-10],[18,-10],[-16,14],[18,14]].forEach(([x,z])=>{box(g,3.8,.15,3.8,wh,x,CY-.08,z);for(let i=0;i<5;i++)box(g,3.2,.04,.1,dkm,x,CY-.17,z-1.3+i*.65)});
  [[-8,-6],[12,-6],[-8,10],[12,10],[28,2],[-28,2]].forEach(([x,z])=>{cyl(g,.12,.5,steel,x,CY-.25,z);const b=new T.Mesh(new T.SphereGeometry(.22,8,6),rd);b.position.set(x,CY-.55,z);g.add(b)});
@@ -611,21 +611,21 @@ function labExtra(g,K){const {X0,X1,Z0,Z1,FY,CY,pl,emi,rn}=K,RD=Z1-Z0,cz=(Z0+Z1)
  // windows: sills, radiators, plants, blind cords
  const rf=new T.InstancedMesh(new T.BoxGeometry(.08,2.6,.15),M(0xc9c9c9,.3,.6),48);let n=0;
  [-12,-3,6,15].forEach((z,i)=>{box(g,1.2,.3,6.4,wh,X0+.6,-3.6,z);box(g,.7,3,5.4,wh,X0+.5,-7,z);cyl(g,.1,1.6,steel,X0+.5,-5,z-2.4);for(let k=0;k<12;k++){m4.setPosition(X0+.9,-7,z-2.4+k*.44);rf.setMatrixAt(n++,m4)}
-  cyl(g,.03,5,M(0xeeeeee,.1,.7),X0+.32,3.5,z+2.7);if(i%2===0){const p=Plant(.55);p.position.set(X0+.8,-3.4,z+1.5);g.add(p)}});g.add(rf);
- [[X1-2,6],[-31,-17.5]].forEach(([x,z])=>{const p=Plant(1.1);p.position.set(x,FY,z);g.add(p)});
+  cyl(g,.03,5,M(0xeeeeee,.1,.7),X0+.32,3.5,z+2.7);if(i%2===0&&!clean){const p=Plant(.55);p.position.set(X0+.8,-3.4,z+1.5);g.add(p)}});g.add(rf);
+ if(!clean)[[X1-2,6],[-31,-17.5]].forEach(([x,z])=>{const p=Plant(1.1);p.position.set(x,FY,z);g.add(p)});
  // floor: door mat, cable covers, floor boxes
  box(g,4,.06,5.5,M(0x2a2d33,.1,1),X1-2.4,FY+.03,-4);box(g,3.5,.065,4.9,M(0x3a3f47,.1,1),X1-2.4,FY+.03,-4);
  [-8,10].forEach(z=>{box(g,3.2,.12,1.2,M(0x1a1b1f,.2,.8),-32.3,FY+.06,z);for(let i=0;i<4;i++)box(g,.18,.125,1.22,M(0xe0b200,.1,.7),-33.6+i*.9,FY+.06,z);box(g,1.4,.05,1.4,steel,-30.9,FY+.03,z)});box(g,1.4,.05,1.4,steel,33.7,FY+.03,-4);
  // furniture: network rack, lockers, printer table, water cooler, bins, backpacks
  const rk=Rack();rk.position.set(35,FY,-17.4);g.add(rk);
  for(let i=0;i<12;i++){const x=-21+i*2.5,lk=M(i%2?0x35557a:0x3d6390,.4,.5);box(g,2.4,19,1.8,lk,x,FY+9.5,Z1-.9);box(g,2.3,18.6,.08,lk,x,FY+9.5,Z1-1.84);for(let v=0;v<3;v++)box(g,1.6,.12,.05,blk,x,FY+16.8+v*.35,Z1-1.9);box(g,.15,1.4,.12,steel,x+.7,FY+9,Z1-1.92);box(g,.5,.35,.05,M(0xe8e8e8),x,FY+14,Z1-1.9)}
- const tw=M(0xb58a58,.1,.7);box(g,5,.2,3.5,tw,-31,FY+7.4,21.5);[[-2.3,-1.5],[2.3,-1.5],[-2.3,1.5],[2.3,1.5]].forEach(([a,b])=>box(g,.25,7.3,.25,steel,-31+a,FY+3.65,21.5+b));
- box(g,3.2,1.6,2.6,M(0xdcdcdc,.2,.6),-31,FY+8.3,21.5);box(g,3.2,.2,2.6,M(0xbfbfbf,.2,.6),-31,FY+9.2,21.5);box(g,2.4,.15,.1,blk,-31,FY+8.6,20.15);box(g,2.2,.5,1.6,M(0xffffff,0,.9),-31,FY+9.55,21.5);box(g,.9,.1,.6,blk,-32.2,FY+9.35,20.5);
- box(g,1.6,6,1.6,M(0xe8e8e8,.2,.6),X1-1.6,FY+3,-13.8);const bt=cyl(g,.7,2.4,new T.MeshStandardMaterial({color:0x8fd3ff,metalness:0,roughness:.1,transparent:true,opacity:.55}),X1-1.6,FY+7.2,-13.8);box(g,.2,.3,.2,rd,X1-2.4,FY+4.6,-13.8);box(g,.2,.3,.2,M(0x3a6fd6),X1-2.4,FY+4.2,-13.8);
- [[1.4,.4]].forEach(([x,z],i)=>{const b=cyl(g,.6,1.4,M(0x2a2d33,.2,.8),x+9.2,FY+.7,z+1);const r=new T.Mesh(new T.TorusGeometry(.6,.05,6,16),steel);r.rotation.x=PI/2;r.position.set(x+9.2,FY+1.4,z+1);g.add(r);
+ if(!clean){const tw=M(0xb58a58,.1,.7);box(g,5,.2,3.5,tw,-31,FY+7.4,21.5);[[-2.3,-1.5],[2.3,-1.5],[-2.3,1.5],[2.3,1.5]].forEach(([a,b])=>box(g,.25,7.3,.25,steel,-31+a,FY+3.65,21.5+b));
+ box(g,3.2,1.6,2.6,M(0xdcdcdc,.2,.6),-31,FY+8.3,21.5);box(g,3.2,.2,2.6,M(0xbfbfbf,.2,.6),-31,FY+9.2,21.5);box(g,2.4,.15,.1,blk,-31,FY+8.6,20.15);box(g,2.2,.5,1.6,M(0xffffff,0,.9),-31,FY+9.55,21.5);box(g,.9,.1,.6,blk,-32.2,FY+9.35,20.5);}
+ if(!clean){box(g,1.6,6,1.6,M(0xe8e8e8,.2,.6),X1-1.6,FY+3,-13.8);const bt=cyl(g,.7,2.4,new T.MeshStandardMaterial({color:0x8fd3ff,metalness:0,roughness:.1,transparent:true,opacity:.55}),X1-1.6,FY+7.2,-13.8);box(g,.2,.3,.2,rd,X1-2.4,FY+4.6,-13.8);box(g,.2,.3,.2,M(0x3a6fd6),X1-2.4,FY+4.2,-13.8);}
+ if(!clean)[[1.4,.4]].forEach(([x,z],i)=>{const b=cyl(g,.6,1.4,M(0x2a2d33,.2,.8),x+9.2,FY+.7,z+1);const r=new T.Mesh(new T.TorusGeometry(.6,.05,6,16),steel);r.rotation.x=PI/2;r.position.set(x+9.2,FY+1.4,z+1);g.add(r);
   const bp=new T.Group();box(bp,1.4,1.8,.7,M([0xb33a3a,0x2a6fd6,0x2a8a3a,0xd8a31a,0x7a4fb0,0x444444][i],.1,.8),0,.9,0);box(bp,1.1,.8,.2,M(0x222222,.1,.8),0,.6,.45);bp.position.set(x+2.6,FY,z+7.4);bp.rotation.y=(i-2.5)*.25;g.add(bp)});
  // desk items: mugs, notebooks, lamps, headphones (all desks + the main desk)
- [[1.4,.4]].forEach(([x,z],i)=>{const y=-2.33,main=true,mx=main?7.4:x+6.6-x*0+x*0;
+ if(!clean)[[1.4,.4]].forEach(([x,z],i)=>{const y=-2.33,main=true,mx=main?7.4:x+6.6-x*0+x*0;
   const mugx=x+(main?7.2:6.4),mugz=z+1.4;cyl(g,.3,.55,M([0xf2f2f2,0xd8a31a,0x2a6fd6][i%3],.1,.5),mugx,y+.28,mugz);const h=new T.Mesh(new T.TorusGeometry(.16,.04,6,12),M(0xf2f2f2,.1,.5));h.position.set(mugx+.32,y+.28,mugz);g.add(h);
   const nb=new T.Group();box(nb,1.6,.08,2.1,M(0x2a4a7a,.1,.8),0,.04,0);box(nb,1.5,.04,2,M(0xf4f4f4,0,.9),0,.1,0);cyl(nb,.04,1.2,M(0xd33,.2,.5),.2,.14,0).rotation.z=PI/2;nb.position.set(x+(main?-6.9:-6.2),y,z+(main?.6:2.6));nb.rotation.y=.3;nb.scale.setScalar(main?1:.85);g.add(nb);
   const lp=new T.Group();cyl(lp,.5,.1,blk,0,.05,0);cyl(lp,.05,1.8,steel,0,1,0);const arm=cyl(lp,.05,1.6,steel,.6,1.9,0);arm.rotation.z=1.0;const sh=new T.Mesh(new T.ConeGeometry(.55,.6,16,1,true),new T.MeshStandardMaterial({color:0xdddddd,metalness:.4,roughness:.4,side:T.DoubleSide}));sh.position.set(1.15,1.95,0);sh.rotation.z=PI;lp.add(sh);cyl(lp,.12,.15,M(0x222222,0,.5,{emissive:0xfff2c0,emissiveIntensity:1.6}),1.15,1.75,0);lp.position.set(x+(main?-7.3:7.2),y,z-2.7);lp.rotation.y=main?.3:PI+.3;g.add(lp)});
@@ -642,7 +642,9 @@ function SideDesk(i){const g=new T.Group(),FR=-8.9,hd=M(0x15161a,.3,.4);
  const nb=new T.Group();box(nb,1.6,.08,2.1,M(0x2a4a7a,.1,.8),0,.04,0);box(nb,1.5,.04,2,M(0xf4f4f4,0,.9),0,.1,0);cyl(nb,.04,1.2,M(0xd33,.2,.5),.2,.14,0).rotation.z=PI/2;nb.position.set(-6.2,0,2.6);nb.rotation.y=.3;nb.scale.setScalar(.85);g.add(nb);
  const lp=new T.Group();cyl(lp,.5,.1,blk,0,.05,0);cyl(lp,.05,1.8,steel,0,1,0);const arm=cyl(lp,.05,1.6,steel,.6,1.9,0);arm.rotation.z=1;const sh=new T.Mesh(new T.ConeGeometry(.55,.6,16,1,true),new T.MeshStandardMaterial({color:0xdddddd,metalness:.4,roughness:.4,side:T.DoubleSide}));sh.position.set(1.15,1.95,0);sh.rotation.z=PI;lp.add(sh);cyl(lp,.12,.15,M(0x222222,0,.5,{emissive:0xfff2c0,emissiveIntensity:1.6}),1.15,1.75,0);lp.position.set(7.2,0,-2.7);lp.rotation.y=PI+.3;g.add(lp);
  return g}
-function Lab(){const g=new T.Group(),X0=-34,X1=38,Z0=-20,Z1=24,FY=-11.23,CY=16,RW=X1-X0,RD=Z1-Z0,RH=CY-FY,cx=(X0+X1)/2,cz=(Z0+Z1)/2,cy=(FY+CY)/2;
+// Lab(true): the same room without the props (desk clutter, bins, backpacks, plants, the other desks and
+// chairs, the printer table, water cooler and boxes), so nothing distracts from the computer being built (Game 3)
+function Lab(clean){const g=new T.Group(),X0=-34,X1=38,Z0=-20,Z1=24,FY=-11.23,CY=16,RW=X1-X0,RD=Z1-Z0,RH=CY-FY,cx=(X0+X1)/2,cz=(Z0+Z1)/2,cy=(FY+CY)/2;
  let sd=9;const rn=()=>(sd=sd*16807%2147483647)/2147483647;
  const pl=(w,h,m,x,y,z,rx=0,ry=0)=>{const o=new T.Mesh(new T.PlaneGeometry(w,h),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);g.add(o);return o};
  const emi=(c,i)=>new T.MeshStandardMaterial({color:0x222222,emissive:c,emissiveIntensity:i,roughness:.6});
@@ -679,12 +681,12 @@ function Lab(){const g=new T.Group(),X0=-34,X1=38,Z0=-20,Z1=24,FY=-11.23,CY=16,R
  box(g,.3,21,9,M(0x8b6a43,.1,.7),X1-.15,FY+10.5,-4);pl(3,8,emi(0xdff1ff,.9),X1-.31,FY+14,-4,0,-PI/2);box(g,.15,.4,1.4,steel,X1-.4,FY+10.5,-1);
  pl(5,1.2,new T.MeshStandardMaterial({map:cv2(256,64,(q,w,h)=>{q.fillStyle='#1c3f94';q.fillRect(0,0,w,h);q.fillStyle='#fff';q.font='bold 36px sans-serif';q.textAlign='center';q.fillText('LAB 101',w/2,44)}),roughness:.5}),X1-.2,FY+23,-4,0,-PI/2);
  box(g,4,16,10,M(0x3a3d44,.3,.6),X1-2.2,FY+8,14);[-1,1].forEach(k=>{box(g,.1,14,4.6,M(0x4a4d55,.3,.6),X1-.15,FY+8,14+k*2.4);box(g,.15,.8,.2,steel,X1-.1,FY+8,14+k*.4)});
- [[-3,2],[-1,1.4],[1,2.4]].forEach(([dz,h],i)=>box(g,2.4,h,2.4,M([0xb33,0x2a7a3a,0x1c3f94][i],0,.8),X1-2,FY+16+h/2,14+dz*1.4));
- cyl(g,.5,2.2,M(0xc0261f,.3,.5),X1-.9,FY+5.5,-12);cyl(g,.9,2.6,blk,X1-1.4,FY+1.3,6);
+ if(!clean)[[-3,2],[-1,1.4],[1,2.4]].forEach(([dz,h],i)=>box(g,2.4,h,2.4,M([0xb33,0x2a7a3a,0x1c3f94][i],0,.8),X1-2,FY+16+h/2,14+dz*1.4));
+ cyl(g,.5,2.2,M(0xc0261f,.3,.5),X1-.9,FY+5.5,-12);if(!clean)cyl(g,.9,2.6,blk,X1-1.4,FY+1.3,6);
  // desks with computers + chairs
- [[-27,-8,1],[-27,10,1],[29.5,-4,-1],[29.5,13.5,-1]].forEach(([x,z,k],i)=>{const d=SideDesk(i);d.position.set(x,-2.33,z);d.rotation.y=k*PI/2;g.add(d)});
- const mc=Chair();mc.position.set(.9,FY,6.4);mc.rotation.y=.15;g.add(mc);
- labExtra(g,{X0,X1,Z0,Z1,FY,CY,pl,emi,rn});
+ if(!clean)[[-27,-8,1],[-27,10,1],[29.5,-4,-1],[29.5,13.5,-1]].forEach(([x,z,k],i)=>{const d=SideDesk(i);d.position.set(x,-2.33,z);d.rotation.y=k*PI/2;g.add(d)});
+ if(!clean){const mc=Chair();mc.position.set(.9,FY,6.4);mc.rotation.y=.15;g.add(mc)}
+ labExtra(g,{X0,X1,Z0,Z1,FY,CY,pl,emi,rn,clean});
  return g}
 
 export { Case, Board, CPU, Cooler, RAM, GPU, PSU, HDD, NVMe, SSD, Slim, Keyboard, Mouse, Port, M, Plug, HdmiPlug, AcPlug, WallPlug, Outlet, Desk, Strip, Lab, rrp, ring, slab, body, Ci, Rr, steel, blk, gold };

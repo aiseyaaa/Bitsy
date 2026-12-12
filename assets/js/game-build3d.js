@@ -75,7 +75,7 @@ function main() {
     buildMistakes: 0, penalized: new Set(), partWrong: {},
     si: 0, fault: null, wrong: 0, hintUsed: false, results: [],
     flash: null,
-    dragging: null, dragFrom: null, dragPulled: false, dockTab: 'drag'
+    dragging: null, dragFrom: null, dragPulled: false, dockTab: 'drag', dockH: 0
   };
 
   /* =====================================================================
@@ -95,7 +95,8 @@ function main() {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xe9eef6);
-  const camera = new THREE.PerspectiveCamera(40, 1.6, 0.01, 30);
+  const FOV = 40;                                   // the lens when the 3D view is wide enough (see applyCamera)
+  const camera = new THREE.PerspectiveCamera(FOV, 1.6, 0.01, 30);
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xb9ad98, 1.15));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -151,8 +152,9 @@ function main() {
    * =================================================================== */
   const blinkMats = [];     // the network rack's lights
   if (KIT) {
-    // the kit's computer lab, its desk and a power strip; the room and desk are merged into a few meshes
-    const room = mergeStatic(KIT.Lab());
+    // the kit's computer lab (without its props: no mug, lamp, plants or other desks), its desk and a
+    // power strip; the room and desk are merged into a few meshes
+    const room = mergeStatic(KIT.Lab(true));
     room.scale.setScalar(0.1);
     room.position.fromArray(SCENE.lab);
     const kdesk = mergeStatic(KIT.Desk());
@@ -187,9 +189,6 @@ function main() {
     const desk = new THREE.Group();
     box(1.6, 0.04, 0.8, mat(C.wood), 0, 0.73, 0, desk);
     [[-0.76, -0.36], [0.76, -0.36], [-0.76, 0.36], [0.76, 0.36]].forEach(p => box(0.04, 0.71, 0.04, mat(C.leg), p[0], 0.355, p[1], desk));
-    // a mug and a notebook, just for a friendly desk
-    cyl(0.035, 0.09, mat(C.orange), -0.68, 0.795, 0.02, null, desk);
-    box(0.16, 0.012, 0.22, mat(0xffffff), -0.5, 0.756, 0.22, desk).rotation.y = -0.3;
     scene.add(desk);
   }
 
@@ -682,10 +681,15 @@ function main() {
     sph.setFromVector3(tmp);
     sph.theta += cam.yaw;
     sph.phi = THREE.MathUtils.clamp(sph.phi + cam.pitch, 0.2, 1.75);
-    sph.radius *= cam.zoom * Math.max(1, VIEWS[st.view].fit / camera.aspect);
+    // A 3D view narrower than the view's shape (fit) must show more to the sides. The camera backs
+    // off a little (not so far that it goes through the lab's back wall) and the lens widens for the rest.
+    const k = Math.max(1, VIEWS[st.view].fit / camera.aspect), back = Math.min(k, 1.15);
+    sph.radius *= cam.zoom * back;
     tmp.setFromSpherical(sph);
     camera.position.copy(cam.target).add(tmp);
     camera.lookAt(cam.target);
+    const fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * k / back));
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   }
   function setView(name, instant) {
     if (!VIEWS[name]) return;
@@ -1274,7 +1278,7 @@ function main() {
           onclick: () => selectPart(slug)
         }, [
           el('span', { class: 'pic', html: I.forItem(cfg.parts[slug] || { icon: slug }) }),
-          el('span', { class: 'dock-txt' }, [el('b', { text: nameOf(slug) }), el('small', { text: dockStatus(slug) })])
+          el('span', { class: 'dock-txt' }, [el('b', { text: nameOf(slug) }), el('small', { class: endsPlaced(slug) === 0 ? 'dock-drag' : null, text: dockStatus(slug) })])
         ]);
         if (!done) dockDraggable(card, slug);
         row.appendChild(card);
@@ -1282,6 +1286,13 @@ function main() {
       body.appendChild(row);
     }
     dock.appendChild(body);
+    // the height the cards need, kept for the level (only grows), so the 3D view above keeps its size
+    if (st.dockTab === 'drag' && st.phase === 'build') {
+      body.style.height = 'auto';
+      st.dockH = Math.max(st.dockH || 0, Math.ceil(body.getBoundingClientRect().height));
+      body.style.height = '';
+    }
+    if (st.dockH) dock.style.setProperty('--dock-h', st.dockH + 'px');
   }
 
   /* Reuse the shared drag helper (common.js). Slots live in the 3D scene, so we
@@ -1301,7 +1312,7 @@ function main() {
     const r = canvas.getBoundingClientRect();
     if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
     const hit = document.elementFromPoint(x, y);
-    return !hit || !hit.closest('.g3-views, .g3-fs');
+    return !hit || !hit.closest('.g3-views');
   }
 
   /* The slot under the pointer, or the nearest glowing box within a few pixels (small slots are easier to hit). */
@@ -1549,42 +1560,22 @@ function main() {
   }
 
   /* =====================================================================
-   * Fullscreen workspace
-   *   The button toggles a class on #game. While it is set, the sidebar and
-   *   the parts dock float over the 3D scene (see the .g3-full styles) and we
-   *   also ask the browser for native fullscreen. The plain layout is
-   *   untouched whenever the class is off.
+   * Fitting the window
+   *   On a computer screen the page is one window high (see "Game 3: the
+   *   whole game fits the window" in style.css) and the 3D view takes the
+   *   room that is left. The parts dock keeps the height its cards need at
+   *   the start of the level, so the 3D view does not jump when a card
+   *   shrinks or the How to play tab opens. When the window changes width
+   *   the dock is measured again.
    * =================================================================== */
-  const shell = document.getElementById('game');
-  const FS_ICONS = {
-    on: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>',
-    off: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></svg>'
-  };
-  const fsBtn = el('button', { type: 'button', class: 'g3-fs', 'aria-pressed': 'false' });
-  function setFull(on) {
-    shell.classList.toggle('g3-full', on);
-    fsBtn.innerHTML = on ? FS_ICONS.off : FS_ICONS.on;
-    fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    fsBtn.setAttribute('aria-label', on ? T('Leave fullscreen') : T('Fullscreen workspace'));
-    fsBtn.title = on ? T('Leave fullscreen') : T('Fullscreen workspace');
-    requestAnimationFrame(resize);   // the stage box changed size, keep the canvas in step
-  }
-  fsBtn.addEventListener('click', () => {
-    const on = !shell.classList.contains('g3-full');
-    setFull(on);
-    try {
-      if (on && shell.requestFullscreen) { const p = shell.requestFullscreen(); if (p && p.catch) p.catch(() => {}); }
-      else if (!on && document.fullscreenElement && document.exitFullscreen) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); }
-    } catch (err) { /* native fullscreen is optional; the workspace class already does the job */ }
+  let dockW = dock ? dock.clientWidth : 0;
+  window.addEventListener('resize', () => {
+    if (!dock || st.dragging || dock.clientWidth === dockW) return;
+    dockW = dock.clientWidth;
+    st.dockH = 0;
+    renderDock();
   });
-  document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && shell.classList.contains('g3-full')) setFull(false);
-  });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !document.fullscreenElement && shell.classList.contains('g3-full')) setFull(false);
-  });
-  setFull(false);
-  stage.appendChild(fsBtn);
+
 
   /* ---------- start ---------- */
   resize();
