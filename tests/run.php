@@ -389,6 +389,12 @@ same('a ../ path is kept', import_map_url('../assets/x.js'), '../assets/x.js');
 same('a ./ path is kept', import_map_url('./x.js'), './x.js');
 same('an absolute path is kept', import_map_url('/bitsy/x.js'), '/bitsy/x.js');
 same('a CDN url is kept', import_map_url(THREE_CDN), THREE_CDN);
+$v = asset_v('assets/js/game-build3d.js');
+ok('a file address gets ?v=<time>', (bool) preg_match('#game-build3d\.js\?v=\d+$#', $v));
+same('a missing file gets no version', asset_v('assets/js/nope.js'), url('assets/js/nope.js'));
+$mm = g3_module_map();
+ok('every 3D module gets a versioned address', count($mm) === count(glob(dirname(__DIR__) . "/assets/js/build3d/*.js")) && count($mm) >= 5 && count(array_filter(array_keys($mm), function ($k) { return strpos($k, 'build3d/parts.js') !== false; })) === 1);
+ok('module map addresses are valid import-map addresses', count(array_filter(array_merge(array_keys($mm), array_values($mm)), function ($u) { return import_map_url($u) !== $u; })) === 0);
 
 group('CSV export cells');
 same('formula gets an apostrophe', csv_safe_cell('=HYPERLINK("x")'), "'=HYPERLINK(\"x\")");

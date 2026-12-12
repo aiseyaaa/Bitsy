@@ -51,6 +51,30 @@ function import_map_url($u)
     return preg_match('#^([a-z][a-z0-9+.-]*:|/|\./|\.\./)#i', $u) ? $u : './' . $u;
 }
 
+/**
+ * The address of a file in this app with "?v=<last change time>" added, so a
+ * browser fetches it again after an update instead of reusing an old copy.
+ */
+function asset_v($path)
+{
+    $file = dirname(__DIR__) . '/' . ltrim((string) $path, '/');
+    return url($path) . (is_file($file) ? '?v=' . filemtime($file) : '');
+}
+
+/**
+ * Import-map entries that give every 3D game module a version, so its
+ * imports (./build3d/*.js) are never mixed with stale copies from the cache.
+ */
+function g3_module_map()
+{
+    $map = [];
+    foreach (glob(dirname(__DIR__) . '/assets/js/build3d/*.js') ?: [] as $file) {
+        $rel = 'assets/js/build3d/' . basename($file);
+        $map[import_map_url(url($rel))] = import_map_url(asset_v($rel));
+    }
+    return $map;
+}
+
 /** JSON for embedding inside a <script> tag. */
 function js_json($data)
 {

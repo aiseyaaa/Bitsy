@@ -126,18 +126,27 @@ require __DIR__ . '/includes/header.php';
         document.getElementById('g3-fallback').hidden = false;
         window.BITSY.noWebGL = true;
       }
+      // Remember why a 3D script failed (a missing file, or an old copy from the browser cache), to show it below.
+      var why = '';
+      window.addEventListener('error', function (e) {
+        if (window.__bitsy3dStarted || why) return;
+        var t = e.target;
+        if (t && t.tagName === 'SCRIPT' && t.src) why = t.src.split('?')[0];
+        else if (e.message) why = e.message + (e.filename ? ' (' + e.filename.split('?')[0].split('/').slice(-2).join('/') + ')' : '');
+      }, true);
       setTimeout(function () {
         if (!window.BITSY.noWebGL && !window.__bitsy3dStarted) {
           document.getElementById('game').hidden = true;
           document.getElementById('g3-fallback').hidden = false;
           document.getElementById('g3-fallback-msg').textContent =
-            <?= js_json(t('The 3D library (Three.js) did not load. Check the internet connection, or copy three.module.min.js into assets/vendor/ (see README).')) ?>;
+            <?= js_json(t('The 3D library (Three.js) did not load. Check the internet connection, or copy three.module.min.js into assets/vendor/ (see README).')) ?> +
+            (why ? ' ' + <?= js_json(t('Details: :why', ['why' => '%WHY%'])) ?>.replace('%WHY%', why) : '');
         }
       }, 12000);
     })();
   </script>
-  <script type="importmap" nonce="<?= csp_nonce() ?>"><?= js_json(['imports' => ['three' => import_map_url($threeUrl), 'gltf-loader' => import_map_url(url('assets/vendor/GLTFLoader.js'))]]) ?></script>
-  <script type="module" src="assets/js/game-build3d.js"></script>
+  <script type="importmap" nonce="<?= csp_nonce() ?>"><?= js_json(['imports' => ['three' => import_map_url($threeUrl), 'gltf-loader' => import_map_url(url('assets/vendor/GLTFLoader.js'))] + g3_module_map()]) ?></script>
+  <script type="module" src="<?= h(asset_v('assets/js/game-build3d.js')) ?>"></script>
 <?php else: ?>
   <div id="game" class="g<?= $game ?>" style="--game: <?= h($info['color']) ?>"></div>
   <script nonce="<?= csp_nonce() ?>">window.BITSY = <?= js_json($cfg) ?>;</script>

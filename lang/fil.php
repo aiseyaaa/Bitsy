@@ -386,6 +386,7 @@ return [
     'Drag and drop parts' => 'I-drag at i-drop ang mga piyesa',
     'The 3D library (Three.js) did not load. Check the internet connection, or copy three.module.min.js into assets/vendor/ (see README).' =>
         'Hindi nag-load ang 3D library (Three.js). Suriin ang koneksyon sa internet, o kopyahin ang three.module.min.js sa assets/vendor/ (tingnan ang README).',
+    'Details: :why' => 'Detalye: :why',
     'Take the quick knowledge check first. It sets your starting level.' =>
         'Sagutan muna ang mabilisang knowledge check. Ito ang nagtatakda ng iyong simulang antas.',
     'Finish :game first. Pass all three of its levels to unlock :name.' =>
