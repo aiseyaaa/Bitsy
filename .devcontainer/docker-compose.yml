@@ -18,6 +18,8 @@ services:
       BITSY_DB_NAME: bitsy
       BITSY_DB_USER: bitsy
       BITSY_DB_PASS: bitsy
+      # the PHP debugger is off unless you need it (it prints a warning on every page otherwise)
+      XDEBUG_MODE: "off"
 
   db:
     image: mariadb:10.11
