@@ -97,6 +97,7 @@ function main() {
   scene.background = new THREE.Color(0xe9eef6);
   const FOV = 40;                                   // the lens when the 3D view is wide enough (see applyCamera)
   const camera = new THREE.PerspectiveCamera(FOV, 1.6, 0.01, 30);
+  let freeAspect = 1.6;                              // the shape of the part of the 3D view that nothing covers (see resize)
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xb9ad98, 1.15));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -683,7 +684,7 @@ function main() {
     sph.phi = THREE.MathUtils.clamp(sph.phi + cam.pitch, 0.2, 1.75);
     // A 3D view narrower than the view's shape (fit) must show more to the sides. The camera backs
     // off a little (not so far that it goes through the lab's back wall) and the lens widens for the rest.
-    const k = Math.max(1, VIEWS[st.view].fit / camera.aspect), back = Math.min(k, 1.15);
+    const k = Math.max(1, VIEWS[st.view].fit / freeAspect), back = Math.min(k, 1.15);
     sph.radius *= cam.zoom * back;
     tmp.setFromSpherical(sph);
     camera.position.copy(cam.target).add(tmp);
@@ -1305,7 +1306,7 @@ function main() {
     const r = canvas.getBoundingClientRect();
     if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
     const hit = document.elementFromPoint(x, y);
-    return !hit || !hit.closest('.g3-views, .g3-howbtn, .g3-howto');
+    return hit === canvas;          // not under a button, the parts list or the title floating over the scene
   }
 
   /* The slot under the pointer, or the nearest glowing box within a few pixels (small slots are easier to hit). */
@@ -1481,13 +1482,28 @@ function main() {
   /* =====================================================================
    * Resize and animation loop
    * =================================================================== */
+  // On a computer screen the parts list floats over the right side of the 3D view (see style.css).
+  // The camera then aims at the middle of the space left of it, so the computer is never hidden behind it.
   function resize() {
     const r = stage.getBoundingClientRect();
     const w = Math.max(320, Math.floor(r.width)), h = Math.max(260, Math.floor(r.height));
     renderer.setSize(w, h, false);
     canvas.style.width = '100%';
     canvas.style.height = '100%';
-    camera.aspect = w / h;
+    let cover = 0;
+    const side = document.querySelector('.g3-side');
+    if (side) {
+      const sr = side.getBoundingClientRect();
+      if (sr.width && sr.left > r.left && sr.left < r.right && sr.top < r.bottom && sr.bottom > r.top) cover = Math.min(Math.round(r.right - sr.left), Math.round(w * 0.45));
+    }
+    if (cover > 0) {
+      camera.aspect = (w + cover) / h;
+      camera.setViewOffset(w + cover, h, cover, 0, w, h);   // a wider picture, cut so its middle sits left of the list
+    } else {
+      camera.aspect = w / h;
+      camera.clearViewOffset();
+    }
+    freeAspect = (w - cover) / h;
     camera.updateProjectionMatrix();
   }
   if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
@@ -1558,8 +1574,8 @@ function main() {
 
   /* =====================================================================
    * How to play
-   *   A button in the top right corner of the 3D view opens the steps over
-   *   the scene. The button, the close button or Esc hides them again.
+   *   A button next to the camera buttons opens the steps over the scene.
+   *   The button, the close button or Esc hides them again.
    * =================================================================== */
   const howBtn = el('button', { type: 'button', class: 'g3-howbtn', 'aria-label': T('How to play'), title: T('How to play'), 'aria-expanded': 'false', 'aria-controls': 'g3-howto' }, [
     el('span', { class: 'q', 'aria-hidden': 'true', text: '?' }), el('span', { class: 'lbl', text: T('How to play') })
@@ -1580,7 +1596,11 @@ function main() {
   }
   howBtn.addEventListener('click', () => showHow(howBox.hidden));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !howBox.hidden) { showHow(false); howBtn.focus(); } });
-  stage.appendChild(howBtn);
+  // the camera buttons and How to play share one row over the scene
+  const tools = el('div', { class: 'g3-tools' });
+  viewsBar.parentNode.insertBefore(tools, viewsBar);
+  tools.appendChild(viewsBar);
+  tools.appendChild(howBtn);
   stage.appendChild(howBox);
 
   /* ---------- start ---------- */

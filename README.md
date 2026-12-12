@@ -100,12 +100,13 @@ current schema for new installs; the migrations bring an **existing** database u
 * Three views — **Desk**, **Back** and **Inside** — of a realistic system unit on a desk in a computer lab
   (the lab room, desk, power strip, monitor, keyboard, mouse and every part come from the PC Parts 3D Kit).
   The room is kept plain (no mug, lamp, plants, bins or other desks) so the computer stands out.
-* On a laptop or desktop screen the 3D view is almost fullscreen, and the page fits the window with no
-  fullscreen button and no scrolling. Under a one-line title bar the 3D view takes most of the window. The
-  instructions, the parts list and **Power On** share one column on the right, lined up with the top bar.
-  Parts are dragged straight from that list onto the 3D view. **How to play** is a button in the corner of the
-  3D view; it opens the steps over the scene. The camera widens its view when the 3D view is narrow, so the
-  whole desk always shows. On phones the page scrolls as usual, with a row of part cards to drag under the 3D view.
+* On a laptop or desktop screen the 3D view fills the window from the top bar down, edge to edge, with no
+  fullscreen button and nothing to scroll. Everything else floats over the scene on see-through panels: the
+  title bar, the camera buttons and **How to play** at the top left; the instructions, the parts list and
+  **Power On** on the right; the controls hint at the bottom left. Parts are dragged straight from the floating
+  list onto the scene. The camera keeps the computer in the middle of the space left of the list, and widens its
+  view when that space is narrow, so the whole desk shows. On phones the page scrolls as usual, with a row of
+  part cards to drag under the 3D view.
 * **Easy:** plug the peripheral devices into the right ports. **Medium:** install CPU, cooler, RAM, SSD and
   graphics card. **Hard:** build the full system unit, then connect the power and data cables.
 * Place a part by **dragging** it from the list onto a glowing slot, or by **clicking** the part and the slot.

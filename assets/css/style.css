@@ -338,7 +338,9 @@ body.is-dragging-part, body.is-dragging-part * { user-select: none; -webkit-user
 .dock-card.is-dragging { opacity: .35; }
 .dock-help { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; font-size: 16px; }
 /* How to play: a button in the top right corner of the 3D view and the steps it opens over the scene */
-.g3-howbtn { position: absolute; top: 12px; right: 12px; z-index: 4; display: flex; align-items: center; gap: 8px; font: inherit; font-weight: 800; font-size: 15px; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 4px 14px 4px 4px; box-shadow: var(--pop-sm); cursor: pointer; }
+.g3-tools { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 4; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none; }
+.g3-tools > * { pointer-events: auto; }
+.g3-howbtn { flex: none; display: flex; align-items: center; gap: 8px; font: inherit; font-weight: 800; font-size: 15px; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 4px 14px 4px 4px; box-shadow: var(--pop-sm); cursor: pointer; }
 .g3-howbtn .q { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--ink); color: #fff; font-weight: 900; }
 .g3-howbtn:hover, .g3-howbtn.is-active { background: var(--tint); }
 .g3-howbtn:focus-visible, .g3-howto-x:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -352,7 +354,7 @@ body.is-dragging-part, body.is-dragging-part * { user-select: none; -webkit-user
 @media (max-width: 600px) { .g3-howbtn { padding: 4px; } .g3-howbtn .lbl { display: none; } }
 .g3-loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; font-weight: 700; background: #e9eef6; }
 .g3-loading .mascot { animation: bob 1.6s ease-in-out infinite; }
-.g3-views { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 4px; box-shadow: var(--pop-sm); }
+.g3-views { display: flex; gap: 6px; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 4px; box-shadow: var(--pop-sm); }
 .view-btn { font: inherit; font-weight: 800; font-size: 15px; border: 0; background: transparent; padding: 8px 14px; border-radius: 10px; cursor: pointer; color: var(--ink); }
 .view-btn:hover { background: var(--tint); }
 .view-btn.is-active { background: var(--ink); color: #fff; }
@@ -657,38 +659,61 @@ a.lvl:hover { border-color: var(--game); transform: translateY(-2px); box-shadow
 @media (max-width: 760px) { .flow { grid-template-columns: 1fr; } .hero-art .mascot { width: 160px; height: 160px; } .dash-hero { padding: 24px; } .lvl { grid-template-columns: 70px 1fr; } .lvl-end { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; } .cta-band { padding: 28px; } }
 @media print { .dash-hero, .topbar { background: #fff; color: var(--ink); } }
 
-/* ---------- Game 3: a big 3D view that fits the window ----------
-   On a computer screen the page is exactly one window high, with nothing to scroll and
-   no fullscreen button. The page is wider than the others (the top bar widens with it,
-   so their edges line up). Under a one-line title bar the 3D view takes almost all of
-   the window; the instructions and the parts list share one column on the right. Parts
-   are dragged straight from that list, so the dock under the 3D view is hidden here, and
-   How to play is a button on the 3D view. Small or short screens keep the page that scrolls. */
+/* ---------- Game 3: the 3D view fills the window under the top bar ----------
+   On a computer screen the 3D view runs edge to edge from the top bar to the bottom of the
+   window, with nothing to scroll and no fullscreen button. Everything else floats over the
+   scene on see-through panels: the title bar, then the camera buttons and How to play, top
+   left; the instructions, the parts list and Power On on the right (parts are dragged from
+   that list straight onto the scene); the controls hint bottom left. The camera keeps the
+   computer in the middle of the space left of the parts list (resize() in game-build3d.js).
+   The floating panels keep 20px from the edges, like the top bar's logo and menu.
+   Phones and very short windows keep the normal page that scrolls. */
 @media (min-width: 981px) and (min-height: 500px) {
-  body.page-play.game-3 { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  body.page-play.game-3 { --g3-gap: 20px; --g3-side-w: clamp(300px, 25vw, 370px); --g3-glass: rgba(255, 255, 255, .8);
+    --g3-float: 0 10px 30px rgba(18, 23, 46, .2); height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
   body.page-play.game-3 .topbar { flex: none; }
   body.page-play.game-3 .foot { display: none; }
-  .page-play.game-3 .topbar-in, .page-play.game-3 main.wrap { max-width: 1680px; }
-  .page-play.game-3 main.wrap { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding-top: 12px; padding-bottom: 16px; }
-  .page-play.game-3 .play-head { flex: none; margin-bottom: 12px; padding: 7px 20px 7px 8px; border-radius: 16px; gap: 12px; }
+  .page-play.game-3 .topbar-in { max-width: none; }
+  .page-play.game-3 main.wrap { flex: 1; min-height: 0; position: relative; width: 100%; max-width: none; margin: 0; padding: 0; }
+  /* title bar: dark glass, top left */
+  .page-play.game-3 .play-head { position: absolute; z-index: 6; top: var(--g3-gap); left: var(--g3-gap); height: 50px; box-sizing: border-box;
+    max-width: calc(100% - var(--g3-side-w) - 4 * var(--g3-gap)); margin: 0; padding: 6px 18px 6px 6px; border-radius: 16px; gap: 12px;
+    background: rgba(18, 23, 46, .74); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: var(--g3-float); }
   .page-play.game-3 .play-head .back { width: 38px; height: 38px; border-radius: 11px; }
   .page-play.game-3 .play-head > div { display: flex; align-items: center; gap: 14px; min-width: 0; }
   .page-play.game-3 .play-head .eyebrow { margin: 0; flex: none; white-space: nowrap; }
-  .page-play.game-3 .play-head h1 { font-size: clamp(18px, 1.6vw, 22px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  #game.g3 { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) clamp(290px, 24vw, 360px); grid-template-rows: minmax(0, 1fr); gap: 16px; }
-  .g3-main { min-height: 0; }
-  .g3-stage { flex: 1 1 auto; height: auto; min-height: 0; }
+  .page-play.game-3 .play-head h1 { font-size: clamp(17px, 1.5vw, 21px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  /* the 3D view, edge to edge */
+  #game.g3 { position: absolute; inset: 0; display: block; }
+  .g3-main { position: absolute; inset: 0; }
+  .g3-stage { height: 100%; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .g3-stage.is-drop-target { box-shadow: inset 0 0 0 4px var(--accent); }
   .g3-dock { display: none; }
-  .g3-side { min-height: 0; }
-  .g3-panel { padding: 16px 18px; }
+  /* camera buttons and How to play: under the title bar */
+  .g3-tools { top: calc(var(--g3-gap) + 60px); left: var(--g3-gap); right: auto; justify-content: flex-start; }
+  .g3-views, .g3-howbtn { background: var(--g3-glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, .7); box-shadow: var(--g3-float); }
+  .g3-howbtn:hover, .g3-howbtn.is-active { background: #fff; }
+  .g3-howto { top: calc(var(--g3-gap) + 118px); left: var(--g3-gap); right: auto; width: min(460px, calc(100% - var(--g3-side-w) - 4 * var(--g3-gap)));
+    max-height: calc(100% - var(--g3-gap) * 2 - 118px); background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, .7); box-shadow: var(--g3-float); }
+  .g3-help { left: var(--g3-gap); bottom: var(--g3-gap); padding: 6px 12px; border-radius: 10px; background: var(--g3-glass); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: var(--g3-float); }
+  /* instructions, parts list and Power On: light glass on the right, as tall as they need */
+  .g3-side { position: absolute; z-index: 6; top: var(--g3-gap); right: var(--g3-gap); width: var(--g3-side-w); max-height: calc(100% - 2 * var(--g3-gap)); min-height: 0; display: flex; flex-direction: column; }
+  .g3-panel { position: relative; inset: auto; flex: 0 1 auto; min-height: 0; overflow: auto; padding: 16px 18px; border-radius: 20px;
+    background: var(--g3-glass); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid rgba(255, 255, 255, .7); box-shadow: var(--g3-float); }
   .g3-panel h2 { font-size: 21px; margin-bottom: 6px; }
   .g3-instr { font-size: 15px; margin-bottom: 12px; }
   .g3-tray { gap: 6px; }
-  .tray-btn { padding: 5px 10px; gap: 10px; }
+  .tray-btn { padding: 5px 10px; gap: 10px; background: rgba(255, 255, 255, .78); }
+  .tray-btn:hover { background: #fff; }
+  .tray-btn.is-selected { background: var(--yellow); }
+  .tray-btn.is-placed { background: rgba(229, 247, 239, .9); }
   .tray-btn.can-drag { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .tray-btn.is-dragging { opacity: .4; }
   .tray-pic { width: 36px; height: 36px; }
   .tray-txt b { font-size: 15px; }
   .tray-txt small { font-size: 13px; }
-  .g3-power-wrap { bottom: -16px; margin: 0 -18px -16px; padding: 10px 18px 14px; }
+  .g3-power-wrap { bottom: -16px; margin: 0 -18px -16px; padding: 10px 18px 14px; background: rgba(250, 251, 255, .97); border-top-color: rgba(29, 35, 64, .1); border-radius: 0 0 20px 20px; }
+  /* if the 3D view cannot start, the message sits under the title bar */
+  .page-play.game-3 #g3-fallback { position: absolute; top: calc(var(--g3-gap) + 70px); left: var(--g3-gap); right: var(--g3-gap); max-width: 680px; margin: 0 auto; }
 }
