@@ -213,7 +213,9 @@ current schema for new installs; the migrations bring an **existing** database u
   dark forms and coloured statistics tiles, with an **Admin** chip next to the logo. Its menu is a side panel on
   the left: the menu button (three lines) at the top left opens it, and the X, Esc or a click outside closes it.
   The pages are grouped (Content, Learners and data, System), the open page is marked, and **Log out** is at the
-  bottom. It is a browser popover, so it opens and closes without a script. Every part, device and cable is shown as its 3D model too:
+  bottom. It is a browser popover, so it opens and closes without a script. The **People** page lists each
+  learner on a row with their initials, username, join date and number of plays, with a search box; **Reset
+  password** opens a small window for the new password, and **Delete** asks first. Every part, device and cable is shown as its 3D model too:
   in the **Parts & devices** list, the **Statistics** most-missed list and the **Scenarios** list (each turns
   while the mouse is over its row), and as a big model to drag and turn in the part form (it changes with the
   **Built-in picture**) and the scenario form (it shows the **Faulty part**). The helpers are `item3d_pic()` and
@@ -280,6 +282,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs the same suite and lints every 
 ## 8. Credits
 
 * Three.js — MIT license (bundled in `assets/vendor/`).
+* Inter typeface by Rasmus Andersson — SIL Open Font License 1.1 (bundled in `assets/fonts/`, with the license
+  in `assets/fonts/Inter-OFL.txt`), so the letters look the same on Windows, Mac, Linux and phones.
 * Bitsy icon and mascot (`assets/img/bitsy-icon.png`, the tab icons, and the robot cut out of it in
   `assets/img/bitsy-robot.png`) — supplied by the project team. The old drawn mascot `assets/img/favicon.svg` is kept
   but no longer used.

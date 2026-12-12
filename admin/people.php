@@ -68,9 +68,22 @@ $learners = q_all(
             (SELECT COUNT(*) FROM knowledge_checks k WHERE k.user_id = u.id) AS checks
      FROM users u WHERE u.role = 'learner' ORDER BY u.full_name, u.username");
 
+// a round picture with the person's initials, in a colour of their own
+$avatar = function ($name, $username) {
+    $words = preg_split('/\s+/u', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [(string) $username];
+    $ini = mb_substr($words[0], 0, 1) . (count($words) > 1 ? mb_substr($words[count($words) - 1], 0, 1) : '');
+    return '<span class="avatar" style="--h: ' . (crc32((string) $username) % 360) . '" aria-hidden="true">' . h(mb_strtoupper($ini)) . '</span>';
+};
+$day = function ($dt) {
+    $t = strtotime((string) $dt);
+    return '<time datetime="' . h(substr((string) $dt, 0, 10)) . '">' . h($t ? date('M j, Y', $t) : substr((string) $dt, 0, 10)) . '</time>';
+};
+$nLearners = count($learners);
+$nAdmins = count($admins);
+
 $pageTitle = 'People';
 $activeNav = 'people';
-$bodyClass = 'page-admin';
+$bodyClass = 'page-admin page-people';
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="admin-head">
@@ -79,76 +92,126 @@ require __DIR__ . '/../includes/header.php';
     <h1>People</h1>
     <p class="muted">Content managers can run the app; learners play the games. Names are shown here for account management only.</p>
   </div>
+  <div class="people-stats">
+    <div class="pstat pstat-learners"><span class="pstat-ico"><?= ui_icon('user', 20) ?></span><span><b><?= $nLearners ?></b><?= $nLearners === 1 ? 'learner' : 'learners' ?></span></div>
+    <div class="pstat pstat-admins"><span class="pstat-ico"><?= ui_icon('shield', 20) ?></span><span><b><?= $nAdmins ?></b><?= $nAdmins === 1 ? 'content manager' : 'content managers' ?></span></div>
+  </div>
 </section>
 
-<div class="admin-grid">
-  <section class="card">
-    <h2>Content managers</h2>
-    <p class="muted small">People who can sign in to this admin panel.</p>
-    <table class="table">
-      <thead><tr><th>Name</th><th>Username</th><th>Added</th><th></th></tr></thead>
-      <tbody>
-      <?php foreach ($admins as $a): ?>
-        <tr>
-          <td><b><?= h($a['full_name']) ?></b><?= (int) $a['id'] === (int) $me['id'] ? ' <span class="tag">you</span>' : '' ?></td>
-          <td><?= h($a['username']) ?></td>
-          <td class="muted small"><?= h(substr($a['created_at'], 0, 10)) ?></td>
-          <td class="actions">
-            <?php if (password_verify('admin123', $a['password_hash'])): ?><span class="tag tag-archived">default password</span><?php endif; ?>
-          </td>
-        </tr>
-      <?php endforeach; ?>
-      </tbody>
-    </table>
-
-    <h3>Add a content manager</h3>
-    <form method="post" class="form-narrow">
-      <?= csrf_field() ?>
-      <input type="hidden" name="action" value="add_admin">
-      <label class="field"><span>Name</span><input name="full_name" maxlength="100" required></label>
-      <label class="field"><span>Username</span><input name="username" maxlength="30" autocapitalize="none" required></label>
-      <label class="field"><span>Password</span><input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
-      <button class="btn" type="submit">Add content manager</button>
-    </form>
-  </section>
-
-  <section class="card table-wrap">
-    <h2>Learners</h2>
-    <p class="muted small">Reset a password when a learner forgets theirs, or delete an account (and all its answers) if a participant withdraws.</p>
+<div class="people-grid">
+  <section class="card people-card">
+    <div class="people-card-head">
+      <div>
+        <h2>Learners</h2>
+        <p class="muted small">Reset a password when a learner forgets theirs, or delete an account (and all its answers) if a participant withdraws.</p>
+      </div>
+      <?php if ($learners): ?>
+        <label class="people-search"><?= ui_icon('search', 18) ?><input type="search" id="learner-find" placeholder="Find a learner" aria-label="Find a learner by name or username" autocomplete="off"></label>
+      <?php endif; ?>
+    </div>
     <?php if (!$learners): ?>
-      <p class="muted">No learners have signed up yet.</p>
+      <div class="people-empty"><span class="pstat-ico"><?= ui_icon('user', 24) ?></span><p>No learners have signed up yet.</p></div>
     <?php else: ?>
-      <table class="table">
-        <thead><tr><th>Name</th><th>Username</th><th>Joined</th><th class="num">Plays</th><th>Reset password</th><th></th></tr></thead>
-        <tbody>
-        <?php foreach ($learners as $l): ?>
-          <tr>
-            <td><b><?= h($l['full_name']) ?></b></td>
-            <td><?= h($l['username']) ?></td>
-            <td class="muted small"><?= h(substr($l['created_at'], 0, 10)) ?></td>
-            <td class="num"><?= (int) $l['plays'] ?></td>
-            <td>
-              <form method="post" class="inline">
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="reset_password">
-                <input type="hidden" name="uid" value="<?= (int) $l['id'] ?>">
-                <input type="password" name="new_password" minlength="8" placeholder="New password" required style="width:11rem">
-                <button class="btn btn-sm btn-ghost">Set</button>
-              </form>
-            </td>
-            <td class="actions">
-              <form method="post" class="inline" data-confirm="Delete this learner and all of their answers? This cannot be undone.">
+      <ul class="people-list" id="learner-list">
+        <?php foreach ($learners as $l): $pop = 'pw-' . (int) $l['id']; $plays = (int) $l['plays']; ?>
+          <li class="person" data-find="<?= h(mb_strtolower($l['full_name'] . ' ' . $l['username'])) ?>">
+            <?= $avatar($l['full_name'], $l['username']) ?>
+            <div class="person-main">
+              <span class="person-top"><b><?= h($l['full_name']) ?></b><span class="pill" title="Levels played"><?= ui_icon('gamepad', 15) ?><b><?= $plays ?></b> <?= $plays === 1 ? 'play' : 'plays' ?></span></span>
+              <span class="person-sub">
+                <span>@<?= h($l['username']) ?></span>
+                <span>Joined <?= $day($l['created_at']) ?></span>
+              </span>
+            </div>
+            <div class="person-actions">
+              <button class="btn btn-sm btn-ghost" type="button" popovertarget="<?= $pop ?>"><?= ui_icon('key', 16) ?>Reset password</button>
+              <form method="post" class="inline" data-confirm="Delete <?= h($l['full_name']) ?> and all of their answers? This cannot be undone.">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="delete_learner">
                 <input type="hidden" name="uid" value="<?= (int) $l['id'] ?>">
-                <button class="btn btn-sm btn-ghost">Delete</button>
+                <button class="btn btn-sm btn-danger" type="submit" title="Delete this learner"><?= ui_icon('trash', 16) ?>Delete</button>
               </form>
-            </td>
-          </tr>
+            </div>
+            <div class="pw-pop" id="<?= $pop ?>" popover>
+              <form method="post">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="reset_password">
+                <input type="hidden" name="uid" value="<?= (int) $l['id'] ?>">
+                <h3><span class="h-ico"><?= ui_icon('key', 18) ?></span>Reset password</h3>
+                <p class="muted small">For <b><?= h($l['full_name']) ?></b> (@<?= h($l['username']) ?>). Give them the new password after you set it.</p>
+                <label class="field"><span>New password</span><input type="password" name="new_password" minlength="8" autocomplete="new-password" required></label>
+                <p class="muted small pw-rule">At least 8 characters, with a letter and a number.</p>
+                <div class="pw-pop-actions">
+                  <button class="btn" type="submit">Set password</button>
+                  <button class="btn btn-ghost" type="button" popovertarget="<?= $pop ?>" popovertargetaction="hide">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </li>
         <?php endforeach; ?>
-        </tbody>
-      </table>
+      </ul>
+      <p class="people-none muted" id="learner-none" hidden>No learner matches “<span></span>”.</p>
     <?php endif; ?>
   </section>
+
+  <div class="people-side">
+    <section class="card people-card">
+      <h2>Content managers</h2>
+      <p class="muted small">People who can sign in to this admin panel.</p>
+      <ul class="people-list people-list-sm">
+        <?php foreach ($admins as $a): ?>
+          <li class="person">
+            <?= $avatar($a['full_name'], $a['username']) ?>
+            <div class="person-main">
+              <span class="person-top"><b><?= h($a['full_name']) ?></b><?= (int) $a['id'] === (int) $me['id'] ? '<span class="tag tag-you">you</span>' : '' ?></span>
+              <span class="person-sub">
+                <span>@<?= h($a['username']) ?></span>
+                <span>Added <?= $day($a['created_at']) ?></span>
+                <?php if (password_verify('admin123', $a['password_hash'])): ?><span class="tag tag-warn">default password</span><?php endif; ?>
+              </span>
+            </div>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    </section>
+
+    <section class="card people-card">
+      <h2 class="h-with-ico"><span class="h-ico"><?= ui_icon('user-plus', 20) ?></span>Add a content manager</h2>
+      <form method="post" class="people-add">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="add_admin">
+        <label class="field"><span>Name</span><input name="full_name" maxlength="100" required placeholder="e.g. Maria Santos"></label>
+        <label class="field"><span>Username</span><input name="username" maxlength="30" autocapitalize="none" required placeholder="e.g. msantos"></label>
+        <label class="field"><span>Password</span><input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+        <p class="muted small pw-rule">At least 8 characters, with a letter and a number.</p>
+        <button class="btn" type="submit"><?= ui_icon('user-plus', 18) ?>Add content manager</button>
+      </form>
+    </section>
+  </div>
 </div>
+<script nonce="<?= csp_nonce() ?>">
+  (function () {
+    // find a learner: hide the rows whose name and username do not match
+    var find = document.getElementById('learner-find'), list = document.getElementById('learner-list'), none = document.getElementById('learner-none');
+    if (find && list && none) {
+      find.addEventListener('input', function () {
+        var q = find.value.trim().toLowerCase(), shown = 0;
+        list.querySelectorAll('.person').forEach(function (li) {
+          var ok = !q || li.getAttribute('data-find').indexOf(q) !== -1;
+          li.hidden = !ok;
+          if (ok) shown++;
+        });
+        none.hidden = shown > 0;
+        none.querySelector('span').textContent = find.value.trim();
+      });
+    }
+    // the password box gets the focus when its window opens, and is emptied when it closes
+    document.querySelectorAll('.pw-pop').forEach(function (p) {
+      p.addEventListener('toggle', function (e) {
+        var input = p.querySelector('input[type=password]');
+        if (e.newState === 'open') input.focus(); else input.value = '';
+      });
+    });
+  })();
+</script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
