@@ -3,3 +3,6 @@ includes/config.local.php
 
 # Part pictures uploaded through the admin (created at runtime, per computer).
 uploads/
+
+# SQLite copy of the database made by .devcontainer/start.sh when MariaDB is not available.
+.devcontainer/data/

@@ -52,52 +52,7 @@ function same($name, $got, $want)
     }
 }
 
-/** Translate one MySQL statement from bitsy.sql so it also runs on SQLite. */
-function sqlite_ddl($stmt)
-{
-    $s = preg_replace('/\bINT\s+AUTO_INCREMENT\s+PRIMARY\s+KEY\b/i', 'INTEGER PRIMARY KEY AUTOINCREMENT', $stmt);
-    $s = preg_replace('/\bENUM\s*\([^)]*\)/i', 'TEXT', $s);
-    $s = preg_replace('/\bENGINE\s*=\s*\w+/i', '', $s);
-    return trim($s);
-}
-
-/**
- * Split a SQL file on ";" while ignoring semicolons inside 'string' literals
- * (bitsy.sql has one, so the simpler split_sql used by the migration runner
- * cannot be used to rebuild the whole schema).
- */
-function sql_statements($sql)
-{
-    $clean = preg_replace('/(^|\s)--[^\n]*/m', '', (string) $sql);
-    $out = [];
-    $buf = '';
-    $inStr = false;
-    $len = strlen($clean);
-    for ($i = 0; $i < $len; $i++) {
-        $ch = $clean[$i];
-        if ($ch === "'") {
-            $buf .= $ch;
-            if ($inStr && $i + 1 < $len && $clean[$i + 1] === "'") {   // escaped ''
-                $buf .= $clean[++$i];
-            } else {
-                $inStr = !$inStr;
-            }
-            continue;
-        }
-        if ($ch === ';' && !$inStr) {
-            if (trim($buf) !== '') {
-                $out[] = trim($buf);
-            }
-            $buf = '';
-            continue;
-        }
-        $buf .= $ch;
-    }
-    if (trim($buf) !== '') {
-        $out[] = trim($buf);
-    }
-    return $out;
-}
+require_once dirname(__DIR__) . '/database/sqlite.php';   // sqlite_ddl(), sql_statements()
 
 /* ------------------------------------------------------------------- */
 group('Normalized gain (Hake 1998)');
@@ -437,17 +392,11 @@ if (extension_loaded('pdo_sqlite')) {
     putenv('BITSY_DSN=sqlite:' . $dbfile);
 
     $built = true;
-    foreach (sql_statements((string) file_get_contents(dirname(__DIR__) . '/database/bitsy.sql')) as $stmt) {
-        if (preg_match('/^(CREATE\s+DATABASE|USE\b|SET\s+FOREIGN_KEY_CHECKS|DROP\s+TABLE)/i', trim($stmt))) {
-            continue;
-        }
-        try {
-            db()->exec(sqlite_ddl($stmt));
-        } catch (Throwable $e) {
-            $built = false;
-            echo '       schema: ' . $e->getMessage() . "\n";
-            break;
-        }
+    try {
+        sqlite_build(db(), dirname(__DIR__) . '/database/bitsy.sql');
+    } catch (Throwable $e) {
+        $built = false;
+        echo '       schema: ' . $e->getMessage() . "\n";
     }
     ok('the shipped schema builds on SQLite', $built);
 

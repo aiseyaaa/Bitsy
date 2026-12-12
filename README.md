@@ -27,6 +27,9 @@ filled from `database/bitsy.sql` the first time it starts.
   **Reopen in Container**. Bitsy opens at <http://localhost:8080>.
 
 The server runs in the terminal that opens with the container (`.devcontainer/start.sh`); keep it open.
+If Bitsy is not running (for example the page says *didn't send any data*), open a terminal and run
+`bash .devcontainer/start.sh`. If the MariaDB container is not there (a codespace in recovery mode), it
+builds a local SQLite copy of the database (`database/sqlite.php`) and starts Bitsy with that instead.
 The database keeps its data between restarts of the codespace.
 
 ---

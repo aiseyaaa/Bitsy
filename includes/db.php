@@ -10,7 +10,7 @@ function db()
         return $pdo;
     }
 
-    // BITSY_DSN is optional and only used for automated testing.
+    // BITSY_DSN is optional: the tests and the dev container's SQLite fallback use it.
     $dsn = getenv('BITSY_DSN') ?: 'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4';
     $options = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
