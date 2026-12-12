@@ -79,6 +79,7 @@ export function makeLayout({ T, hasKit }) {
     at('mb-24pin', kb(0.15, 0.15, 1.1), [0.018, 0.056, 0.016]);
     at('mb-sata', kb(0.8, 0.065, 1.18), [0.014, 0.018, 0.012], [0, 0, 1]);           // the port opens to the front
     at('hdd-sata', kc(-0.13, -2.07, 0.19), [0.018, 0.014, 0.012]);
+    SLOTS['mb-sata'].plugX = [0, 1, 0];                                                 // the board's SATA port stands on its side
     SLOTS['psu-bay'].label = T('Power supply bay (top back)');
   }
 
@@ -124,10 +125,10 @@ export function makeLayout({ T, hasKit }) {
   };
   const ENDS = { 'sata-cable': 2 };
   const HOME = {
-    monitor: [-0.1, 0.75, -0.18], keyboard: [-0.1, 0.75, 0.12], mouse: [0.22, 0.75, 0.14], speakers: [-0.52, 0.75, -0.16]
+    monitor: [-0.1, 0.75, -0.18], keyboard: [-0.1, 0.75, 0.12], mouse: [hasKit ? 0.25 : 0.22, 0.75, 0.14], speakers: [-0.52, 0.75, -0.16]
   };
   const ATTACH = hasKit   // where each device's cable leaves it
-    ? { monitor: [-0.045, 0.145, 0.007], keyboard: [0, 0.026, -0.085], mouse: [0, 0.007, -0.058], speakers: [0.03, 0.05, -0.046] }
+    ? { monitor: [-0.045, 0.145, 0.0076], keyboard: [0, 0.026, -0.085], mouse: [0, 0.01, -0.058], speakers: [0.03, 0.05, -0.046] }
     : { monitor: [0, 0.24, -0.02], keyboard: [0, 0.012, -0.076], mouse: [0, 0.01, -0.056], speakers: [0.03, 0.05, -0.046] };
   const ROUTE = {
     monitor: [[-0.1, 0.82, -0.22], [-0.05, 0.756, -0.3], [0.3, 0.756, -0.37]],
@@ -144,14 +145,31 @@ export function makeLayout({ T, hasKit }) {
   /* The fixed part of the power cables: power-cable in room coordinates (from the wall socket),
      atx-24pin in case coordinates (from the power supply). Both end at their slot. */
   const POWER_PATH = hasKit ? {
-    'power-cable': [[0.78, 0.0, -0.62], [0.72, 0.55, -0.58], [0.6, 0.98, -0.45]],
-    'atx-24pin': [kc(-0.36, 1.94, -0.4), kc(-0.2, 1.75, 0.1), kc(0, 1.0, 0.6), kc(0.1, -0.2, 0.62)]
+    // from the plug in the power strip, behind the speaker and the case, up to the PSU
+    'power-cable': [[0.087, 0.796, -0.33], [0.11, 0.8, -0.355], [0.3, 0.775, -0.365], [0.44, 0.82, -0.375], [0.49, 1.02, -0.38]],
+    // from the plug in the PSU's 24-pin socket, round the cooler to the board
+    'atx-24pin': [kc(-0.36, 1.94, -0.245), kc(-0.2, 1.75, 0.1), kc(0, 1.0, 0.6), kc(0.1, -0.2, 0.62)]
   } : {
     'power-cable': [[0.78, 0.0, -0.62], [0.72, 0.5, -0.56], [0.62, 0.79, -0.45]],
     'atx-24pin': [[0.0, 0.094, -0.09], [0.03, 0.11, 0.0], [0.03, 0.18, 0.06], [-0.02, 0.28, 0.045]]
   };
 
+  /* The kit's room around the desk (room coordinates, metres). */
+  const SCENE = hasKit ? {
+    lab: [-0.14, 0.983, -0.04],           // the kit's lab, placed so its main desk is this desk; its floor is at y = -0.14
+    strip: [0.06, 0.75, -0.33],           // power strip on the desk; its outlets are at x - 0.08, - 0.027, + 0.027, + 0.08
+    stripTop: 0.771,
+    pcOutlet: 0.087, monitorOutlet: 0.033,
+    floorOutlet: [0.72, -0.139, -0.36],   // under the desk grommet
+    // where a cable's far end is plugged in: [plug type, position, which way the plug points]
+    from: {
+      'power-cable': ['wall', [0.087, 0.771, -0.33], [0, 1, 0], 'room'],
+      'atx-24pin': ['atx24', kc(-0.36, 1.94, -0.525), [0, 0, 1], 'case']
+    }
+  } : null;
+
   return {
+    SCENE,
     C, CASE_POS, CW, CH, CD, MB, mbp, NX, NZ, MBREQ,
     SLOTS, LEVELS, VIEWS, KIND, ENDS, HOME, ATTACH, ROUTE, CABLE_LOOK, DEAD, POWER_PATH, REAR_IO, REAR_Z
   };

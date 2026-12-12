@@ -66,10 +66,18 @@ current schema for new installs; the migrations bring an **existing** database u
 * A device counts as correct only if it lands in the right box on the **first try**.
 
 ### Game 3 — Build-a-PC in 3D *(build and fix)*
-* Three views — **Desk**, **Back** and **Inside** — of a realistic system unit.
+* Three views — **Desk**, **Back** and **Inside** — of a realistic system unit on a desk in a computer lab
+  (the lab room, desk, power strip, monitor, keyboard, mouse and every part come from the PC Parts 3D Kit).
 * **Easy:** plug the peripheral devices into the right ports. **Medium:** install CPU, cooler, RAM, SSD and
   graphics card. **Hard:** build the full system unit, then connect the power and data cables.
 * Place a part by **dragging** its card onto a glowing slot, or by **clicking** the part and the slot.
+  While a part is held, its 3D model follows the pointer, the open slots get a yellow outline (green under the
+  pointer), and on drop the part slides in and clicks into place. Parts already inside the case can be picked up
+  in the 3D view and dragged to another slot (dropped anywhere else, they go back where they were).
+* Every cable ends in a real plug (HDMI, USB, audio, AC, 24-pin, SATA), the monitor has its own power cord to the
+  power strip, the fans spin and the RGB lights cycle while the computer is on, and the lab's network rack blinks.
+  Pointing at a part names the bit under the pointer (for example "Motherboard · SATA port").
+  Animations are kept still for people who ask for reduced motion.
 * **Power On test** finds missing parts, parts in the wrong slot, and loose cables (e.g. a SATA cable with one end).
 * **Troubleshooting:** the same computer is broken (unplugged cable, loose part, missing part, or a PSU switched off)
   and the monitor shows a matching symptom ("No signal", black screen, "No bootable device", heat warning…).
@@ -106,9 +114,11 @@ current schema for new installs; the migrations bring an **existing** database u
 
 * **Three.js is bundled** in `assets/vendor/three.module.min.js`, so the 3D game needs no internet.
   If that file is removed, Bitsy falls back to the jsDelivr CDN.
-* The 3D computer (tower, motherboard, parts, monitor, keyboard and mouse) comes from the PC Parts 3D Kit,
-  ported to `assets/js/build3d/pc-kit.js`. Every model is built in code, so there is nothing extra to download.
-  If that module cannot load, the game falls back to simple shapes.
+* The 3D scene (computer lab, desk, power strip, tower, motherboard, parts, plugs, monitor, keyboard and mouse)
+  comes from the PC Parts 3D Kit, ported to `assets/js/build3d/pc-kit.js`. Every model is built in code, so there
+  is nothing extra to download. The lab and desk are merged into a few meshes when the game starts
+  (`mergeStatic` in `build3d/render-kit.js`) so they draw quickly. If that module cannot load, the game falls
+  back to simple shapes.
 * `assets/models/pc.glb` (the previous system-unit model) and `assets/vendor/GLTFLoader.js` are no longer used
   by the game. They are kept for reference and can be deleted.
 

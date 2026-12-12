@@ -169,14 +169,63 @@ export function createParts({ C, kit, screen, KIT, applyEnv }) {
     hdd: () => scaled(KIT.HDD()),
     monitor: () => { const m = KIT.Slim(false); m.position.z = 0.6; return scaled(m); },    // base centred on the origin
     keyboard: () => scaled(KIT.Keyboard(false)),
-    mouse: () => { const m = KIT.Mouse(false, 0); m.position.y = 0.031; return scaled(m); }   // feet on the desk
+    mouse: () => { const m = KIT.Mouse(false, 2); m.position.y = 0.06; return scaled(m); }    // on its mouse pad
   } : {};
+
+  /*
+   * Cable plugs (kit convention: the end that goes in faces -y at y = 0, the wire leaves at +y).
+   * Each returns [model, scale]; userData.ey on the result is where the wire leaves, in metres.
+   */
+  const usbPlug = () => {
+    const g = new THREE.Group();
+    const shell = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.09), KIT.steel); shell.position.y = 0.1; g.add(shell);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 0.14), KIT.M(0x1a1c21, 0.3, 0.55)); body.position.y = 0.36; g.add(body);
+    const relief = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, 0.12, 16), KIT.blk); relief.position.y = 0.58; g.add(relief);
+    g.userData.ey = 0.64;
+    return g;
+  };
+  const audioPlug = () => {
+    const g = new THREE.Group();
+    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.22, 16), KIT.steel); tip.position.y = 0.11; g.add(tip);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.02, 16), KIT.blk); band.position.y = 0.08; g.add(band);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 20), KIT.M(0x2a8a3a, 0.2, 0.5)); body.position.y = 0.37; g.add(body);
+    const relief = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.055, 0.12, 16), KIT.blk); relief.position.y = 0.58; g.add(relief);
+    g.userData.ey = 0.64;
+    return g;
+  };
+  const PLUG_BUILD = KIT ? {
+    hdmi: () => [KIT.HdmiPlug(), 0.8],      // into the HDMI port on the back of the case
+    hdmi1: () => [KIT.HdmiPlug(), 1],       // into the monitor
+    usb: () => [usbPlug(), 1],
+    audio: () => [audioPlug(), 1],
+    ac: () => [KIT.AcPlug(), 1],
+    wall: () => [KIT.WallPlug(), 1],
+    atx24: () => [KIT.Plug('atx24'), 1],
+    sdata: () => [KIT.Plug('sdata'), 1]
+  } : {};
+  function plugTemplate(type) {
+    const key = 'plug:' + type;
+    if (!templates[key]) {
+      const [m, k] = PLUG_BUILD[type]();
+      const w = new THREE.Group();
+      m.scale.setScalar(S * k);
+      w.add(m);
+      w.userData.ey = (m.userData.ey || 0) * S * k;
+      prepare(w);
+      templates[key] = w;
+    }
+    return templates[key];
+  }
+  /* A plug model (with its own materials), or null without the kit. */
+  function makePlug(type) {
+    if (!PLUG_BUILD[type]) return null;
+    return ownCopy(plugTemplate(type));
+  }
+  const plugEy = (type) => (PLUG_BUILD[type] ? plugTemplate(type).userData.ey : 0);
 
   /* Each kit model is built once; every part placed in the scene is a copy that shares its geometry. */
   const templates = {};
-  function template(slug) {
-    if (templates[slug]) return templates[slug];
-    const g = KIT_BUILD[slug]();
+  function prepare(g) {
     g.traverse(o => {
       // links to other objects would be copied as JSON by clone(), so drop them
       Object.keys(o.userData).forEach(k => {
@@ -188,17 +237,24 @@ export function createParts({ C, kit, screen, KIT, applyEnv }) {
       if (o.material === screenMat || o.material === monLedMat) o.userData.keepMat = true;
       else [].concat(o.material).forEach(applyEnv);
     });
-    return (templates[slug] = g);
+    return g;
+  }
+  function template(slug) {
+    return templates[slug] || (templates[slug] = prepare(KIT_BUILD[slug]()));
+  }
+  function ownCopy(tpl) {
+    const g = tpl.clone(true);
+    const copies = new Map();
+    const own = (m) => { if (!copies.has(m)) copies.set(m, m.clone()); return copies.get(m); };
+    g.traverse(o => { if (o.isMesh && !o.userData.keepMat) o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material); });
+    return g;
   }
 
   /* Each part gets its own copy of its materials so it can glow on its own. */
   function makePart(slug) {
     let g;
     if (KIT_BUILD[slug]) {
-      g = template(slug).clone(true);
-      const copies = new Map();
-      const own = (m) => { if (!copies.has(m)) copies.set(m, m.clone()); return copies.get(m); };
-      g.traverse(o => { if (o.isMesh && !o.userData.keepMat) o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material); });
+      g = ownCopy(template(slug));
     } else {
       g = BUILD[slug]();
       g.traverse(o => { if (o.isMesh && !o.userData.keepMat) o.material = o.material.clone(); });
@@ -218,5 +274,5 @@ export function createParts({ C, kit, screen, KIT, applyEnv }) {
     return g;
   }
 
-  return { BUILD, makePart };
+  return { BUILD, makePart, makePlug, plugEy };
 }

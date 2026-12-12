@@ -294,6 +294,8 @@ img.ico { object-fit: contain; }
 .g3-main { min-width: 0; display: flex; flex-direction: column; }
 .g3-canvas { display: block; width: 100%; height: 100%; cursor: grab; }
 .g3-stage.is-drop-target { box-shadow: var(--pop), inset 0 0 0 4px var(--accent); }
+/* while a part is held over the 3D view, its 3D model follows the pointer instead of the card */
+body.g3-ghost .drag-ghost { opacity: 0; }
 .g3-dock { margin-top: 12px; }
 .dock-tabs { display: flex; gap: 6px; padding-left: 16px; }
 .dock-tab { font: inherit; font-weight: 800; font-size: 15px; color: var(--ink); background: #eef0f6; border: 2px solid var(--ink); border-bottom: 0; border-radius: 12px 12px 0 0; padding: 8px 16px; cursor: pointer; position: relative; top: 2px; }
