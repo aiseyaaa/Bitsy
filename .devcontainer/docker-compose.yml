@@ -1,0 +1,35 @@
+# Two containers for GitHub Codespaces / VS Code Dev Containers:
+#   app - PHP, where the code lives and the web server runs (port 8080)
+#   db  - MariaDB (the database XAMPP uses), filled from database/bitsy.sql the first time it starts
+# These passwords only exist inside this private development container.
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ../..:/workspaces:cached
+    command: sleep infinity
+    # share the database container's network, so MariaDB is at 127.0.0.1 like on XAMPP
+    network_mode: service:db
+    environment:
+      BITSY_DB_HOST: 127.0.0.1
+      BITSY_DB_PORT: "3306"
+      BITSY_DB_NAME: bitsy
+      BITSY_DB_USER: bitsy
+      BITSY_DB_PASS: bitsy
+
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: bitsy
+      MARIADB_DATABASE: bitsy
+      MARIADB_USER: bitsy
+      MARIADB_PASSWORD: bitsy
+    volumes:
+      - bitsy-db:/var/lib/mysql
+      - ../database/bitsy.sql:/docker-entrypoint-initdb.d/01-bitsy.sql:ro
+
+volumes:
+  bitsy-db:

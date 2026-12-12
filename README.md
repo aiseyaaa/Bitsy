@@ -10,6 +10,27 @@ content manager can export to CSV.
 
 ---
 
+## Run it in GitHub Codespaces or VS Code (no XAMPP needed)
+
+The repository includes a dev container (`.devcontainer/`): PHP 8.2 plus a MariaDB database that is
+filled from `database/bitsy.sql` the first time it starts.
+
+**GitHub Codespaces (in the browser):**
+1. On GitHub, pick the branch to run, then click **Code → Codespaces → Create codespace on …**.
+2. Wait for it to build (a few minutes the first time). Bitsy starts by itself on port **8080** and
+   opens in a new tab. If it does not, open the **Ports** tab and click the globe next to port 8080.
+3. Log in as `admin` / `admin123` (you will be asked to change it), or sign up as a learner.
+
+**VS Code on your computer:**
+* With the **GitHub Codespaces** extension: open the codespace from VS Code (Remote Explorer → Codespaces).
+* Or with **Docker Desktop** and the **Dev Containers** extension: open this folder in VS Code and choose
+  **Reopen in Container**. Bitsy opens at <http://localhost:8080>.
+
+The server runs in the terminal that opens with the container (`.devcontainer/start.sh`); keep it open.
+The database keeps its data between restarts of the codespace.
+
+---
+
 ## 1. Run it on XAMPP
 
 1. Install **XAMPP** (PHP 8.0 or newer recommended).
