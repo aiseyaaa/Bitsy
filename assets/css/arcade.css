@@ -836,16 +836,29 @@ html.has-viewer { overflow: hidden; }
 .sidenav a.is-active { background: linear-gradient(135deg, rgba(255, 122, 69, .30), rgba(255, 122, 69, .12)); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 122, 69, .5); }
 .sidenav a.is-active .sidenav-ico, .sidenav a.is-active:hover .sidenav-ico { background: var(--accent); color: var(--ink-deep); box-shadow: 0 6px 16px rgba(255, 122, 69, .4); }
 .sidenav-foot { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .1); }
-.sidenav-me { display: flex; align-items: center; gap: 12px; padding: 4px 8px; }
-.sidenav-me b { display: block; color: #fff; }
-.sidenav-me small { display: block; color: #8f96b8; font-size: 13px; }
-.sidenav-avatar { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; font-weight: 900; color: var(--ink-deep);
-  background: linear-gradient(135deg, var(--yellow), var(--accent)); }
+.sidenav-me { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 8px; border-radius: 14px; cursor: pointer; list-style: none; transition: background .15s; }
+.sidenav-me::-webkit-details-marker { display: none; }
+.sidenav-me::marker { content: ""; }
+.sidenav-me:hover { background: rgba(255, 255, 255, .07); }
+.sidenav-me:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.sidenav-me-txt { flex: 1; min-width: 0; }
+.sidenav-me b { display: block; overflow: hidden; color: #fff; text-overflow: ellipsis; white-space: nowrap; }
+.sidenav-me small { display: block; overflow: hidden; color: #8f96b8; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.avatar.sidenav-avatar { width: 38px; height: 38px; border-radius: 12px; font-size: 14px; }
+/* the gear: turns and lights up while the account options are open */
+.sidenav-gear { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 11px; background: rgba(255, 255, 255, .07); color: #c9cde0;
+  transition: transform .4s cubic-bezier(.2, .8, .2, 1), background .15s, color .15s; }
+.sidenav-me:hover .sidenav-gear { background: rgba(255, 255, 255, .14); color: #fff; }
+.acct[open] .sidenav-gear { transform: rotate(90deg); background: var(--accent); color: var(--ink-deep); box-shadow: 0 6px 16px rgba(255, 122, 69, .4); }
+.acct-menu { display: grid; gap: 2px; margin: 6px 0 2px; padding: 6px; border-radius: 16px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); }
+.acct[open] .acct-menu { animation: acctIn .28s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes acctIn { from { opacity: 0; transform: translateY(-8px); } }
+.sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .sidenav .nav-out { color: #ffb3b5; }
 .sidenav .nav-out:hover { background: rgba(229, 72, 77, .18); color: #ffd3d4; }
 .sidenav .nav-out .sidenav-ico { background: rgba(229, 72, 77, .16); color: #ffb3b5; }
 @supports not selector(:popover-open) {
-  .menu-btn, .sidenav-x, .sidenav-head, .sidenav-foot .sidenav-me { display: none; }
+  .menu-btn, .sidenav-x, .sidenav-head { display: none; }
   .sidenav { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 20px; background: var(--ink-deep); }
   .sidenav-body { flex-direction: row; flex-wrap: wrap; }
   .sidenav-label { display: none; }
@@ -886,7 +899,7 @@ html.has-viewer { overflow: hidden; }
   .sidenav a:not(.brand) { padding: 4px 12px 4px 4px; font-size: 16px; }
   .sidenav-ico { width: 32px; height: 32px; border-radius: 10px; }
   .sidenav-me { padding: 0 6px; }
-  .sidenav-avatar { width: 32px; height: 32px; }
+  .avatar.sidenav-avatar { width: 32px; height: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { .sidenav, .sidenav::backdrop { transition: none; } }
 @media print { .menu-btn, .sidenav { display: none !important; } }
@@ -992,3 +1005,62 @@ body.arc-page .people-search input:focus { outline: none; border-color: var(--ac
   .pw-pop { grid-column: 1 / -1; width: auto; margin: 6px 0 0; padding: 14px; box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) { .pw-pop { transition: none; } }
+
+/* ---------- Admin: the account pop-ups and page (includes/admin-menu.php, admin/account.php) ---------- */
+.acct-dlg { width: min(460px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow: auto;
+  border: 1px solid rgba(255, 255, 255, .18); border-radius: 24px; color: #e9ecfa;
+  background: radial-gradient(420px 260px at 0% 0%, rgba(58, 123, 253, .25), transparent 60%), radial-gradient(360px 240px at 100% 100%, rgba(255, 122, 69, .18), transparent 60%), #10152e;
+  box-shadow: 0 40px 100px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .12);
+  opacity: 0; scale: .94; transition: opacity .22s, scale .22s cubic-bezier(.2, .8, .2, 1), display .22s allow-discrete, overlay .22s allow-discrete; }
+.acct-dlg[open] { opacity: 1; scale: 1; }
+.acct-dlg::backdrop { background: rgba(6, 8, 20, 0); transition: background .22s, display .22s allow-discrete, overlay .22s allow-discrete; }
+.acct-dlg[open]::backdrop { background: rgba(6, 8, 20, .62); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+@starting-style {
+  .acct-dlg[open] { opacity: 0; scale: .94; }
+  .acct-dlg[open]::backdrop { background: rgba(6, 8, 20, 0); }
+}
+html:has(.acct-dlg[open]) { overflow: hidden; }
+.acct-dlg form { padding: 24px; }
+.acct-dlg-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
+.acct-dlg-head > div { flex: 1; min-width: 0; }
+.acct-dlg-head h2 { margin: 2px 0 4px; color: #fff; font-size: 22px; }
+.acct-dlg-head p { margin: 0; }
+.acct-x { display: grid; place-items: center; flex: none; width: 38px; height: 38px; margin: -4px -4px 0 0; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .06); color: #fff; transition: background .15s, transform .25s; }
+.acct-x:hover { background: var(--red); transform: rotate(90deg); }
+.acct-x:focus-visible, .pw-eye:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.acct-dlg .field, .acct-card .field { margin-bottom: 14px; }
+.field > label { display: block; margin-bottom: 6px; font-weight: 700; }
+body.arc-page .field > label { color: #e9ecfa; }
+.pw-wrap { position: relative; }
+body.arc-page .pw-wrap input { padding-right: 52px; }
+.pw-eye { position: absolute; top: 50%; right: 6px; translate: 0 -50%; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px;
+  background: transparent; color: #8f96b8; cursor: pointer; transition: background .15s, color .15s; }
+.pw-eye:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.pw-eye svg:last-child, .pw-eye[aria-pressed="true"] svg:first-child { display: none; }
+.pw-eye[aria-pressed="true"] svg:last-child { display: block; }
+body.arc-page input[aria-invalid="true"] { border-color: #ff6b70; box-shadow: 0 0 0 3px rgba(229, 72, 77, .2); }
+.acct-dlg .pw-rule, .acct-card .pw-rule { margin: -4px 0 18px; }
+.acct-fail { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: rgba(229, 72, 77, .14); }
+.acct-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.acct-actions .btn { flex: 1; }
+form.is-busy button[type="submit"] { opacity: .7; cursor: progress; }
+
+/* the account page (while the default password is set, or without JavaScript) */
+.acct-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+body.arc-page .acct-card { padding: 24px; }
+.acct-card .btn { width: 100%; }
+.acct-me { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); }
+.acct-me b { display: block; color: #fff; }
+.acct-me small { display: block; color: #8f96b8; font-size: 13px; }
+@media (max-width: 860px) { .acct-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* a short message at the bottom of the screen that goes away by itself (assets/js/admin-menu.js) */
+.toast { position: fixed; left: 50%; bottom: 28px; z-index: 200; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); padding: 10px 20px 10px 10px;
+  border-radius: 16px; color: #fff; font-weight: 700; background: rgba(16, 21, 46, .94); border: 1px solid rgba(43, 181, 160, .55);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .5), 0 0 30px rgba(43, 181, 160, .2); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  opacity: 0; translate: -50% 24px; scale: .96; transition: opacity .35s, translate .4s cubic-bezier(.2, .8, .2, 1), scale .4s cubic-bezier(.2, .8, .2, 1); }
+.toast.is-in { opacity: 1; translate: -50% 0; scale: 1; }
+.toast-ico { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 11px; background: var(--teal); color: var(--ink-deep); }
+@media (prefers-reduced-motion: reduce) { .acct-dlg, .acct-dlg::backdrop, .toast { transition: none; } .acct[open] .acct-menu { animation: none; } }
+@media print { .acct-dlg, .toast { display: none !important; } }

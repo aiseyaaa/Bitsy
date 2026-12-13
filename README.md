@@ -46,7 +46,8 @@ The database keeps its data between restarts of the codespace.
 5. Open <http://localhost/bitsy> in Chrome, Edge or Firefox.
 
 **Content-manager (admin) login:** username `admin` · password `admin123`.
-For safety you are taken to **Account** until you change it.
+For safety you are kept on the **Your account** page until you change it. After that, your account
+options are under the gear on your profile at the bottom of the side panel.
 
 Learners just click **Sign up free** and create their own account.
 
@@ -213,7 +214,13 @@ current schema for new installs; the migrations bring an **existing** database u
   dark forms and coloured statistics tiles, with an **Admin** chip next to the logo. Its menu is a side panel on
   the left: the menu button (three lines) at the top left opens it, and the X, Esc or a click outside closes it.
   The pages are grouped (Content, Learners and data, System), the open page is marked, and **Log out** is at the
-  bottom. It is a browser popover, so it opens and closes without a script. The **People** page lists each
+  bottom. It is a browser popover, so it opens and closes without a script. Above **Log out** is the content
+  manager's own profile with a **gear**: a click shows the account options, **Change password** and **Edit your
+  name**. Each opens a small pop-up window over the page you are on (`includes/admin-menu.php`,
+  `assets/js/admin-menu.js`). Mistakes show inside the window; when it works, the window closes by itself and a
+  short message at the bottom of the screen says so, then fades away. You stay logged in, and a new name shows
+  in the panel at once. `admin/account.php` answers these windows; it is also the page an admin is kept on while
+  the default password is still set, and the page the options open when JavaScript is off. The **People** page lists each
   learner on a row with their initials, username, join date and number of plays, with a search box; **Reset
   password** opens a small window for the new password, and **Delete** asks first. Every part, device and cable is shown as its 3D model too:
   in the **Parts & devices** list, the **Statistics** most-missed list and the **Scenarios** list (each turns
@@ -254,7 +261,8 @@ play.php                                         Loads a game level and its cont
 api/submit.php                                   Verifies and saves a level result, gives badges, returns the report
 admin/                                           Content manager: statistics, parts & devices,
                                                  scenarios, data export, people, audit log,
-                                                 database, account (same dark look, parts in 3D)
+                                                 database, account (same dark look, parts in 3D;
+                                                 the account options are pop-ups from the gear)
 includes/                                        Config, DB, auth, helpers, shared header/footer
 assets/                                          CSS, JS (games), images, 3D model, vendored Three.js
 database/bitsy.sql                               Schema + starter content (full, current schema)

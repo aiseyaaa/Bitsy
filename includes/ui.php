@@ -33,6 +33,8 @@ function ui_icon($name, $size = 20, $class = '')
         'trash' => '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
         'user-plus' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
         'shield' => '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+        'gear' => '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+        'eye-off' => '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>',
         'menu' => '<line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/>',
         'zoom-in' => '<circle cx="11" cy="11" r="7"/><line x1="21" x2="16" y1="21" y2="16"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/>',
         'zoom-out' => '<circle cx="11" cy="11" r="7"/><line x1="21" x2="16" y1="21" y2="16"/><line x1="8" x2="14" y1="11" y2="11"/>',
@@ -80,6 +82,24 @@ function item3d_pic($key, $icon, $imagePath = '', $mode = 'card', $class = 'pic3
     }
     return '<span class="' . h($class) . '" data-item3d="' . h($key) . '" data-item3d-icon="' . h($icon) . '" data-3d-mode="' . h($mode) . '">'
         . '<span class="ico" data-icon="' . h($icon) . '"></span></span>';
+}
+
+/**
+ * A person's initials on a coloured square (the colour comes from the username,
+ * so it stays the same everywhere). Decorative: the name is always written next to it.
+ */
+function avatar_html($name, $username, $class = 'avatar')
+{
+    return '<span class="' . h($class) . '" style="--h: ' . (crc32((string) $username) % 360) . '" aria-hidden="true">'
+        . h(name_initials($name, $username)) . '</span>';
+}
+
+/** "Maria Clara Reyes" gives "MR"; a blank name falls back to the username's first letter. */
+function name_initials($name, $username = '')
+{
+    $words = preg_split('/\s+/u', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [(string) $username];
+    $ini = mb_substr($words[0], 0, 1) . (count($words) > 1 ? mb_substr($words[count($words) - 1], 0, 1) : '');
+    return mb_strtoupper($ini);
 }
 
 /**

@@ -68,12 +68,6 @@ $learners = q_all(
             (SELECT COUNT(*) FROM knowledge_checks k WHERE k.user_id = u.id) AS checks
      FROM users u WHERE u.role = 'learner' ORDER BY u.full_name, u.username");
 
-// a round picture with the person's initials, in a colour of their own
-$avatar = function ($name, $username) {
-    $words = preg_split('/\s+/u', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [(string) $username];
-    $ini = mb_substr($words[0], 0, 1) . (count($words) > 1 ? mb_substr($words[count($words) - 1], 0, 1) : '');
-    return '<span class="avatar" style="--h: ' . (crc32((string) $username) % 360) . '" aria-hidden="true">' . h(mb_strtoupper($ini)) . '</span>';
-};
 $day = function ($dt) {
     $t = strtotime((string) $dt);
     return '<time datetime="' . h(substr((string) $dt, 0, 10)) . '">' . h($t ? date('M j, Y', $t) : substr((string) $dt, 0, 10)) . '</time>';
@@ -115,7 +109,7 @@ require __DIR__ . '/../includes/header.php';
       <ul class="people-list" id="learner-list">
         <?php foreach ($learners as $l): $pop = 'pw-' . (int) $l['id']; $plays = (int) $l['plays']; ?>
           <li class="person" data-find="<?= h(mb_strtolower($l['full_name'] . ' ' . $l['username'])) ?>">
-            <?= $avatar($l['full_name'], $l['username']) ?>
+            <?= avatar_html($l['full_name'], $l['username']) ?>
             <div class="person-main">
               <span class="person-top"><b><?= h($l['full_name']) ?></b><span class="pill" title="Levels played"><?= ui_icon('gamepad', 15) ?><b><?= $plays ?></b> <?= $plays === 1 ? 'play' : 'plays' ?></span></span>
               <span class="person-sub">
@@ -161,7 +155,7 @@ require __DIR__ . '/../includes/header.php';
       <ul class="people-list people-list-sm">
         <?php foreach ($admins as $a): ?>
           <li class="person">
-            <?= $avatar($a['full_name'], $a['username']) ?>
+            <?= avatar_html($a['full_name'], $a['username']) ?>
             <div class="person-main">
               <span class="person-top"><b><?= h($a['full_name']) ?></b><?= (int) $a['id'] === (int) $me['id'] ? '<span class="tag tag-you">you</span>' : '' ?></span>
               <span class="person-sub">
