@@ -658,6 +658,9 @@
   /* ---------- "Ready? Go!" when a level starts. A click or a key skips it. ---------- */
   function levelIntro() {
     var cfg = window.BITSY || {};
+    // the level is on screen: the loading screen goes (assets/js/loader.js)
+    if (window.BitsyLoader) window.BitsyLoader.done();
+    else { var gl = document.getElementById('gload'); if (gl) gl.hidden = true; }
     if (reduce || document.getElementById('lvl-intro')) return;
     var word = el('b', { class: 'lvl-intro-word', text: T('Ready?') });
     var box = el('div', { class: 'lvl-intro', id: 'lvl-intro', 'aria-hidden': 'true' }, [

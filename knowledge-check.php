@@ -61,8 +61,7 @@ if (isset($_GET['done'])) {
 }
 
 // Three.js for the 3D pictures: the copy in assets/vendor/, or the CDN
-$localThree = __DIR__ . '/assets/vendor/three.module.min.js';
-$threeUrl = is_file($localThree) ? url('assets/vendor/three.module.min.js') : THREE_CDN;
+$threeUrl = three_url();
 
 $pageTitle = $kind === 'pre' ? 'Knowledge check' : 'Final check (post-test)';
 $bodyClass = 'page-kc';

@@ -33,6 +33,9 @@ If Bitsy is not running (for example the page says *didn't send any data*), open
 `bash .devcontainer/start.sh`. If the MariaDB container is not there (a codespace in recovery mode), it
 builds a local SQLite copy of the database (`database/sqlite.php`) and starts Bitsy with that instead.
 The database keeps its data between restarts of the codespace.
+PHP's built-in server sends files without caching headers, so `start.sh` runs it with a small router
+(`.devcontainer/router.php`) that lets the browser keep the scripts, fonts and the 3D library (Three.js)
+between pages: after the first game, a level only has to download its own page.
 
 ---
 
@@ -136,6 +139,13 @@ current schema for new installs; the migrations bring an **existing** database u
   Build-a-PC, Power On spins up the fan and gives one short beep when the computer passes its start-up check, or a
   click and three short beeps when it finds problems, like a real PC. The **speaker button** at the right end of
   the game's title bar turns the sounds off and on; the browser remembers the choice.
+* A **loading screen** shows as soon as a level (Easy, Medium or Hard) is clicked, and stays until the level
+  is on screen: Bitsy with a spinning ring in the game's colour, the game, level and topic, a moving bar and a
+  short "Did you know?" fact. The game page starts with the same screen, so it looks like one screen from
+  the click to "Ready? Go!". If it takes more than 8 seconds it offers **Try again** and **Cancel** (or **Back
+  to my games**), and if the game fails to start it says so at once. It never shows when the Back button
+  returns to the dashboard, or without JavaScript. Code: `game_loader_html()` in `includes/ui.php`,
+  `assets/js/loader.js`, styles in `assets/css/arcade.css`.
 * **"Ready? Go!"** shows the game, level and topic when a level starts (a click or any key skips it).
 * **Score bar:** points that count up as each "+N pts" floats in, and a combo flame (×2, ×3 …) for right answers in a
   row that gets hotter at 5 and 10 and breaks apart on a miss. Points come only from answers that count for the

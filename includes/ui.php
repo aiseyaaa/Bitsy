@@ -61,10 +61,13 @@ function arcade_bg()
     return '<div class="arc-bg" aria-hidden="true"><i class="arc-orb o1"></i><i class="arc-orb o2"></i><i class="arc-orb o3"></i><i class="arc-grid"></i></div>';
 }
 
-/** Three.js: the copy in assets/vendor/ (works offline), or the CDN. */
+/**
+ * Three.js: the copy in assets/vendor/ (works offline), or the CDN. The copy's
+ * address carries its version, so the browser keeps it between pages.
+ */
 function three_url()
 {
-    return is_file(dirname(__DIR__) . '/assets/vendor/three.module.min.js') ? url('assets/vendor/three.module.min.js') : THREE_CDN;
+    return is_file(dirname(__DIR__) . '/assets/vendor/three.module.min.js') ? asset_v('assets/vendor/three.module.min.js') : THREE_CDN;
 }
 
 /**
@@ -157,4 +160,68 @@ function device_icon_svg($name, $size = 48, $outline = '#1d2340')
     ];
     return '<svg class="dev-ico" width="' . (int) $size . '" height="' . (int) $size . '" viewBox="0 0 120 120" aria-hidden="true" focusable="false">'
         . '<g stroke="' . $ink . '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' . ($d[$name] ?? $d['monitor']) . '</g></svg>';
+}
+
+/** Short facts shown while a game level loads (game_loader_html()). */
+function game_loader_tips()
+{
+    return [
+        t('RAM forgets everything when the power goes off. Storage keeps your files.'),
+        t('The CPU is the brain of the computer: it carries out every instruction.'),
+        t('Input devices send data into the computer; output devices show or play the result.'),
+        t('The power supply turns the power from the wall socket into the low voltages the parts need.'),
+        t('Switch off and unplug a computer before you open its case.'),
+        t('An SSD has no moving parts, so it is faster and quieter than a hard disk.'),
+    ];
+}
+
+/**
+ * The loading screen of a game level (assets/js/loader.js, styles in arcade.css).
+ *
+ * On the dashboard ($game = 0) it is hidden, and shows as soon as a level is
+ * clicked, while the browser waits for the game page. On the game page it is
+ * there from the first moment, the same screen, so the two look like one, and
+ * it goes away when the level is ready (Bitsy.levelIntro() in common.js).
+ * After a few seconds it offers "Try again" and a way back. The tip depends on
+ * the day, game and level, so both pages show the same one.
+ */
+function game_loader_html($game = 0, $level = 0)
+{
+    $game = (int) $game;
+    $level = (int) $level;
+    $games = games();
+    $levelNames = level_names();
+    $tips = game_loader_tips();
+    $seed = (int) date('z');
+    $cfg = ['games' => [], 'levels' => $levelNames, 'gameLabel' => t('Game :n', ['n' => '%N%']),
+        'msg' => t('Loading the level…'), 'msg3' => t('Getting the 3D computer ready…'),
+        'slow' => t('Still loading. This can take a moment on a slow connection.'),
+        'error' => t('Something went wrong while loading.'), 'tips' => $tips, 'seed' => $seed];
+    foreach ($games as $n => $g) {
+        $cfg['games'][$n] = ['name' => $g['name'], 'color' => $g['color'], 'topics' => $g['levels']];
+    }
+    $info = $games[$game] ?? null;
+    $boot = $info !== null && isset($levelNames[$level]);
+    $eyebrow = $boot ? t('Game :n', ['n' => $game]) . ' · ' . $levelNames[$level] : '';
+    $title = $boot ? $info['name'] . ': ' . $info['levels'][$level] : '';
+    $tip = $tips[($seed + $game * 3 + $level) % count($tips)];
+    $out = '<div class="gload' . ($boot ? ' is-on is-boot' : '') . '" id="gload"' . ($boot ? '' : ' hidden')
+        . ' style="--game: ' . h($info['color'] ?? '#3a7bfd') . '" data-cfg="' . h(json_encode($cfg, JSON_UNESCAPED_UNICODE)) . '">'
+        . '<div class="gload-box" role="status" aria-live="polite">'
+        . '<div class="gload-bot" aria-hidden="true"><span class="gload-ring"></span>'
+        . '<img src="' . h(asset_v('assets/img/bitsy-robot.png')) . '" width="92" height="92" alt=""></div>'
+        . '<p class="gload-eyebrow" data-gl="eyebrow">' . h($eyebrow) . '</p>'
+        . '<p class="gload-title" data-gl="title">' . h($title) . '</p>'
+        . '<div class="gload-bar" aria-hidden="true"><i></i></div>'
+        . '<p class="gload-msg" data-gl="msg">' . h($game === 3 ? t('Getting the 3D computer ready…') : t('Loading the level…')) . '</p>'
+        . '<p class="gload-tip"><b>' . h(t('Did you know?')) . '</b> <span data-gl="tip">' . h($tip) . '</span></p>'
+        . '<div class="gload-slow"><p data-gl="slow">' . h(t('Still loading. This can take a moment on a slow connection.')) . '</p>'
+        . '<div class="gload-actions"><button type="button" class="btn btn-sm" data-gl-retry>' . ui_icon('replay', 16) . h(t('Try again')) . '</button>'
+        . ($boot
+            ? '<a class="btn btn-ghost btn-sm" href="' . h(url('dashboard.php')) . '">' . h(t('Back to my games')) . '</a>'
+            : '<button type="button" class="btn btn-ghost btn-sm" data-gl-cancel>' . h(t('Cancel')) . '</button>')
+        . '</div></div></div></div>'
+        // without JavaScript the games cannot run anyway; do not leave the page covered
+        . '<noscript><style>#gload{display:none!important}</style></noscript>';
+    return $out;
 }

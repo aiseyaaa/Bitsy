@@ -83,11 +83,11 @@ if ($game === 1) {
 }
 // Three.js: the copy in assets/vendor/, or the CDN. Game 3 is built with it, and
 // Games 1 and 2 use it for the parts' turnable 3D models (assets/js/items3d.js).
-$localThree = __DIR__ . '/assets/vendor/three.module.min.js';
-$threeUrl = is_file($localThree) ? url('assets/vendor/three.module.min.js') : THREE_CDN;
+$threeUrl = three_url();
 
 $pageTitle = $info['name'] . ' · ' . level_names()[$level];
 $bodyClass = 'page-play game-' . $game;
+$gameLoader = game_loader_html($game, $level);   // shown from the first moment, until the level is ready
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="play-head" style="--game: <?= h($info['color']) ?>">
@@ -118,6 +118,7 @@ require __DIR__ . '/includes/header.php';
     <a class="btn" href="dashboard.php"><?= h(t('Back to my games')) ?></a>
   </div>
   <script nonce="<?= csp_nonce() ?>">window.BITSY = <?= js_json($cfg) ?>;</script>
+  <script src="<?= h(asset_v('assets/js/loader.js')) ?>"></script>
   <script src="<?= h(asset_v('assets/js/icons.js')) ?>"></script>
   <script src="<?= h(asset_v('assets/js/common.js')) ?>"></script>
   <script nonce="<?= csp_nonce() ?>">
@@ -128,6 +129,7 @@ require __DIR__ . '/includes/header.php';
         document.getElementById('game').hidden = true;
         document.getElementById('g3-fallback').hidden = false;
         window.BITSY.noWebGL = true;
+        if (window.BitsyLoader) window.BitsyLoader.done();   // show the message instead of the loading screen
       }
       // Remember why a 3D script failed (a missing file, or an old copy from the browser cache), to show it below.
       var why = '';
@@ -141,6 +143,7 @@ require __DIR__ . '/includes/header.php';
         if (!window.BITSY.noWebGL && !window.__bitsy3dStarted) {
           document.getElementById('game').hidden = true;
           document.getElementById('g3-fallback').hidden = false;
+          if (window.BitsyLoader) window.BitsyLoader.done();
           document.getElementById('g3-fallback-msg').textContent =
             <?= js_json(t('The 3D library (Three.js) did not load. Check the internet connection, or copy three.module.min.js into assets/vendor/ (see README).')) ?> +
             (why ? ' ' + <?= js_json(t('Details: :why', ['why' => '%WHY%'])) ?>.replace('%WHY%', why) : '');
@@ -153,6 +156,7 @@ require __DIR__ . '/includes/header.php';
 <?php else: ?>
   <div id="game" class="g<?= $game ?>" style="--game: <?= h($info['color']) ?>"></div>
   <script nonce="<?= csp_nonce() ?>">window.BITSY = <?= js_json($cfg) ?>;</script>
+  <script src="<?= h(asset_v('assets/js/loader.js')) ?>"></script>
   <script src="<?= h(asset_v('assets/js/icons.js')) ?>"></script>
   <script src="<?= h(asset_v('assets/js/common.js')) ?>"></script>
   <script src="<?= h(asset_v('assets/js/' . ($game === 1 ? 'game-identification.js' : 'game-classification.js'))) ?>"></script>

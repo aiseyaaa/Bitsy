@@ -36,6 +36,8 @@ $sideMenu = $me && $me['role'] === 'admin';
 </head>
 <body class="<?= h($bodyClass) ?>">
 <a class="skip" href="#main"><?= h(t('Skip to content')) ?></a>
+<?php /* a game level's loading screen (game_loader_html()), when the page sets one: outside <main> so it covers the whole page */ ?>
+<?= $gameLoader ?? '' ?>
 <header class="topbar">
   <div class="topbar-in">
     <?php if ($sideMenu): ?>

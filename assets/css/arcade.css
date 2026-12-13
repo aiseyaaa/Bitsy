@@ -1064,3 +1064,89 @@ body.arc-page .acct-card { padding: 24px; }
 .toast-ico { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 11px; background: var(--teal); color: var(--ink-deep); }
 @media (prefers-reduced-motion: reduce) { .acct-dlg, .acct-dlg::backdrop, .toast { transition: none; } .acct[open] .acct-menu { animation: none; } }
 @media print { .acct-dlg, .toast { display: none !important; } }
+
+/* =====================================================================
+ * Loading screen of a game level (game_loader_html(), assets/js/loader.js).
+ * Shown from the click on a level until the level is on screen. All its
+ * movement is transform/opacity, so it keeps moving while the page is busy.
+ * =================================================================== */
+.gload {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; overflow: auto;
+  color: #e9ecfa; text-align: center;
+  background:
+    radial-gradient(55% 45% at 50% 38%, rgba(58, 123, 253, .28), transparent 70%),
+    radial-gradient(40% 35% at 85% 95%, rgba(255, 122, 69, .16), transparent 70%),
+    #0a0f22;
+  background:
+    radial-gradient(55% 45% at 50% 38%, color-mix(in srgb, var(--game, #3a7bfd) 34%, transparent), transparent 70%),
+    radial-gradient(40% 35% at 85% 95%, rgba(255, 122, 69, .16), transparent 70%),
+    #0a0f22;
+}
+.gload[hidden] { display: none; }
+.gload.is-on:not(.is-boot) { animation: gloadIn .18s ease-out both; }
+.gload.is-out { opacity: 0; transition: opacity .26s ease; pointer-events: none; }
+@keyframes gloadIn { from { opacity: 0; } }
+
+.gload-box { display: grid; justify-items: center; gap: 6px; width: min(460px, 100%); }
+.gload-bot { position: relative; display: grid; place-items: center; width: 132px; height: 132px; margin-bottom: 10px; }
+.gload-bot img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .45)); animation: bob 1.6s ease-in-out infinite; }
+.gload-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 55%, var(--game, #3a7bfd) 92%, #fff 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+  animation: gloadSpin 1s linear infinite;
+}
+.gload-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 6px solid rgba(255, 255, 255, .07); }
+@keyframes gloadSpin { to { transform: rotate(1turn); } }
+
+.gload-eyebrow { margin: 0; color: var(--yellow, #ffc83d); font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.gload-eyebrow:empty, .gload-title:empty { display: none; }
+.gload-title { margin: 0 0 8px; color: #fff; font-size: clamp(21px, 4.6vw, 28px); font-weight: 800; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+.gload-bar { position: relative; width: min(300px, 78vw); height: 8px; margin: 6px 0 2px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, .1); }
+.gload-bar i {
+  position: absolute; inset: 0 auto 0 0; width: 42%; border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--game, #3a7bfd) 45%, #fff);
+  animation: gloadSlide 1.25s cubic-bezier(.45, 0, .35, 1) infinite;
+}
+@keyframes gloadSlide { from { transform: translateX(-105%); } to { transform: translateX(245%); } }
+.gload-msg { margin: 4px 0 0; color: #c9cde0; font-size: 16px; font-weight: 600; }
+.gload-tip {
+  max-width: 420px; margin: 18px 0 0; padding: 12px 16px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px;
+  background: rgba(255, 255, 255, .05); color: #c9cde0; font-size: 14.5px; line-height: 1.5; text-wrap: pretty;
+}
+.gload-tip b { display: block; margin-bottom: 2px; color: #fff; font-size: 13px; letter-spacing: .02em; }
+
+/* after 8 s (or at once when something failed): "Try again" and a way back.
+   Its space is kept, so nothing moves when it shows. */
+.gload-slow { display: grid; justify-items: center; gap: 10px; margin-top: 16px; visibility: hidden; opacity: 0; }
+.gload.is-on .gload-slow { animation: gloadReveal .4s ease 8s forwards; }
+.gload.is-error .gload-slow { animation: none; visibility: visible; opacity: 1; }
+@keyframes gloadReveal { from { visibility: visible; opacity: 0; transform: translateY(6px); } to { visibility: visible; opacity: 1; transform: none; } }
+.gload-slow p { margin: 0; color: #c9cde0; font-size: 14px; }
+.gload.is-error .gload-slow p { color: #ff9b9b; font-weight: 700; }
+.gload.is-error .gload-msg { display: none; }
+.gload.is-error .gload-ring, .gload.is-error .gload-bar i, .gload.is-error .gload-bot img { animation-play-state: paused; }
+.gload.is-error .gload-bar i { opacity: .35; }
+.gload-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.gload .gload-actions .btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 12px;
+  background: rgba(255, 255, 255, .08); box-shadow: none; color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.gload .gload-actions .btn:hover { background: rgba(255, 255, 255, .16); transform: none; }
+.gload .gload-actions .btn:not(.btn-ghost) { border-color: transparent; background: var(--game, #3a7bfd); }
+.gload .gload-actions .btn:not(.btn-ghost):hover { filter: brightness(1.1); }
+.gload .gload-actions .btn:focus-visible { outline: 3px solid var(--yellow, #ffc83d); outline-offset: 2px; }
+
+@media (max-height: 620px) {
+  .gload-bot { width: 96px; height: 96px; margin-bottom: 4px; }
+  .gload-bot img { width: 64px; height: 64px; }
+  .gload-tip { margin-top: 10px; padding: 8px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gload.is-on:not(.is-boot), .gload-bot img, .gload-ring { animation: none; }
+  .gload-bar i { animation: none; width: 100%; opacity: .45; }
+  .gload.is-on .gload-slow { animation-duration: 0s; }
+  .gload.is-out { transition: none; }
+}
+@media print { .gload { display: none !important; } }

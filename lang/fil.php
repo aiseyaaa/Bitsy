@@ -419,6 +419,23 @@ return [
     /* ---- Play page ---- */
     '← My games' => '← Aking mga laro',
     'Getting the 3D computer ready…' => 'Inihahanda ang 3D na computer…',
+    // loading screen of a level (game_loader_html() in includes/ui.php)
+    'Loading the level…' => 'Nilo-load ang level…',
+    'Still loading. This can take a moment on a slow connection.' => 'Naglo-load pa. Maaaring matagalan ito kapag mabagal ang koneksyon.',
+    'Something went wrong while loading.' => 'Nagkaproblema habang nilo-load.',
+    'Did you know?' => 'Alam mo ba?',
+    'RAM forgets everything when the power goes off. Storage keeps your files.' =>
+        'Nabubura ang laman ng RAM kapag namatay ang kuryente. Ang storage ang nag-iingat ng iyong mga file.',
+    'The CPU is the brain of the computer: it carries out every instruction.' =>
+        'Ang CPU ang utak ng computer: ito ang gumagawa ng bawat utos.',
+    'Input devices send data into the computer; output devices show or play the result.' =>
+        'Ang mga input device ang nagpapasok ng data sa computer; ang mga output device ang nagpapakita o nagpapatugtog ng resulta.',
+    'The power supply turns the power from the wall socket into the low voltages the parts need.' =>
+        'Ginagawa ng power supply na mababang boltahe ang kuryente mula sa saksakan, ang kailangan ng mga piyesa.',
+    'Switch off and unplug a computer before you open its case.' =>
+        'Patayin at hugutin sa saksakan ang computer bago buksan ang case nito.',
+    'An SSD has no moving parts, so it is faster and quieter than a hard disk.' =>
+        'Walang gumagalaw na piyesa ang SSD, kaya mas mabilis at mas tahimik ito kaysa sa hard disk.',
     'Drag to look around · Scroll to zoom · Click to choose' =>
         'I-drag upang tumingin · I-scroll upang mag-zoom · I-click upang pumili',
     'The 3D game cannot start on this device' => 'Hindi maaaring simulan ang 3D na laro sa device na ito',

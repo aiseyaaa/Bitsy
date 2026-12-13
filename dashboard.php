@@ -43,6 +43,7 @@ if (!$p['pre']) {
 $pageTitle = 'My games';
 $activeNav = 'dashboard';
 $bodyClass = 'arcade';
+$gameLoader = game_loader_html();   // hidden until a level is clicked (assets/js/loader.js)
 
 // ---- Player stats (all derived from the existing progress data) ----
 $gameIcons = [1 => 'eye', 2 => 'grid', 3 => 'wrench'];
@@ -341,5 +342,6 @@ require __DIR__ . '/includes/header.php';
   </section>
 <?php endif; ?>
 <script nonce="<?= csp_nonce() ?>">window.BITSY = { i18n: <?= js_json(js_i18n()) ?> };</script>
-<script src="<?= h(url('assets/js/dashboard.js')) ?>" defer></script>
+<script src="<?= h(asset_v('assets/js/loader.js')) ?>" defer></script>
+<script src="<?= h(asset_v('assets/js/dashboard.js')) ?>" defer></script>
 <?php require __DIR__ . '/includes/footer.php'; ?>

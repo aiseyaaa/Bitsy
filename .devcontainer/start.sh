@@ -52,4 +52,6 @@ echo "It should open in a new tab. If not: open the Ports tab and click the glob
 echo "Log in as admin / admin123 (content manager), or register a learner account."
 echo "Keep this terminal open; press Ctrl+C to stop the server."
 echo ""
-exec php -S 0.0.0.0:8080
+# The router lets the browser keep scripts, fonts and the 3D library between pages instead of
+# downloading them again on every game (see .devcontainer/router.php).
+exec php -S 0.0.0.0:8080 .devcontainer/router.php

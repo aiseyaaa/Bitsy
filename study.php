@@ -52,8 +52,7 @@ foreach ($groups as $key => $g) {
         ];
     }
 }
-$localThree = __DIR__ . '/assets/vendor/three.module.min.js';
-$threeUrl = is_file($localThree) ? url('assets/vendor/three.module.min.js') : THREE_CDN;
+$threeUrl = three_url();
 
 $pageTitle = 'Study corner';
 $activeNav = 'study';
