@@ -397,6 +397,7 @@ return [
     'Level' => 'Antas',
     'Best score' => 'Pinakamataas na iskor',
     'Not played' => 'Hindi pa nalaro',
+    'Expert from the start' => 'Eksperto simula pa lang',
     'Knowledge check: before and after' => 'Knowledge check: bago at pagkatapos',
     'Total' => 'Kabuuan',
     'First check (pre-test)' => 'Unang pagsusulit (pre-test)',

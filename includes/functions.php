@@ -376,7 +376,7 @@ function fmt_num($n)
 function gain_text($gain, $baseline = null)
 {
     if ($gain === null) {
-        return $baseline !== null && $baseline >= 100 ? t('Already 100% at the start') : t('Not played yet');
+        return $baseline !== null && $baseline >= 100 ? t('Expert from the start') : t('Not played yet');
     }
     return ($gain > 0 ? '+' : '') . fmt_num($gain) . '%';
 }

@@ -81,7 +81,7 @@ same('zero', fmt_num(0), '0');
 same('positive gain has a plus', gain_text(60, 25), '+60%');
 same('negative gain keeps its sign', gain_text(-20, 25), '-20%');
 same('gain from null baseline', gain_text(null, 25), 'Not played yet');
-same('already perfect at the start', gain_text(null, 100), 'Already 100% at the start');
+same('already perfect at the start', gain_text(null, 100), 'Expert from the start');
 
 group('Game finished / unlock order');
 ok('69 is not a pass', game_finished([1 => 70, 2 => 70, 3 => 69]) === false);
