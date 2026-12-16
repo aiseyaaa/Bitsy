@@ -57,6 +57,7 @@ $sideMenu = $me && $me['role'] === 'admin';
         <?= $nav('dashboard', 'dashboard.php', 'My games', 'gamepad') ?>
         <?= $nav('study', 'study.php', 'Study', 'clipboard') ?>
         <?= $nav('report', 'report.php', 'My progress', 'chart') ?>
+        <?= $nav('survey', 'survey.php', 'Rate Bitsy', 'check') ?>
         <a class="nav-out" href="<?= h(url('logout.php')) ?>" title="<?= h(t('Log out')) ?>"><?= ui_icon('logout', 20) ?><span class="nl"><?= h(t('Log out')) ?></span></a>
       <?php endif; ?>
       <form class="lang-switch" method="post" action="<?= h(url('language.php')) ?>">
