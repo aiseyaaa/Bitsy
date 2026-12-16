@@ -54,6 +54,7 @@ return [
     'Password changed.' => 'Napalitan na ang password.',
     'Your name was changed.' => 'Napalitan na ang iyong pangalan.',
     'Log out' => 'Mag-log out',
+    'Log out? You can log back in anytime.' => 'Mag-log out? Pwede kang mag-log in ulit kahit kailan.',
     'My games' => 'Aking mga laro',
     'Study' => 'Pag-aaral',
     'My progress' => 'Aking progreso',

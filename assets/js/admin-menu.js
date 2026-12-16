@@ -54,7 +54,8 @@
     }, 3800);
   }
 
-  /* ---------- show or hide a password ---------- */
+  /* ---------- reset a password box when a pop-up closes ---------- */
+  /* The eye button's click is handled globally in assets/js/arcade.js. */
   function setEye(btn, show) {
     var input = btn.parentNode.querySelector('input');
     input.type = show ? 'text' : 'password';
@@ -63,9 +64,6 @@
     btn.setAttribute('aria-label', label);
     btn.title = label;
   }
-  document.querySelectorAll('.pw-eye').forEach(function (btn) {
-    btn.addEventListener('click', function () { setEye(btn, btn.getAttribute('aria-pressed') !== 'true'); });
-  });
 
   /* ---------- errors in a form ---------- */
   function clearErrors(form) {

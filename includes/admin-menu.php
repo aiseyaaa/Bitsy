@@ -52,7 +52,7 @@ $fail = t('Something went wrong. Refresh the page and try again.');
         <a href="<?= h($acctUrl) ?>#name" data-dialog="acct-name-dlg"><span class="sidenav-ico"><?= ui_icon('user', 20) ?></span><?= h(t('Edit your name')) ?></a>
       </div>
     </details>
-    <a class="nav-out" href="<?= h(url('logout.php')) ?>"><span class="sidenav-ico"><?= ui_icon('logout', 20) ?></span><?= h(t('Log out')) ?></a>
+    <a class="nav-out" href="<?= h(url('logout.php')) ?>" data-confirm="<?= h(t('Log out? You can log back in anytime.')) ?>"><span class="sidenav-ico"><?= ui_icon('logout', 20) ?></span><?= h(t('Log out')) ?></a>
   </div>
 </nav>
 

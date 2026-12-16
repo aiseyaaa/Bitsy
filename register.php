@@ -113,16 +113,22 @@ require __DIR__ . '/includes/header.php';
       <input name="username" value="<?= h($old['username']) ?>" maxlength="30" autocomplete="username" autocapitalize="none" required>
       <?php if (isset($errors['username'])): ?><em class="err"><?= h($errors['username']) ?></em><?php endif; ?>
     </label>
-    <label class="field">
-      <span><?= h(t('Password')) ?></span>
-      <input type="password" name="password" autocomplete="new-password" minlength="8" required>
+    <div class="field">
+      <label for="reg-password"><?= h(t('Password')) ?></label>
+      <div class="pw-wrap">
+        <input id="reg-password" type="password" name="password" autocomplete="new-password" minlength="8" required>
+        <button class="pw-eye" type="button" aria-pressed="false" aria-label="<?= h(t('Show password')) ?>" title="<?= h(t('Show password')) ?>" data-show="<?= h(t('Show password')) ?>" data-hide="<?= h(t('Hide password')) ?>"><?= ui_icon('eye', 18) ?><?= ui_icon('eye-off', 18) ?></button>
+      </div>
       <?php if (isset($errors['password'])): ?><em class="err"><?= h($errors['password']) ?></em><?php endif; ?>
-    </label>
-    <label class="field">
-      <span><?= h(t('Type the password again')) ?></span>
-      <input type="password" name="password2" autocomplete="new-password" minlength="8" required>
+    </div>
+    <div class="field">
+      <label for="reg-password2"><?= h(t('Type the password again')) ?></label>
+      <div class="pw-wrap">
+        <input id="reg-password2" type="password" name="password2" autocomplete="new-password" minlength="8" required>
+        <button class="pw-eye" type="button" aria-pressed="false" aria-label="<?= h(t('Show password')) ?>" title="<?= h(t('Show password')) ?>" data-show="<?= h(t('Show password')) ?>" data-hide="<?= h(t('Hide password')) ?>"><?= ui_icon('eye', 18) ?><?= ui_icon('eye-off', 18) ?></button>
+      </div>
       <?php if (isset($errors['password2'])): ?><em class="err"><?= h($errors['password2']) ?></em><?php endif; ?>
-    </label>
+    </div>
 
     <fieldset class="field">
       <legend><?= h(t('A bit about you')) ?></legend>

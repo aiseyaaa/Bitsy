@@ -1033,10 +1033,13 @@ html:has(.acct-dlg[open]) { overflow: hidden; }
 .field > label { display: block; margin-bottom: 6px; font-weight: 700; }
 body.arc-page .field > label { color: #e9ecfa; }
 .pw-wrap { position: relative; }
-body.arc-page .pw-wrap input { padding-right: 52px; }
+.pw-wrap input { padding-right: 52px; }
 .pw-eye { position: absolute; top: 50%; right: 6px; translate: 0 -50%; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px;
   background: transparent; color: #8f96b8; cursor: pointer; transition: background .15s, color .15s; }
 .pw-eye:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+/* on the light sign-up and log-in pages the eye needs a dark tint to stay visible */
+body.page-auth .pw-eye { color: #5b6182; }
+body.page-auth .pw-eye:hover { background: rgba(29, 35, 64, .08); color: var(--ink); }
 .pw-eye svg:last-child, .pw-eye[aria-pressed="true"] svg:first-child { display: none; }
 .pw-eye[aria-pressed="true"] svg:last-child { display: block; }
 body.arc-page input[aria-invalid="true"] { border-color: #ff6b70; box-shadow: 0 0 0 3px rgba(229, 72, 77, .2); }

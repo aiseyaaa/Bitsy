@@ -16,10 +16,28 @@
     var msg = e.target && e.target.getAttribute && e.target.getAttribute('data-confirm');
     if (msg && !window.confirm(msg)) { e.preventDefault(); }
   });
+  // A link marked data-confirm (for example Log out) asks before it is followed.
+  document.addEventListener('click', function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[data-confirm]') : null;
+    if (link && !window.confirm(link.getAttribute('data-confirm'))) { e.preventDefault(); }
+  });
   // A button marked data-print opens the print dialog.
   document.addEventListener('click', function (e) {
     var btn = e.target && e.target.closest ? e.target.closest('[data-print]') : null;
     if (btn) { e.preventDefault(); window.print(); }
+  });
+  // The eye button on a password box shows or hides what was typed (.pw-wrap > input + .pw-eye).
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('.pw-eye') : null;
+    if (!btn) { return; }
+    var input = btn.parentNode.querySelector('input');
+    if (!input) { return; }
+    var show = btn.getAttribute('aria-pressed') !== 'true';
+    input.type = show ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    var label = btn.getAttribute(show ? 'data-hide' : 'data-show');
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
   });
 
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
