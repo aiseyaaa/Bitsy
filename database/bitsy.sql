@@ -73,7 +73,8 @@ INSERT INTO schema_migrations (filename, applied_at) VALUES
 ('001_consent_demographics.sql', '2026-12-11 00:00:00'),
 ('002_audit_log.sql', '2026-12-11 00:00:00'),
 ('003_language_support.sql', '2026-12-11 00:00:00'),
-('004_login_attempts.sql', '2026-12-12 00:00:00');
+('004_login_attempts.sql', '2026-12-12 00:00:00'),
+('005_kc_question_icons.sql', '2026-12-16 00:00:00');
 
 -- ---------------------------------------------------------------------
 -- Admin audit log: a record of who changed what in the admin area.
@@ -296,16 +297,16 @@ INSERT INTO scenarios (title, symptom, level, fault_component, fault_type, hint,
 INSERT INTO kc_questions (game, prompt, icon, choice_a, choice_b, choice_c, choice_d, answer, sort_order) VALUES
 (1, 'What is this part called?', 'cpu', 'RAM (Memory)', 'CPU (Processor)', 'Power Supply', 'Hard Disk Drive', 'b', 1),
 (1, 'What is this cable called?', 'hdmi-cable', 'VGA Cable', 'USB Cable', 'HDMI Cable', 'Ethernet Cable', 'c', 2),
-(1, 'Which part is the main circuit board that all the other parts connect to?', NULL, 'Motherboard', 'Graphics Card', 'SSD', 'Case Fan', 'a', 3),
+(1, 'Which part is the main circuit board that all the other parts connect to?', 'motherboard', 'Motherboard', 'Graphics Card', 'SSD', 'Case Fan', 'a', 3),
 (1, 'What is this device?', 'webcam', 'Microphone', 'Speaker', 'Printer', 'Webcam', 'd', 4),
 (2, 'A keyboard is what kind of device?', 'keyboard', 'Input', 'Output', 'Storage', 'Processing', 'a', 5),
 (2, 'A projector is what kind of device?', 'projector', 'Input', 'Output', 'Storage', 'Processing', 'b', 6),
 (2, 'A memory card is what kind of device?', 'memory-card', 'Input', 'Output', 'Storage', 'Processing', 'c', 7),
-(2, 'Which of these is an INPUT device?', NULL, 'Speakers', 'Monitor', 'Printer', 'Scanner', 'd', 8),
+(2, 'Which of these is an INPUT device?', 'scanner', 'Speakers', 'Monitor', 'Printer', 'Scanner', 'd', 8),
 (3, 'Where do you install RAM?', 'ram', 'In the long memory slots next to the CPU', 'In the drive bay', 'In the power supply', 'In the USB port', 'a', 9),
-(3, 'What goes on top of the CPU?', NULL, 'The RAM', 'The CPU cooler', 'The graphics card', 'The SSD', 'b', 10),
-(3, 'A computer is completely dead: no lights and no fan. What should you check first?', NULL, 'The mouse', 'The monitor brightness', 'The power cable and outlet', 'The speakers', 'c', 11),
-(3, 'The computer turns on but says "No bootable device". What is the most likely cause?', NULL, 'The keyboard is unplugged', 'The speakers are off', 'The mouse is broken', 'The storage drive or its cable is loose', 'd', 12);
+(3, 'What goes on top of the CPU?', 'cpu-cooler', 'The RAM', 'The CPU cooler', 'The graphics card', 'The SSD', 'b', 10),
+(3, 'A computer is completely dead: no lights and no fan. What should you check first?', 'power-cable', 'The mouse', 'The monitor brightness', 'The power cable and outlet', 'The speakers', 'c', 11),
+(3, 'The computer turns on but says "No bootable device". What is the most likely cause?', 'ssd', 'The keyboard is unplugged', 'The speakers are off', 'The mouse is broken', 'The storage drive or its cable is loose', 'd', 12);
 
 -- =====================================================================
 -- FILIPINO STARTER CONTENT
