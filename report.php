@@ -38,8 +38,7 @@ require __DIR__ . '/includes/header.php';
   <?php foreach (games() as $g => $info): $gp = $p['games'][$g]; ?>
     <article class="card report-game" style="--game: <?= h($info['color']) ?>">
       <h2><?= $g ?>. <?= h($info['name']) ?></h2>
-      <div class="bars" role="img" aria-label="<?= h(t('Starting score :start percent, current score :current percent', ['start' => (int) $gp['baseline'], 'current' => $gp['current'] === null ? t('Not played') : $gp['current']])) ?>">
-        <div class="bar-row"><span><?= h(t('Start')) ?></span><div class="bar"><i style="width: <?= (int) $gp['baseline'] ?>%" class="bar-base"></i></div><b><?= (int) $gp['baseline'] ?>%</b></div>
+      <div class="bars">
         <div class="bar-row"><span><?= h(t('Now')) ?></span><div class="bar"><i style="width: <?= (float) ($gp['current'] ?? 0) ?>%" class="bar-now"></i></div><b><?= $gp['current'] === null ? '–' : h($gp['current']) . '%' ?></b></div>
       </div>
       <p class="gain-line"><?= h(t('Improvement:')) ?> <b><?= h(gain_text($gp['gain'], $gp['baseline'])) ?></b></p>

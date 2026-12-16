@@ -643,7 +643,6 @@ body.arcade main.wrap { overflow-x: clip; }
   body.arc-page .overall .formula { color: #d5d9ec; }
   body.arc-page .report-game { border-top: 4px solid var(--game); box-shadow: 0 24px 60px rgba(0, 0, 0, .40), 0 -8px 30px -12px var(--game), inset 0 1px 0 rgba(255, 255, 255, .18); }
   body.arc-page .bar { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .22); }
-  body.arc-page .bar-base { background: #7c84a8; }
   body.arc-page .bar-now { box-shadow: 0 0 12px var(--game); }
   body.arc-page .table th, body.arc-page .table td, body.arc-page .mini th, body.arc-page .mini td { border-bottom: 1px solid rgba(255, 255, 255, .12); }
   body.arc-page .table thead th, body.arc-page .mini thead th { color: #8f96b8; }

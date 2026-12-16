@@ -391,8 +391,6 @@ return [
     'Starting score :start%, current score :current%.' => 'Simulang iskor :start%, kasalukuyang iskor :current%.',
     'of 9 levels played' => 'sa 9 na antas ang nalaro',
     'passed' => 'ang pumasa',
-    'Starting score :start percent, current score :current percent' =>
-        'Simulang iskor :start porsiyento, kasalukuyang iskor :current porsiyento',
     'Start' => 'Simula',
     'Now' => 'Ngayon',
     'Improvement:' => 'Pag-unlad:',

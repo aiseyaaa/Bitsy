@@ -469,7 +469,6 @@ body.is-dragging-part, body.is-dragging-part * { user-select: none; -webkit-user
 .bar-row { display: grid; grid-template-columns: 50px 1fr 64px; gap: 10px; align-items: center; font-weight: 700; font-size: 15px; }
 .bar { height: 18px; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; background: #fff; }
 .bar i { display: block; height: 100%; }
-.bar-base { background: #b8bccf; }
 .bar-now { background: var(--game); }
 .gain-line { font-size: 18px; }
 .table, .mini { width: 100%; border-collapse: collapse; font-size: 16px; }
