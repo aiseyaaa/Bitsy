@@ -86,7 +86,6 @@ require __DIR__ . '/includes/header.php';
         <div class="kc-level" style="--game: <?= h($info['color']) ?>">
           <div class="kc-level-name"><?= $g ?>. <?= h($info['name']) ?></div>
           <?php if ($kind === 'pre'): ?>
-            <div class="kc-level-score"><?= $score ?>%</div>
             <div><?= h(t('Start at')) ?> <b><?= h(level_names()[$start]) ?></b><?= $start > 1 ? ' ' . h(t('(easier levels stay open too)')) : '' ?></div>
           <?php else:
               $preScore = (int) $pre['g' . $g . '_score'];
