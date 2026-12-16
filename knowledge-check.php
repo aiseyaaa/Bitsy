@@ -138,10 +138,14 @@ require __DIR__ . '/includes/header.php';
         </div>
         <?php if ($qn['icon']): ?><div class="kc-icon" data-icon="<?= h($qn['icon']) ?>" data-item3d="" data-item3d-icon="<?= h($qn['icon']) ?>" data-3d-mode="live"></div><?php endif; ?>
         <div class="kc-choices">
-          <?php foreach (['a', 'b', 'c', 'd'] as $letter): ?>
-            <label class="choice">
+          <?php foreach (['a', 'b', 'c', 'd'] as $letter):
+              $cIcon = $qn['choice_' . $letter . '_icon'] ?? ''; ?>
+            <label class="choice<?= $cIcon ? ' has-pic' : '' ?>">
               <input type="radio" name="q<?= (int) $qn['id'] ?>" value="<?= $letter ?>" required>
-              <span><?= h(tr_field($qn, 'choice_' . $letter)) ?></span>
+              <span>
+                <?php if ($cIcon): ?><span class="choice-pic" data-icon="<?= h($cIcon) ?>" data-item3d="" data-item3d-icon="<?= h($cIcon) ?>" data-3d-mode="turn"></span><?php endif; ?>
+                <span class="choice-txt"><?= h(tr_field($qn, 'choice_' . $letter)) ?></span>
+              </span>
             </label>
           <?php endforeach; ?>
         </div>

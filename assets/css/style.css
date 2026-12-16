@@ -189,10 +189,15 @@ fieldset.field { border: 2px dashed var(--line); border-radius: 14px; padding: 1
 .kc-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-left: 46px; }
 .choice { position: relative; display: block; cursor: pointer; }
 .choice input { position: absolute; opacity: 0; inset: 0; }
-.choice span { display: block; border: 2px solid var(--ink); border-radius: 12px; padding: 12px 14px; background: #fff; font-weight: 600; }
-.choice:hover span { background: var(--tint); }
+.choice > span { display: block; border: 2px solid var(--ink); border-radius: 12px; padding: 12px 14px; background: #fff; font-weight: 600; }
+.choice:hover > span { background: var(--tint); }
 .choice input:checked + span { background: var(--ink); color: #fff; }
 .choice input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
+/* a question that shows a model on each choice instead of one picture above it */
+.choice.has-pic > span { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; }
+.choice-pic { position: relative; width: 100%; max-width: 120px; aspect-ratio: 1; background: var(--tint); border-radius: 12px; padding: 8px; }
+.choice-pic.has-3d { padding: 4px; background: radial-gradient(circle at 50% 40%, #fff 0, var(--tint) 78%); }
+.choice-txt { text-align: center; }
 .kc-submit { display: flex; align-items: center; justify-content: flex-end; gap: 16px; position: sticky; bottom: 0; padding: 14px 0; background: linear-gradient(transparent, var(--paper) 30%); }
 .kc-result-head { display: flex; gap: 18px; align-items: center; margin-bottom: 16px; }
 .kc-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
